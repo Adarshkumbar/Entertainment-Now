@@ -1,0 +1,112 @@
+import { useState } from "react";
+import dayjs from "dayjs";
+import { FaRegComment, FaTrashAlt } from "react-icons/fa";
+
+import { useAuth } from "../../context/AuthContext";
+import { deleteWatchEntry } from "../../services/reviews";
+import RatingStars from "../rating/RatingStars";
+import CommentThread from "../comments/CommentThread";
+
+export default function ReviewCard({ review }) {
+  const { user } = useAuth();
+  const [revealed, setRevealed] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const mine = user?.uid === review.uid;
+  const name = review.author?.displayName || "Anonymous";
+  const createdAt = review.createdAt?.toDate
+    ? dayjs(review.createdAt.toDate()).format("MMM D, YYYY")
+    : "just now";
+
+  const remove = async () => {
+    if (!user || !mine) return;
+    if (!window.confirm("Delete this review and its diary entry?")) return;
+
+    setBusy(true);
+    setError("");
+    try {
+      await deleteWatchEntry(user.uid, review.entryId || review.id);
+    } catch (err) {
+      setError(err?.message || "Could not delete this review.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <article className="reviewCard">
+      <header className="reviewHead">
+        {review.author?.photoURL ? (
+          <img className="reviewAvatar" src={review.author.photoURL} alt="" />
+        ) : (
+          <span className="reviewAvatar fallback" aria-hidden="true">
+            {name.charAt(0).toUpperCase()}
+          </span>
+        )}
+        <div className="reviewByline">
+          <span className="reviewAuthor">{name}</span>
+          <span className="reviewDate">{createdAt}</span>
+        </div>
+        {review.rating != null && (
+          <RatingStars
+            value={review.rating}
+            size={15}
+            showValue
+            className="reviewRating"
+          />
+        )}
+        {mine && (
+          <button
+            type="button"
+            className="reviewDelete"
+            onClick={remove}
+            disabled={busy}
+            aria-label="Delete your review"
+            title="Delete your review"
+          >
+            <FaTrashAlt aria-hidden="true" />
+          </button>
+        )}
+      </header>
+
+      {review.containsSpoilers && !revealed ? (
+        <button
+          type="button"
+          className="reviewSpoiler"
+          onClick={() => setRevealed(true)}
+        >
+          This review contains spoilers — tap to reveal
+        </button>
+      ) : (
+        <p className="reviewBody">{review.body}</p>
+      )}
+
+      {error && (
+        <p className="reviewError" role="alert">
+          {error}
+        </p>
+      )}
+
+      <button
+        type="button"
+        className="reviewCommentsToggle"
+        onClick={() => setShowComments((open) => !open)}
+      >
+        <FaRegComment aria-hidden="true" />
+        {showComments ? "Hide discussion" : "Discussion"}
+      </button>
+
+      {showComments && (
+        <div className="reviewComments">
+          <CommentThread
+            kind="review"
+            id={review.id}
+            emptyText="No comments on this review yet."
+          />
+        </div>
+      )}
+    </article>
+  );
+}

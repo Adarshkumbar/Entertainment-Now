@@ -1,89 +1,97 @@
-import { memo, useEffect, useState } from "react";
-import BackgroundImage from "../../components/backgroundImage/backgroundImage";
-import ContentWrapper from "../../components/contentWrapper/contentWrapper";
-import Header from "../../components/header/Header";
-import Img from "../../components/lazyLoadImage/Img";
-import bg from "../../gifs/spiderman aross.jpg";
-import csm from "../../gifs/csm power.gif";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { signInWithEmailAndPassword } from "firebase/auth";
+
 import "./signup.scss";
+import csm from "../../gifs/csm power.gif";
 import { firebaseAuth } from "../../utils/firebaseConfig";
-import {
-  signInWithEmailAndPassword,
-  onAuthStateChanged,
-} from "firebase/auth";
-import MyList from "./MyList";
-import { useNavigate } from "react-router-dom";
-import Heading from "./Heading";
+import { getAuthErrorMessage } from "../../utils/authErrors";
+import { useAuth } from "../../context/AuthContext";
 
 function Login() {
-  console.log("Login Component");
-  const [showPassword, setShowPassword] = useState(false);
-  // below state is for maintaining the values
-  const [formValues, setformValues] = useState({
-    email: "",
-    password: "",
-  });
-  const handleLogIn = async () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.from || "/mylist";
+
+  const [formValues, setFormValues] = useState({ email: "", password: "" });
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (user) navigate(redirectTo, { replace: true });
+  }, [user, redirectTo, navigate]);
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setFormValues((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleLogIn = async (event) => {
+    event.preventDefault();
+    setError("");
+    setSubmitting(true);
     try {
-      const { email, password } = formValues;
-      await signInWithEmailAndPassword(firebaseAuth, email, password);
+      await signInWithEmailAndPassword(
+        firebaseAuth,
+        formValues.email,
+        formValues.password
+      );
     } catch (err) {
-      console.log(err);
-      // console.log("hello");
+      setError(getAuthErrorMessage(err));
+    } finally {
+      setSubmitting(false);
     }
   };
-  onAuthStateChanged(firebaseAuth, (currentUser) => {
-    if (currentUser) navigate("/mylist");
-  });
-
-  const navigate = useNavigate();
 
   return (
     <div className="content-nice">
-      {/* <MyList login /> */}
       <div className="container" style={{ overflow: "hidden" }}>
-        <img
-          src={csm}
-        />
+        <img src={csm} alt="" />
       </div>
       <div className="content">
-        <Heading signin />
-        <button style={{background:"red",width:"100px" , height:"30px"}}  onClick={()=>navigate("/")}>Go HOME</button>
+        <button className="authHomeBtn" onClick={() => navigate("/")}>
+          Go Home
+        </button>
         <div className="signUp">Login</div>
-        <h2>Login to Add movies to List</h2>
-        
+        <h2>Login to add movies to your list</h2>
+
         <div className="forForm">
-          <div className="form">
+          <form className="form" onSubmit={handleLogIn}>
             <input
               type="email"
-              placeholder="Email Id "
               name="email"
+              placeholder="Email Id"
+              autoComplete="email"
+              required
               value={formValues.email}
-              onChange={(e) =>
-                setformValues({
-                  ...formValues,
-                  [e.target.name]: e.target.value,
-                })
-              }
+              onChange={handleChange}
             />
             <input
               type="password"
-              placeholder="Password"
               name="password"
+              placeholder="Password"
+              autoComplete="current-password"
+              required
               value={formValues.password}
-              onChange={(e) =>
-                setformValues({
-                  ...formValues,
-                  [e.target.name]: e.target.value,
-                })
-              }
+              onChange={handleChange}
             />
-            <button onClick={handleLogIn}>Login </button>
-            
-          </div>
+            {error && (
+              <p className="authError" role="alert">
+                {error}
+              </p>
+            )}
+            <button type="submit" disabled={submitting}>
+              {submitting ? "Logging in..." : "Login"}
+            </button>
+            <p className="authSwitch">
+              No account? <Link to="/signup">Sign up</Link>
+            </p>
+          </form>
         </div>
       </div>
     </div>
   );
 }
-export default Login ;
+
+export default Login;

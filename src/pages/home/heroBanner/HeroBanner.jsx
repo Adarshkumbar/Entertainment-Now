@@ -34,7 +34,7 @@ const HeroBanner = () => {
       setBackground(bg);
      }
     
-  }, [data]);
+  }, [data, url?.backdrop]);
 
   //this method takes input and sends via component
   const searchQueryHandler = (event) => {
@@ -78,7 +78,7 @@ const HeroBanner = () => {
               onChange={(e) => setQuery(e.target.value)}
               onKeyUp={searchQueryHandler}
             />
-            <button type="submit" onClick={(e) => navigate(`/search/${query}`)}>
+            <button type="submit" onClick={() => navigate(`/search/${query}`)}>
               Search
             </button>
           </div>

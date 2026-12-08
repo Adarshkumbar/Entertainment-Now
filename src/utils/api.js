@@ -1,25 +1,44 @@
-//This file used for api calls using "AXIOS"
+// Central TMDB data access.
+//
+// Requests never hit TMDB directly from the browser. They go to a same-origin
+// `/api/tmdb` endpoint that attaches the secret Bearer token server-side:
+//   - development: Vite dev proxy (see vite.config.js)
+//   - production:  Netlify function (see netlify/functions/tmdb.mjs)
+// This keeps the TMDB token out of the client bundle.
 
 import axios from "axios";
 
-const BASE_URL = "https://api.themoviedb.org/3";
-const TMDB_TOKEN = import.meta.env.VITE_APP_TMDB_TOKEN;
+const TMDB_PROXY_PATH = "/api/tmdb";
 
- const headers = {
-    Authorization: "bearer "+TMDB_TOKEN, 
- }
+const client = axios.create({
+  timeout: 15000,
+});
 
- export const fetchDataFromApi = async (url,params) =>{
-   // 1st parameter is url like popular movies. so on
-   try {
-     const { data } = await axios.get(BASE_URL + url, {
-       //whatever we get response from axios.get we store in data
-       headers,
-       params,
-     }); // 1st parameter is url (or end pt like popular,movies etc ).2nd is options/config
-     return data;
-   } catch (err) {
-     console.log(err);
-     return err;
-   }
- }
+/**
+ * Fetch data from the TMDB proxy.
+ *
+ * @param {string} endpoint  e.g. "/trending/all/day" or "/search/multi?query=x"
+ * @param {object} [params]  additional query params (merged with any in endpoint)
+ * @returns {Promise<object>} parsed response body
+ */
+export const fetchDataFromApi = async (endpoint = "", params = {}) => {
+  const [path, queryString = ""] = String(endpoint).split("?");
+  const mergedParams = {
+    ...Object.fromEntries(new URLSearchParams(queryString)),
+    ...params,
+    endpoint: path,
+  };
+
+  try {
+    const { data } = await client.get(TMDB_PROXY_PATH, { params: mergedParams });
+    return data;
+  } catch (error) {
+    const message =
+      error?.response?.data?.error ||
+      error?.message ||
+      "Unable to reach the entertainment service.";
+    // Re-throw so callers can render an error state instead of silently
+    // receiving a broken object.
+    throw new Error(message);
+  }
+};

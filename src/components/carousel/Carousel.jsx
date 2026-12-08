@@ -1,11 +1,8 @@
-import React, { useRef } from "react";
+import { useRef } from "react";
 import {
-  BsFillArrowLeftCircleFill, // these are arrow icons
-  BsFillArrowRightCircleFill,
   BsCaretLeft,
   BsCaretRight,
 } from "react-icons/bs";
-import { FaBeer } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import dayjs from "dayjs";
@@ -65,7 +62,7 @@ const Carousel = (props) => {
         {!loading ? (
           <div className="carouselItems" ref={carouselContainer}>
             {data?.map((item) => {
-              const posterUrl = item.poster_path
+              const posterUrl = item.poster_path && url?.poster
                 ? url.poster + item.poster_path
                 : PosterFallback;
               return (
@@ -78,9 +75,15 @@ const Carousel = (props) => {
                 >
                   <div className="posterBlock">
                     <Img src={posterUrl} />
-                    <CircleRating rating={item.vote_average.toFixed(1)} />
+                    <CircleRating
+                      rating={
+                        item.vote_average != null
+                          ? Number(item.vote_average).toFixed(1)
+                          : "0"
+                      }
+                    />
                     {/* .vote_average got this from api and  toFixed(1) this return only one decimal point value*/}
-                    <Genres data={item.genre_ids.slice(0, 3)} />
+                    <Genres data={(item.genre_ids || []).slice(0, 3)} />
                   </div>
                   <div className="textBlock">
                     <span className="title">{item.title || item.name}</span>

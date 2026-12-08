@@ -3,8 +3,6 @@ import ContentWrapper from "../../../components/contentWrapper/contentWrapper";
 import SwitchTabs from "../../../components/switchTabs/SwitchTabs";
 import useFetch from "../../../hooks/useFetch";
 import Carousel from "../../../components/carousel/Carousel";
-import dayjs from "dayjs";
-import { fetchDataFromApi } from "../../../utils/api";
 //css for all carousal is in Home style.scss
 const Animation = () => {
   const [endpoint, setEndpoint] = useState("movie"); //send this to api call
@@ -16,12 +14,6 @@ const Animation = () => {
     setEndpoint(tab === "Movies" ? "movie" : "tv");
   };
 
-  const d = new Date();
-  // console.log(d);
-
-  const xD = dayjs(d).format("MM");
-
-  // console.log(xD);
   return (
     <div className="carouselSection">
       <ContentWrapper>

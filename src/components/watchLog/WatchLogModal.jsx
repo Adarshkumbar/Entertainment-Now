@@ -1,0 +1,196 @@
+import { useEffect, useState } from "react";
+import { FaTimes } from "react-icons/fa";
+
+import { useAuth } from "../../context/AuthContext";
+import { addWatchEntry } from "../../services/reviews";
+import RatingStars from "../rating/RatingStars";
+import "./style.scss";
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+export default function WatchLogModal({
+  show,
+  onClose,
+  media,
+  initialRating = null,
+  onSaved,
+}) {
+  const { user } = useAuth();
+
+  const [watchedOn, setWatchedOn] = useState(today());
+  const [rewatch, setRewatch] = useState(false);
+  const [rating, setRating] = useState(initialRating);
+  const [review, setReview] = useState("");
+  const [containsSpoilers, setContainsSpoilers] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!show) return;
+    setWatchedOn(today());
+    setRewatch(false);
+    setRating(initialRating);
+    setReview("");
+    setContainsSpoilers(false);
+    setBusy(false);
+    setError("");
+  }, [show, initialRating]);
+
+  useEffect(() => {
+    if (!show) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [show, onClose]);
+
+  if (!show || !media) return null;
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (!user) {
+      setError("You must be signed in to log a watch.");
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    try {
+      const entryId = await addWatchEntry(user.uid, user, media, {
+        watchedOn: new Date(`${watchedOn}T12:00:00`),
+        rewatch,
+        rating,
+        review,
+        containsSpoilers,
+      });
+      onSaved?.(entryId);
+      onClose?.();
+    } catch (err) {
+      setError(err?.message || "Could not save this watch. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div
+      className="modalOverlay"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose?.();
+      }}
+    >
+      <div
+        className="watchLogModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="watchLogTitle"
+      >
+        <div className="modalHead">
+          <div>
+            <h2 id="watchLogTitle">Log a watch</h2>
+            <p className="modalSubtitle">
+              {media.title || media.name || "This title"}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="iconBtn"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <FaTimes aria-hidden="true" />
+          </button>
+        </div>
+
+        <form onSubmit={submit}>
+          <div className="formRow">
+            <label htmlFor="watchDate">Watched on</label>
+            <input
+              id="watchDate"
+              type="date"
+              value={watchedOn}
+              max={today()}
+              onChange={(event) => setWatchedOn(event.target.value)}
+            />
+          </div>
+
+          <label className="checkRow">
+            <input
+              type="checkbox"
+              checked={rewatch}
+              onChange={(event) => setRewatch(event.target.checked)}
+            />
+            This was a rewatch
+          </label>
+
+          <div className="ratingBlock">
+            <div className="ratingLabelRow">
+              <span>Rating</span>
+              <span className="ratingValue">
+                {rating == null ? "Not rated" : `${Number(rating).toFixed(1)} / 10`}
+              </span>
+            </div>
+            <div className="ratingControls">
+              <RatingStars value={rating || 0} size={20} />
+              <input
+                type="range"
+                min="0.5"
+                max="10"
+                step="0.5"
+                value={rating ?? 0.5}
+                onChange={(event) => setRating(Number(event.target.value))}
+                aria-label="Rating from 0.5 to 10"
+              />
+              {rating != null && (
+                <button
+                  type="button"
+                  className="linkBtn"
+                  onClick={() => setRating(null)}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="formRow">
+            <label htmlFor="watchReview">Review (optional)</label>
+            <textarea
+              id="watchReview"
+              rows={5}
+              maxLength={20000}
+              value={review}
+              onChange={(event) => setReview(event.target.value)}
+              placeholder="Share your thoughts…"
+            />
+          </div>
+
+          <label className="checkRow">
+            <input
+              type="checkbox"
+              checked={containsSpoilers}
+              onChange={(event) => setContainsSpoilers(event.target.checked)}
+            />
+            Contains spoilers
+          </label>
+
+          {error && (
+            <p className="formError" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div className="modalActions">
+            <button type="button" className="ghostBtn" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="primaryBtn" disabled={busy}>
+              {busy ? "Saving…" : "Save watch"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
