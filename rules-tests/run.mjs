@@ -1,0 +1,367 @@
+import { readFileSync } from "node:fs";
+import {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} from "@firebase/rules-unit-testing";
+import {
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  collection,
+  addDoc,
+} from "firebase/firestore";
+
+const projectId = "demo-entertainmentnow";
+const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080").split(":");
+
+const testEnv = await initializeTestEnvironment({
+  projectId,
+  firestore: {
+    host,
+    port: Number(port),
+    rules: readFileSync("firestore.rules", "utf8"),
+  },
+});
+
+const alice = testEnv.authenticatedContext("alice").firestore();
+const bob = testEnv.authenticatedContext("bob").firestore();
+const anon = testEnv.unauthenticatedContext().firestore();
+
+let passed = 0;
+let failed = 0;
+
+async function test(name, fn) {
+  try {
+    await fn();
+    console.log(`PASS  ${name}`);
+    passed += 1;
+  } catch (error) {
+    console.error(`FAIL  ${name}\n      ${error.message}`);
+    failed += 1;
+  }
+}
+
+function libDoc(overrides = {}) {
+  return {
+    mediaType: "movie",
+    tmdbId: 550,
+    title: "Fight Club",
+    posterPath: "/poster.jpg",
+    releaseDate: "1999-10-15",
+    voteAverage: 8.4,
+    status: "watchlist",
+    favorite: false,
+    liked: false,
+    rating: null,
+    note: "",
+    tags: [],
+    addedAt: new Date(),
+    updatedAt: new Date(),
+    ...overrides,
+  };
+}
+
+function reviewDoc(overrides = {}) {
+  return {
+    uid: "alice",
+    mediaType: "movie",
+    tmdbId: 550,
+    mediaKey: "movie_550",
+    title: "Fight Club",
+    body: "Great film.",
+    rating: 8.5,
+    containsSpoilers: false,
+    createdAt: new Date(),
+    ...overrides,
+  };
+}
+
+function commentDoc(overrides = {}) {
+  return {
+    uid: "alice",
+    author: { uid: "alice", displayName: "Alice", photoURL: null },
+    body: "Nice.",
+    containsSpoilers: false,
+    parentId: null,
+    createdAt: new Date(),
+    ...overrides,
+  };
+}
+
+await testEnv.clearFirestore();
+
+await test("anonymous cannot read a private profile", async () => {
+  await assertFails(getDoc(doc(anon, "users/alice")));
+});
+
+await test("owner can create and read own private profile", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "users/alice"), { displayName: "Alice", isPublic: false })
+  );
+  await assertSucceeds(getDoc(doc(alice, "users/alice")));
+});
+
+await test("other users cannot read a private profile", async () => {
+  await assertFails(getDoc(doc(bob, "users/alice")));
+});
+
+await test("public profile is readable by other users", async () => {
+  await assertSucceeds(updateDoc(doc(alice, "users/alice"), { isPublic: true }));
+  await assertSucceeds(getDoc(doc(bob, "users/alice")));
+});
+
+await test("owner can create a valid library entry", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "users/alice/library/movie_550"), libDoc())
+  );
+});
+
+await test("library entry is readable via a public profile", async () => {
+  await assertSucceeds(getDoc(doc(bob, "users/alice/library/movie_550")));
+});
+
+await test("non-owner cannot write another user's library", async () => {
+  await assertFails(
+    setDoc(doc(bob, "users/alice/library/movie_551"), libDoc({ tmdbId: 551 }))
+  );
+});
+
+await test("invalid rating 9.3 is rejected", async () => {
+  await assertFails(
+    setDoc(
+      doc(alice, "users/alice/library/movie_901"),
+      libDoc({ tmdbId: 901, rating: 9.3 })
+    )
+  );
+});
+
+await test("invalid rating 0 is rejected", async () => {
+  await assertFails(
+    setDoc(
+      doc(alice, "users/alice/library/movie_902"),
+      libDoc({ tmdbId: 902, rating: 0 })
+    )
+  );
+});
+
+await test("invalid rating 10.5 is rejected", async () => {
+  await assertFails(
+    setDoc(
+      doc(alice, "users/alice/library/movie_903"),
+      libDoc({ tmdbId: 903, rating: 10.5 })
+    )
+  );
+});
+
+await test("half-point ratings 0.5 and 10 are accepted", async () => {
+  await assertSucceeds(
+    setDoc(
+      doc(alice, "users/alice/library/movie_904"),
+      libDoc({ tmdbId: 904, rating: 0.5 })
+    )
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(alice, "users/alice/library/movie_905"),
+      libDoc({ tmdbId: 905, rating: 10 })
+    )
+  );
+});
+
+await test("string tmdbId is rejected", async () => {
+  await assertFails(
+    setDoc(
+      doc(alice, "users/alice/library/movie_906"),
+      libDoc({ tmdbId: "906" })
+    )
+  );
+});
+
+await test("invalid status is rejected", async () => {
+  await assertFails(
+    setDoc(
+      doc(alice, "users/alice/library/movie_907"),
+      libDoc({ tmdbId: 907, status: "archived" })
+    )
+  );
+});
+
+await test("owner can create a valid diary entry", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "users/alice/diary/entry1"), {
+      mediaType: "movie",
+      tmdbId: 550,
+      title: "Fight Club",
+      watchedOn: "2024-01-01",
+      isRewatch: false,
+      rating: 8.5,
+      review: "Still great.",
+      containsSpoilers: false,
+      tags: [],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+  );
+});
+
+await test("diary entry without a string review is rejected", async () => {
+  await assertFails(
+    setDoc(doc(alice, "users/alice/diary/entry2"), {
+      mediaType: "movie",
+      tmdbId: 550,
+      review: 123,
+    })
+  );
+});
+
+await test("diary review over 20000 chars is rejected", async () => {
+  await assertFails(
+    setDoc(doc(alice, "users/alice/diary/entry3"), {
+      mediaType: "movie",
+      tmdbId: 550,
+      review: "x".repeat(20001),
+    })
+  );
+});
+
+await test("anyone can read a public review", async () => {
+  await assertSucceeds(setDoc(doc(alice, "reviews/r1"), reviewDoc()));
+  await assertSucceeds(getDoc(doc(anon, "reviews/r1")));
+});
+
+await test("review cannot impersonate another uid", async () => {
+  await assertFails(
+    setDoc(doc(bob, "reviews/r2"), reviewDoc({ uid: "alice" }))
+  );
+});
+
+await test("review with invalid rating is rejected", async () => {
+  await assertFails(
+    setDoc(doc(alice, "reviews/r3"), reviewDoc({ rating: 9.3 }))
+  );
+});
+
+await test("non-author cannot update or delete a review", async () => {
+  await assertFails(updateDoc(doc(bob, "reviews/r1"), { body: "hacked" }));
+  await assertFails(deleteDoc(doc(bob, "reviews/r1")));
+});
+
+await test("author can update and delete own review", async () => {
+  await assertSucceeds(updateDoc(doc(alice, "reviews/r1"), { body: "Updated." }));
+  await assertSucceeds(deleteDoc(doc(alice, "reviews/r1")));
+});
+
+await test("comments are publicly readable", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "reviews/r4/comments/c1"), commentDoc())
+  );
+  await assertSucceeds(getDoc(doc(anon, "reviews/r4/comments/c1")));
+});
+
+await test("comment cannot impersonate another uid", async () => {
+  await assertFails(
+    setDoc(doc(bob, "reviews/r4/comments/c2"), commentDoc({ uid: "alice" }))
+  );
+});
+
+await test("non-author cannot delete a comment", async () => {
+  await assertFails(deleteDoc(doc(bob, "reviews/r4/comments/c1")));
+});
+
+await test("comment author can delete own comment", async () => {
+  await assertSucceeds(deleteDoc(doc(alice, "reviews/r4/comments/c1")));
+});
+
+await test("title discussion comments follow the same rules", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "media/movie_550/comments/t1"), commentDoc())
+  );
+  await assertSucceeds(getDoc(doc(anon, "media/movie_550/comments/t1")));
+  await assertFails(
+    setDoc(doc(bob, "media/movie_550/comments/t2"), commentDoc({ uid: "alice" }))
+  );
+  await assertFails(deleteDoc(doc(bob, "media/movie_550/comments/t1")));
+});
+
+await test("media aggregate docs are read-only", async () => {
+  await assertSucceeds(getDoc(doc(anon, "media/movie_550")));
+  await assertFails(setDoc(doc(alice, "media/movie_550"), { score: 10 }));
+});
+
+await test("public list is readable and writable only by owner", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "lists/l1"), {
+      uid: "alice",
+      title: "Favorites",
+      isPublic: true,
+      isRanked: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+  );
+  await assertSucceeds(getDoc(doc(bob, "lists/l1")));
+  await assertFails(updateDoc(doc(bob, "lists/l1"), { title: "Hacked" }));
+});
+
+await test("private list is not readable by others", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "lists/l2"), {
+      uid: "alice",
+      title: "Private",
+      isPublic: false,
+      isRanked: false,
+    })
+  );
+  await assertFails(getDoc(doc(bob, "lists/l2")));
+  await assertSucceeds(getDoc(doc(alice, "lists/l2")));
+});
+
+await test("list items follow the parent list visibility", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "lists/l1/items/movie_550"), {
+      tmdbId: 550,
+      mediaType: "movie",
+      title: "Fight Club",
+      order: 1,
+    })
+  );
+  await assertSucceeds(getDoc(doc(bob, "lists/l1/items/movie_550")));
+  await assertFails(
+    setDoc(doc(bob, "lists/l1/items/movie_551"), { tmdbId: 551 })
+  );
+  await assertSucceeds(updateDoc(doc(alice, "lists/l1"), { isPublic: false }));
+  await assertFails(getDoc(doc(bob, "lists/l1/items/movie_550")));
+});
+
+await test("shares enforce owner and item limits", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "shares/s1"), {
+      ownerUid: "alice",
+      items: [{ tmdbId: 550, mediaType: "movie", title: "Fight Club" }],
+      createdAt: new Date(),
+    })
+  );
+  await assertSucceeds(getDoc(doc(anon, "shares/s1")));
+  await assertFails(
+    setDoc(doc(alice, "shares/s2"), { ownerUid: "bob", items: [] })
+  );
+  await assertFails(
+    setDoc(doc(alice, "shares/s3"), {
+      ownerUid: "alice",
+      items: Array.from({ length: 11 }, (_, i) => ({ tmdbId: i })),
+    })
+  );
+  await assertFails(deleteDoc(doc(bob, "shares/s1")));
+});
+
+await test("unknown collections are denied", async () => {
+  await assertFails(getDoc(doc(alice, "secrets/nope")));
+  await assertFails(setDoc(doc(alice, "secrets/nope"), { value: 1 }));
+});
+
+console.log(`\n${passed} passed, ${failed} failed`);
+await testEnv.cleanup();
+if (failed > 0) process.exit(1);

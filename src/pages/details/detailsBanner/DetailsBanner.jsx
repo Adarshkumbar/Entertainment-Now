@@ -5,7 +5,6 @@ import dayjs from "dayjs";
 
 import "./style.scss";
 
-import useFetch from "../../../hooks/useFetch";
 import Genres from "../../../components/genres/Genres";
 
 import Img from "../../../components/lazyLoadImage/Img.jsx";
@@ -14,14 +13,15 @@ import CircleRating from "../../../components/cicleRating/CircleRating";
 import { PlayIcon } from "../Playbtn";
 import VideoPopup from "../../../components/videoPopup/VideoPopup";
 import ContentWrapper from "../../../components/contentWrapper/contentWrapper";
+import AddToListButton from "../../../components/addToList/AddToListButton";
+import TitleActions from "../../../components/titleActions/TitleActions";
 
-const DetailsBanner = ({ video, crew }) => {
+const DetailsBanner = ({ video, crew, data, loading }) => {
 const[show,setShow] = useState(false);
 const[videoId,setVideoId] = useState(null);
 
 
-  const { mediaType, id } = useParams();
-  const { data, loading } = useFetch(`/${mediaType}/${id}`);
+  const { mediaType } = useParams();
 
   const { url } = useSelector((state) => state.home); //it retrieves the value of url from the Redux store and assigns it to a local variable for use in the component.
 
@@ -81,15 +81,46 @@ const[videoId,setVideoId] = useState(null);
                     <Genres data={__genres} />
 
                     <div className="row">
-                      <CircleRating rating={data.vote_average.toFixed(2)} />
-                      <div className="playbtn" onClick={()=>{
-                        setShow(true);
-                        setVideoId(video.key)
-                      }}>
-                        <PlayIcon />
-                        <span className="text">Watch Trailer</span>
-                      </div>
+                      <CircleRating
+                        rating={
+                          data.vote_average != null
+                            ? data.vote_average.toFixed(2)
+                            : "0"
+                        }
+                      />
+                      {video?.key && (
+                        <div className="playbtn" onClick={()=>{
+                          setShow(true);
+                          setVideoId(video.key)
+                        }}>
+                          <PlayIcon />
+                          <span className="text">Watch Trailer</span>
+                        </div>
+                      )}
+                      <AddToListButton
+                        media={{
+                          id: data.id,
+                          mediaType,
+                          title: data.title || data.name,
+                          poster_path: data.poster_path,
+                          vote_average: data.vote_average,
+                          release_date: data.release_date,
+                          first_air_date: data.first_air_date,
+                        }}
+                      />
                     </div>
+
+                    <TitleActions
+                      media={{
+                        id: data.id,
+                        mediaType,
+                        title: data.title || data.name,
+                        poster_path: data.poster_path,
+                        vote_average: data.vote_average,
+                        release_date: data.release_date,
+                        first_air_date: data.first_air_date,
+                      }}
+                    />
 
                     <div className="overview">
                       <div className="heading">Overview</div>

@@ -1,41 +1,54 @@
-import React from "react";
 import dayjs from "dayjs";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 
 import "./moviecard.scss";
 import Img from "../lazyLoadImage/Img";
+import AddToListButton from "../addToList/AddToListButton";
 
 import PosterFallback from "../../assets/no-poster.png";
-import CircleRating from "../cicleRating/CircleRating";
-import Genres from "../genres/Genres";
 
-const MovieCard = ({ data, fromSearch, mediaType }) => {
+const MovieCard = ({ data, mediaType }) => {
   const { url } = useSelector((state) => state.home);
   const navigate = useNavigate();
-  const posterUrl = data.poster_path
-    ? url.poster + data.poster_path
-    : PosterFallback;
+
+  const resolvedMediaType = data.media_type || mediaType;
+  const posterUrl =
+    data.poster_path && url?.poster
+      ? url.poster + data.poster_path
+      : PosterFallback;
+  const dateValue = data.release_date || data.first_air_date;
+
   return (
     <div
       className="movieCard"
-      onClick={() => navigate(`/${data.media_type || mediaType}/${data.id}`)}
+      onClick={() =>
+        resolvedMediaType && navigate(`/${resolvedMediaType}/${data.id}`)
+      }
     >
       <div className="posterBlock">
         <Img className="posterImg" src={posterUrl} />
 
-        {/* below code is to not show rating and genre when movie/show is searched */}
-        {/* {!fromSearch && (
-          <React.Fragment>
-            <CircleRating rating={data.vote_average.toFixed(1)} />
-            <Genres data={data.genre_ids.slice(0, 2)} />
-          </React.Fragment>
-        )} */}
+        {resolvedMediaType && (
+          <AddToListButton
+            className="onCard"
+            showLabel={false}
+            media={{
+              id: data.id,
+              mediaType: resolvedMediaType,
+              title: data.title || data.name,
+              poster_path: data.poster_path,
+              vote_average: data.vote_average,
+              release_date: dateValue,
+            }}
+          />
+        )}
       </div>
+
       <div className="textBlock">
         <span className="title">{data.title || data.name}</span>
         <span className="date">
-          {dayjs(data.release_date).format("MMM D, YYYY")}
+          {dateValue ? dayjs(dateValue).format("MMM D, YYYY") : "TBA"}
         </span>
       </div>
     </div>

@@ -1,0 +1,414 @@
+@import "../../mixin.scss";
+
+.myListPage {
+  padding: 100px 0 60px;
+  min-height: 100vh;
+
+  .myListHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+
+    h1 {
+      color: #fff;
+      font-size: 30px;
+      margin-bottom: 6px;
+      @include md {
+        font-size: 40px;
+      }
+    }
+
+    .account {
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 14px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  }
+
+  .shareBtn,
+  .signOutBtn,
+  .visibilityBtn,
+  .emptyState button,
+  .sharePanel button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(4, 21, 45, 0.7);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      border-color: var(--pink);
+      color: var(--pink);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .shareBtn {
+    background: var(--gradient);
+    border-color: transparent;
+
+    &:hover {
+      color: #fff;
+      opacity: 0.92;
+    }
+  }
+
+  .sharePanel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 24px;
+    border-radius: 12px;
+    background: rgba(28, 75, 145, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 14px;
+
+    a {
+      color: #67e8f9;
+      word-break: break-all;
+    }
+  }
+
+  .myListError {
+    color: #ff6b6b;
+    margin-bottom: 16px;
+  }
+
+  .listCount {
+    color: rgba(255, 255, 255, 0.6);
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+
+  .mylistGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+
+    @include sm {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    @include md {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    @include lg {
+      grid-template-columns: repeat(5, 1fr);
+    }
+    @include xl {
+      grid-template-columns: repeat(6, 1fr);
+    }
+  }
+
+  .mylistCard {
+    cursor: pointer;
+
+    .posterBlock {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1.5;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      background: #0a2955;
+      transition: transform 0.3s ease;
+
+      .lazy-load-image-background {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+    }
+
+    .removeBtn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 2;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(2, 12, 27, 0.78);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease;
+
+      &:hover {
+        background: var(--pink);
+      }
+    }
+
+    &:hover {
+      .posterBlock {
+        transform: translateY(-4px);
+      }
+    }
+
+    .textBlock {
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      .title {
+        font-weight: 600;
+        font-size: 15px;
+        @include ellipsis(1);
+      }
+
+      .meta {
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.55);
+      }
+    }
+  }
+
+  .visibilityBtn.isOn {
+    border-color: rgba(74, 222, 128, 0.5);
+    color: #4ade80;
+  }
+
+  .libraryTabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 22px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .tabBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(4, 21, 45, 0.6);
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    &.isActive {
+      background: var(--gradient);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .tabCount {
+      min-width: 20px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.28);
+      font-size: 11px;
+      text-align: center;
+    }
+  }
+
+  .favBadge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(2, 12, 27, 0.78);
+    color: var(--pink);
+    font-size: 14px;
+  }
+
+  .mylistCard .textBlock .ratingStars {
+    margin-top: 2px;
+  }
+
+  .diaryList {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .diaryCard {
+    display: flex;
+    gap: 16px;
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(2, 12, 27, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .diaryPoster {
+    width: 84px;
+    flex-shrink: 0;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #0a2955;
+    cursor: pointer;
+
+    .lazy-load-image-background,
+    img {
+      width: 100%;
+      display: block;
+    }
+  }
+
+  .diaryBody {
+    flex: 1;
+    min-width: 0;
+    color: #fff;
+  }
+
+  .diaryTop {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .diaryTitle {
+    padding: 0;
+    border: none;
+    background: none;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--pink);
+    }
+  }
+
+  .diaryDelete {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.6);
+    cursor: pointer;
+
+    &:hover {
+      background: rgba(218, 47, 104, 0.2);
+      color: #ff7aa2;
+    }
+  }
+
+  .diaryMeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 7px 0 9px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.55);
+
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 11px;
+    }
+  }
+
+  .diaryReview {
+    font-size: 14px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.82);
+    white-space: pre-wrap;
+    word-break: break-word;
+    @include ellipsis(4);
+
+    &.muted {
+      color: rgba(255, 255, 255, 0.4);
+      font-style: italic;
+    }
+  }
+
+  .spoilerTag {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(218, 47, 104, 0.18);
+    color: #ff7aa2;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  @media (max-width: 520px) {
+    .diaryPoster {
+      width: 68px;
+    }
+  }
+
+  .emptyState {
+    text-align: center;
+    color: #fff;
+    padding: 80px 16px;
+
+    p {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    span {
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 14px;
+    }
+
+    button {
+      margin-top: 20px;
+    }
+  }
+}

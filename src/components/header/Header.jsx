@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { HiOutlineSearch } from "react-icons/hi"; //search icon
 import { SlMenu } from "react-icons/sl"; //hamberger icon
 import { VscChromeClose } from "react-icons/vsc"; //close icon
@@ -23,27 +23,26 @@ useEffect(()=>{
 },[location])
 
 
-  const controlNavbar = () =>{
-    // console.log(window.scrollY);
-   if(window.scrollY > 200){
-      if(window.scrollY > lastScrollY && !mobileMenu){
-        setShow("hide")
-      }
-      else{
-        setShow("show")
-      }  
-    }else{
-    setShow("top")
-   }
-   setLastScrollY(window.scrollY);
-  }
-
   useEffect(()=>{// using this to make changes while scrolling ...effects and stuff
+    const controlNavbar = () =>{
+     if(window.scrollY > 200){
+        if(window.scrollY > lastScrollY && !mobileMenu){
+          setShow("hide")
+        }
+        else{
+          setShow("show")
+        }  
+      }else{
+      setShow("top")
+     }
+     setLastScrollY(window.scrollY);
+    }
+
     window.addEventListener("scroll",controlNavbar)
     return ()=>{
        window.removeEventListener("scroll", controlNavbar);
     }
-  },[lastScrollY])
+  },[lastScrollY, mobileMenu])
 
 
   const searchQueryHandler = (event) => {
@@ -78,7 +77,7 @@ useEffect(()=>{
     }
     else if ( type == "mylist")
     {
-       navigate("/signup")
+       navigate("/mylist")
     }
     setMobileMenu(false);
   };

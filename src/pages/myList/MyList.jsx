@@ -1,18 +1,404 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
+import { useSelector } from "react-redux";
+import dayjs from "dayjs";
+import {
+  FaCopy,
+  FaGlobe,
+  FaHeart,
+  FaLock,
+  FaShareAlt,
+  FaSignOutAlt,
+  FaTrashAlt,
+} from "react-icons/fa";
+
+import "./mylist.scss";
+import Header from "../../components/header/Header";
+import Footer from "../../components/footer/Footer";
+import ContentWrapper from "../../components/contentWrapper/contentWrapper";
+import Img from "../../components/lazyLoadImage/Img";
+import Spinner from "../../components/spinner/Spinner";
+import PosterFallback from "../../assets/no-poster.png";
+import RatingStars from "../../components/rating/RatingStars";
 import { firebaseAuth } from "../../utils/firebaseConfig";
-import { onAuthStateChanged } from "firebase/auth";
+import { useAuth } from "../../context/AuthContext";
+import { createShare } from "../../services/myList";
+import {
+  deleteLibraryEntry,
+  removeFromWatchlist,
+  subscribeLibrary,
+  toggleFavorite,
+} from "../../services/library";
+import { deleteWatchEntry, subscribeUserDiary } from "../../services/reviews";
+import { subscribeProfile, updateProfile } from "../../services/users";
+
+const TABS = [
+  { key: "watchlist", label: "Watchlist" },
+  { key: "watched", label: "Watched" },
+  { key: "favorites", label: "Favorites" },
+  { key: "rated", label: "Rated" },
+  { key: "diary", label: "Diary" },
+];
+
+const EMPTY_COPY = {
+  watchlist: "Your watchlist is empty. Save titles with the bookmark button.",
+  watched: "Nothing marked as watched yet. Log a watch from any title page.",
+  favorites: "No favorites yet. Tap the heart on a title you love.",
+  rated: "No ratings yet. Rate a title from its details page.",
+  diary: "Your diary is empty. Log a watch to start your history.",
+};
+
+function posterFor(item, url) {
+  return item.posterPath && url?.poster
+    ? url.poster + item.posterPath
+    : PosterFallback;
+}
+
+function MyListCard({ item, tab, onAction }) {
+  const navigate = useNavigate();
+  const { url } = useSelector((state) => state.home);
+  const actionLabel =
+    tab === "watchlist"
+      ? "Remove from watchlist"
+      : tab === "favorites"
+      ? "Remove from favorites"
+      : "Remove from library";
+
+  return (
+    <div
+      className="mylistCard"
+      onClick={() => navigate(`/${item.mediaType}/${item.tmdbId}`)}
+    >
+      <div className="posterBlock">
+        <Img src={posterFor(item, url)} />
+        {item.favorite && (
+          <span className="favBadge" title="Favorite">
+            <FaHeart aria-hidden="true" />
+          </span>
+        )}
+        <button
+          type="button"
+          className="removeBtn"
+          title={actionLabel}
+          aria-label={`${actionLabel}: ${item.title}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onAction(item);
+          }}
+        >
+          <FaTrashAlt aria-hidden="true" />
+        </button>
+      </div>
+      <div className="textBlock">
+        <span className="title">{item.title}</span>
+        <span className="meta">
+          {item.releaseDate ? item.releaseDate.slice(0, 4) : "TBA"}
+          {item.voteAverage != null
+            ? ` • ⭐ ${Number(item.voteAverage).toFixed(1)}`
+            : ""}
+        </span>
+        {item.rating != null && (
+          <RatingStars value={item.rating} size={13} showValue />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function DiaryCard({ entry, onDelete }) {
+  const navigate = useNavigate();
+  const { url } = useSelector((state) => state.home);
+  const watchedOn = entry.watchedOn?.toDate
+    ? dayjs(entry.watchedOn.toDate()).format("MMM D, YYYY")
+    : "Unknown date";
+
+  return (
+    <div className="diaryCard">
+      <button
+        type="button"
+        className="diaryPoster"
+        onClick={() => navigate(`/${entry.mediaType}/${entry.tmdbId}`)}
+        aria-label={`Open ${entry.title}`}
+      >
+        <Img src={posterFor(entry, url)} />
+      </button>
+      <div className="diaryBody">
+        <div className="diaryTop">
+          <button
+            type="button"
+            className="diaryTitle"
+            onClick={() => navigate(`/${entry.mediaType}/${entry.tmdbId}`)}
+          >
+            {entry.title}
+          </button>
+          <button
+            type="button"
+            className="diaryDelete"
+            title="Delete diary entry"
+            aria-label={`Delete diary entry for ${entry.title}`}
+            onClick={() => onDelete(entry)}
+          >
+            <FaTrashAlt aria-hidden="true" />
+          </button>
+        </div>
+        <div className="diaryMeta">
+          <span>{watchedOn}</span>
+          {entry.rewatch && <span className="pill">Rewatch</span>}
+          {entry.rating != null && (
+            <RatingStars value={entry.rating} size={14} showValue />
+          )}
+        </div>
+        {entry.review ? (
+          <p className="diaryReview">{entry.review}</p>
+        ) : (
+          <p className="diaryReview muted">No review written.</p>
+        )}
+        {entry.containsSpoilers && <span className="spoilerTag">Spoilers</span>}
+      </div>
+    </div>
+  );
+}
+
 export default function MyList() {
+  const { user } = useAuth();
   const navigate = useNavigate();
 
-  onAuthStateChanged(firebaseAuth, (currentUser) => {
-    if (!currentUser) navigate("/");
-  });
+  const [library, setLibrary] = useState([]);
+  const [diary, setDiary] = useState([]);
+  const [profile, setProfile] = useState(null);
+  const [tab, setTab] = useState("watchlist");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [sharing, setSharing] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!user) return undefined;
+
+    setLoading(true);
+    const unsubscribeLibrary = subscribeLibrary(
+      user.uid,
+      (data) => {
+        setLibrary(data);
+        setLoading(false);
+      },
+      () => {
+        setError("Could not load your library. Please refresh and try again.");
+        setLoading(false);
+      }
+    );
+    const unsubscribeDiary = subscribeUserDiary(
+      user.uid,
+      (data) => setDiary(data),
+      () => {}
+    );
+    const unsubscribeProfile = subscribeProfile(user.uid, setProfile, () => {});
+
+    return () => {
+      unsubscribeLibrary();
+      unsubscribeDiary();
+      unsubscribeProfile();
+    };
+  }, [user]);
+
+  const watchlist = library.filter((item) => item.status === "watchlist");
+  const watched = library.filter((item) => item.status === "watched");
+  const favorites = library.filter((item) => item.favorite);
+  const rated = library.filter((item) => item.rating != null);
+
+  const itemsByTab = { watchlist, watched, favorites, rated };
+  const items = itemsByTab[tab] || [];
+  const count = tab === "diary" ? diary.length : items.length;
+
+  const handleCardAction = async (item) => {
+    setError("");
+    try {
+      if (tab === "watchlist") {
+        await removeFromWatchlist(user.uid, item.mediaType, item.tmdbId);
+      } else if (tab === "favorites") {
+        await toggleFavorite(user.uid, item.mediaType, item.tmdbId, item);
+      } else {
+        await deleteLibraryEntry(user.uid, item.mediaType, item.tmdbId);
+      }
+    } catch {
+      setError("Could not update that title. Please try again.");
+    }
+  };
+
+  const handleDiaryDelete = async (entry) => {
+    if (!window.confirm("Delete this diary entry and its review?")) return;
+    setError("");
+    try {
+      await deleteWatchEntry(user.uid, entry.id);
+    } catch {
+      setError("Could not delete that diary entry. Please try again.");
+    }
+  };
+
+  const handleShare = async () => {
+    if (!watchlist.length) return;
+    setSharing(true);
+    setError("");
+    try {
+      const shareId = await createShare(user.uid, watchlist);
+      setShareUrl(`${window.location.origin}/list/${shareId}`);
+    } catch (err) {
+      setError(err?.message || "Could not create a share link.");
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const copyShare = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("Could not copy the link. Please select and copy it manually.");
+    }
+  };
+
+  const togglePublic = async () => {
+    setError("");
+    try {
+      await updateProfile(user.uid, { isPublic: !profile?.isPublic });
+    } catch {
+      setError("Could not update your profile visibility.");
+    }
+  };
+
   return (
     <>
-      <h1>Tis the damn season</h1>
-      <button onClick={()=> navigate("/")}>Go Home </button>
-      <button style={{background:"red"}} onClick={()=>signOut(firebaseAuth)}>SIGN OUT</button>
+      <Header />
+      <div className="myListPage">
+        <ContentWrapper>
+          <div className="myListHeader">
+            <div>
+              <h1>My Library</h1>
+              <p className="account">{user?.email}</p>
+            </div>
+            <div className="actions">
+              <button
+                type="button"
+                className={`visibilityBtn ${profile?.isPublic ? "isOn" : ""}`}
+                onClick={togglePublic}
+                title={
+                  profile?.isPublic
+                    ? "Your library is visible to others"
+                    : "Your library is private"
+                }
+              >
+                {profile?.isPublic ? (
+                  <FaGlobe aria-hidden="true" />
+                ) : (
+                  <FaLock aria-hidden="true" />
+                )}
+                {profile?.isPublic ? "Public profile" : "Private profile"}
+              </button>
+              <button
+                type="button"
+                className="shareBtn"
+                onClick={handleShare}
+                disabled={!watchlist.length || sharing}
+              >
+                <FaShareAlt aria-hidden="true" />
+                {sharing ? "Creating..." : "Share Watchlist"}
+              </button>
+              <button
+                type="button"
+                className="signOutBtn"
+                onClick={() => signOut(firebaseAuth)}
+              >
+                <FaSignOutAlt aria-hidden="true" /> Sign out
+              </button>
+            </div>
+          </div>
+
+          {shareUrl && (
+            <div className="sharePanel">
+              <span>Public link (top {Math.min(watchlist.length, 10)}):</span>
+              <a href={shareUrl} target="_blank" rel="noreferrer">
+                {shareUrl}
+              </a>
+              <button type="button" onClick={copyShare}>
+                <FaCopy aria-hidden="true" /> {copied ? "Copied!" : "Copy"}
+              </button>
+            </div>
+          )}
+
+          <div className="libraryTabs" role="tablist" aria-label="Library">
+            {TABS.map((item) => {
+              const tabCount =
+                item.key === "diary"
+                  ? diary.length
+                  : (itemsByTab[item.key] || []).length;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === item.key}
+                  className={`tabBtn ${tab === item.key ? "isActive" : ""}`}
+                  onClick={() => setTab(item.key)}
+                >
+                  {item.label}
+                  <span className="tabCount">{tabCount}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {error && (
+            <p className="myListError" role="alert">
+              {error}
+            </p>
+          )}
+
+          {loading ? (
+            <Spinner />
+          ) : count ? (
+            <>
+              <p className="listCount">
+                {count} {tab === "diary" ? "diary entries" : "titles"}
+              </p>
+              {tab === "diary" ? (
+                <div className="diaryList">
+                  {diary.map((entry) => (
+                    <DiaryCard
+                      key={entry.id}
+                      entry={entry}
+                      onDelete={handleDiaryDelete}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="mylistGrid">
+                  {items.map((item) => (
+                    <MyListCard
+                      key={item.id}
+                      item={item}
+                      tab={tab}
+                      onAction={handleCardAction}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="emptyState">
+              <p>{tab === "diary" ? "Your diary is empty." : "Nothing here yet."}</p>
+              <span>{EMPTY_COPY[tab]}</span>
+              <button type="button" onClick={() => navigate("/explore/movie")}>
+                Browse movies
+              </button>
+            </div>
+          )}
+        </ContentWrapper>
+      </div>
+      <Footer />
     </>
   );
 }
