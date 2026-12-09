@@ -1,0 +1,217 @@
+.datePickerField {
+  position: relative;
+  width: 100%;
+}
+
+.datePickerTrigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(2, 12, 27, 0.6);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+
+  > svg:first-child {
+    color: rgba(255, 255, 255, 0.55);
+    flex-shrink: 0;
+  }
+
+  .placeholder {
+    color: rgba(255, 255, 255, 0.4);
+  }
+
+  .chevron {
+    margin-left: auto;
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 11px;
+    transition: transform 0.2s ease;
+  }
+
+  &:hover {
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+
+  &:focus-visible,
+  &.isOpen {
+    outline: none;
+    border-color: var(--pink);
+    background: rgba(2, 12, 27, 0.85);
+  }
+
+  &.isOpen .chevron {
+    transform: rotate(180deg);
+  }
+}
+
+.datePickerPopover {
+  position: fixed;
+  z-index: 3200;
+  padding: 12px;
+  border-radius: 14px;
+  background: #0d2446;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  color: #fff;
+  outline: none;
+  animation: dpIn 0.14s ease-out;
+
+  .dpHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .dpMonth {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  .dpNav {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease;
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.13);
+      color: #fff;
+    }
+
+    &:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+  }
+
+  .dpWeekdays,
+  .dpGrid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+
+  .dpWeekdays {
+    margin-bottom: 4px;
+
+    span {
+      padding: 4px 0;
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+  }
+
+  .dpDay {
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease,
+      border-color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #67e8f9;
+      outline-offset: 1px;
+    }
+
+    &.isOutside {
+      color: rgba(255, 255, 255, 0.28);
+    }
+
+    &.isToday {
+      border-color: rgba(103, 232, 249, 0.55);
+    }
+
+    &.isSelected {
+      background: var(--gradient);
+      border-color: transparent;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    &:disabled {
+      opacity: 0.28;
+      cursor: not-allowed;
+    }
+  }
+
+  .dpFoot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+
+    span {
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 11px;
+    }
+  }
+
+  .dpToday {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(103, 232, 249, 0.12);
+    color: #67e8f9;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: rgba(103, 232, 249, 0.2);
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  }
+}
+
+@keyframes dpIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

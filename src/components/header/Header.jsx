@@ -79,6 +79,9 @@ useEffect(()=>{
     {
        navigate("/mylist")
     }
+    else if (type === "reviews") {
+      navigate("/reviews");
+    }
     setMobileMenu(false);
   };
 
@@ -100,6 +103,9 @@ useEffect(()=>{
             </li>
             <li className="menuItem" onClick={() => navigationHandler("tv")}>
               Shows
+            </li>
+            <li className="menuItem" onClick={() => navigationHandler("reviews")}>
+              Reviews
             </li>
             <li className="menuItem" onClick={()=>navigationHandler("mylist")}>MyList</li>
             <li className="menuItem" onClick={() => navigationHandler("contact")}>

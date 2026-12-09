@@ -12,6 +12,7 @@ import {
   deleteDoc,
   collection,
   addDoc,
+  runTransaction,
 } from "firebase/firestore";
 
 const projectId = "demo-entertainmentnow";
@@ -74,7 +75,11 @@ function reviewDoc(overrides = {}) {
     body: "Great film.",
     rating: 8.5,
     containsSpoilers: false,
+    upvoteCount: 0,
+    downvoteCount: 0,
+    score: 0,
     createdAt: new Date(),
+    updatedAt: new Date(),
     ...overrides,
   };
 }
@@ -252,6 +257,143 @@ await test("non-author cannot update or delete a review", async () => {
 await test("author can update and delete own review", async () => {
   await assertSucceeds(updateDoc(doc(alice, "reviews/r1"), { body: "Updated." }));
   await assertSucceeds(deleteDoc(doc(alice, "reviews/r1")));
+});
+
+await test("owner can upvote a review and update counters atomically", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "reviews/vote1"), reviewDoc({ body: "Vote here." }))
+  );
+
+  await assertSucceeds(
+    runTransaction(alice, async (transaction) => {
+      transaction.set(doc(alice, "reviews/vote1/votes/alice"), {
+        uid: "alice",
+        value: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      transaction.update(doc(alice, "reviews/vote1"), {
+        upvoteCount: 1,
+        downvoteCount: 0,
+        score: 1,
+        updatedAt: new Date(),
+      });
+    })
+  );
+
+  const snapshot = await getDoc(doc(anon, "reviews/vote1"));
+  if (snapshot.data().score !== 1) {
+    throw new Error("Expected the review score to be 1.");
+  }
+});
+
+await test("votes are private to their owner", async () => {
+  await assertSucceeds(getDoc(doc(alice, "reviews/vote1/votes/alice")));
+  await assertFails(getDoc(doc(bob, "reviews/vote1/votes/alice")));
+  await assertFails(getDoc(doc(anon, "reviews/vote1/votes/alice")));
+});
+
+await test("a voter cannot forge counter values", async () => {
+  await assertFails(
+    runTransaction(alice, async (transaction) => {
+      const vote = await transaction.get(
+        doc(alice, "reviews/vote1/votes/alice")
+      );
+      transaction.set(
+        doc(alice, "reviews/vote1/votes/alice"),
+        { ...vote.data(), value: -1, updatedAt: new Date() },
+        { merge: true }
+      );
+      transaction.update(doc(alice, "reviews/vote1"), {
+        upvoteCount: 0,
+        downvoteCount: 1,
+        score: 99,
+        updatedAt: new Date(),
+      });
+    })
+  );
+});
+
+await test("changing a vote moves both counters", async () => {
+  await assertSucceeds(
+    runTransaction(alice, async (transaction) => {
+      const vote = await transaction.get(
+        doc(alice, "reviews/vote1/votes/alice")
+      );
+      transaction.set(
+        doc(alice, "reviews/vote1/votes/alice"),
+        { ...vote.data(), value: -1, updatedAt: new Date() },
+        { merge: true }
+      );
+      transaction.update(doc(alice, "reviews/vote1"), {
+        upvoteCount: 0,
+        downvoteCount: 1,
+        score: -1,
+        updatedAt: new Date(),
+      });
+    })
+  );
+
+  const snapshot = await getDoc(doc(anon, "reviews/vote1"));
+  if (snapshot.data().score !== -1) {
+    throw new Error("Expected the review score to be -1.");
+  }
+});
+
+await test("removing a vote resets the counters", async () => {
+  await assertSucceeds(
+    runTransaction(alice, async (transaction) => {
+      transaction.delete(doc(alice, "reviews/vote1/votes/alice"));
+      transaction.update(doc(alice, "reviews/vote1"), {
+        upvoteCount: 0,
+        downvoteCount: 0,
+        score: 0,
+        updatedAt: new Date(),
+      });
+    })
+  );
+
+  const snapshot = await getDoc(doc(anon, "reviews/vote1"));
+  if (snapshot.data().score !== 0) {
+    throw new Error("Expected the review score to be 0.");
+  }
+});
+
+await test("users cannot vote under another uid", async () => {
+  await assertFails(
+    runTransaction(bob, async (transaction) => {
+      transaction.set(doc(bob, "reviews/vote1/votes/alice"), {
+        uid: "alice",
+        value: 1,
+      });
+      transaction.update(doc(bob, "reviews/vote1"), {
+        upvoteCount: 1,
+        downvoteCount: 0,
+        score: 1,
+      });
+    })
+  );
+});
+
+await test("legacy reviews can be backfilled with zero counters", async () => {
+  const legacy = reviewDoc({ body: "Legacy review." });
+  delete legacy.upvoteCount;
+  delete legacy.downvoteCount;
+  delete legacy.score;
+  delete legacy.updatedAt;
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "reviews/legacy1"), legacy);
+  });
+
+  await assertSucceeds(
+    updateDoc(doc(alice, "reviews/legacy1"), {
+      upvoteCount: 0,
+      downvoteCount: 0,
+      score: 0,
+      updatedAt: new Date(),
+    })
+  );
 });
 
 await test("comments are publicly readable", async () => {

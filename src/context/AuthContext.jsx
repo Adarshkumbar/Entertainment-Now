@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { firebaseAuth } from "../utils/firebaseConfig";
 import { ensureProfile, migrateLegacyList } from "../services/users";
+import { migrateReviewVoteFields } from "../services/reviews";
 
 const AuthContext = createContext({ user: null, initializing: true });
 
@@ -21,6 +22,7 @@ export function AuthProvider({ children }) {
       if (currentUser) {
         ensureProfile(currentUser)
           .then(() => migrateLegacyList(currentUser.uid))
+          .then(() => migrateReviewVoteFields(currentUser.uid))
           .catch(() => {
             // Profile setup/migration is best-effort; never block the UI.
           });

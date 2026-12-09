@@ -15,6 +15,7 @@ import MyList from "./pages/myList/MyList";
 import Login from "./pages/myList/Login";
 import SignUp from "./pages/myList/SignUp";
 import SharedList from "./pages/myList/SharedList";
+import Reviews from "./pages/reviews/Reviews";
 import LoadingReact from "./components/spinner/LoadingReact";
 import ProtectedRoute from "./components/protectedRoute/ProtectedRoute";
 
@@ -72,6 +73,7 @@ function App() {
         <Route path="/:mediaType/:id" element={<Details />} />
         <Route path="/search/:query" element={<SearchResult />} />
         <Route path="/explore/:mediaType" element={<Explore />} />
+        <Route path="/reviews" element={<Reviews />} />
         <Route path="/contact" element={<Contact />} />
         <Route
           path="/mylist"

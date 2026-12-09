@@ -8,6 +8,7 @@ rules_version = '2';
 //                                        favorite, rating, note, tags)
 //   users/{uid}/diary/{entryId}          watch log (review + rewatch history)
 //   reviews/{reviewId}                   public reviews (one per diary entry)
+//   reviews/{reviewId}/votes/{uid}       one up/down vote per user
 //   reviews/{reviewId}/comments/{id}     comments + one-level replies
 //   media/{mediaKey}/comments/{id}       title-level discussion threads
 //   lists/{listId}                       curated public/private lists
@@ -56,6 +57,74 @@ service cloud.firestore {
 
     function validMedia(data) {
       return data.mediaType in ['movie', 'tv'] && data.tmdbId is int;
+    }
+
+    function reviewContentChangedOnly() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['body', 'rating', 'containsSpoilers', 'updatedAt']);
+    }
+
+    function reviewVoteChangedOnly() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['upvoteCount', 'downvoteCount', 'score', 'updatedAt']);
+    }
+
+    function previousVote(reviewId, voteUid) {
+      return exists(/databases/$(database)/documents/reviews/$(reviewId)/votes/$(voteUid))
+        ? get(/databases/$(database)/documents/reviews/$(reviewId)/votes/$(voteUid)).data.value
+        : 0;
+    }
+
+    function nextVote(reviewId, voteUid) {
+      return existsAfter(/databases/$(database)/documents/reviews/$(reviewId)/votes/$(voteUid))
+        ? getAfter(/databases/$(database)/documents/reviews/$(reviewId)/votes/$(voteUid)).data.value
+        : 0;
+    }
+
+    function hasVote(reviewId, voteUid) {
+      return exists(/databases/$(database)/documents/reviews/$(reviewId)/votes/$(voteUid))
+        || existsAfter(/databases/$(database)/documents/reviews/$(reviewId)/votes/$(voteUid));
+    }
+
+    function upvoteDelta(reviewId, voteUid) {
+      return (nextVote(reviewId, voteUid) == 1 ? 1 : 0)
+        - (previousVote(reviewId, voteUid) == 1 ? 1 : 0);
+    }
+
+    function downvoteDelta(reviewId, voteUid) {
+      return (nextVote(reviewId, voteUid) == -1 ? 1 : 0)
+        - (previousVote(reviewId, voteUid) == -1 ? 1 : 0);
+    }
+
+    function scoreDelta(reviewId, voteUid) {
+      return nextVote(reviewId, voteUid) - previousVote(reviewId, voteUid);
+    }
+
+    function oldUpvoteCount() {
+      return 'upvoteCount' in resource.data ? resource.data.upvoteCount : 0;
+    }
+
+    function oldDownvoteCount() {
+      return 'downvoteCount' in resource.data ? resource.data.downvoteCount : 0;
+    }
+
+    function oldScore() {
+      return 'score' in resource.data ? resource.data.score : 0;
+    }
+
+    function legacyReviewCounters() {
+      return (!('upvoteCount' in resource.data) || resource.data.upvoteCount == 0)
+        && (!('downvoteCount' in resource.data) || resource.data.downvoteCount == 0)
+        && (!('score' in resource.data) || resource.data.score == null || resource.data.score == 0);
+    }
+
+    function validVoteCounters(reviewId) {
+      return request.resource.data.upvoteCount is int
+        && request.resource.data.downvoteCount is int
+        && request.resource.data.score is int
+        && request.resource.data.upvoteCount == oldUpvoteCount() + upvoteDelta(reviewId, request.auth.uid)
+        && request.resource.data.downvoteCount == oldDownvoteCount() + downvoteDelta(reviewId, request.auth.uid)
+        && request.resource.data.score == oldScore() + scoreDelta(reviewId, request.auth.uid);
     }
 
     function canReadList(listId) {
@@ -123,13 +192,35 @@ service cloud.firestore {
                     && request.resource.data.body is string
                     && request.resource.data.body.size() <= 20000
                     && validRating(request.resource.data.rating)
-                    && request.resource.data.containsSpoilers is bool;
+                    && request.resource.data.containsSpoilers is bool
+                    && request.resource.data.upvoteCount == 0
+                    && request.resource.data.downvoteCount == 0
+                    && request.resource.data.score == 0;
       allow update: if signedIn()
-                    && resource.data.uid == request.auth.uid
-                    && (!('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid)
-                    && (!('body' in request.resource.data) || (request.resource.data.body is string && request.resource.data.body.size() <= 20000))
-                    && (!('rating' in request.resource.data) || validRating(request.resource.data.rating));
+                    && (
+                      (resource.data.uid == request.auth.uid && reviewContentChangedOnly())
+                      || (reviewVoteChangedOnly()
+                          && hasVote(reviewId, request.auth.uid)
+                          && validVoteCounters(reviewId))
+                      || (resource.data.uid == request.auth.uid
+                          && reviewVoteChangedOnly()
+                          && legacyReviewCounters()
+                          && request.resource.data.upvoteCount == 0
+                          && request.resource.data.downvoteCount == 0
+                          && request.resource.data.score == 0)
+                    );
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /reviews/{reviewId}/votes/{voteUid} {
+      allow read: if signedIn() && request.auth.uid == voteUid;
+      allow create, update: if signedIn()
+                    && request.auth.uid == voteUid
+                    && request.resource.data.uid == voteUid
+                    && request.resource.data.value is number
+                    && (request.resource.data.value == 1 || request.resource.data.value == -1)
+                    && exists(/databases/$(database)/documents/reviews/$(reviewId));
+      allow delete: if signedIn() && request.auth.uid == voteUid;
     }
 
     // Comments on a review (top-level comments and one-level replies).

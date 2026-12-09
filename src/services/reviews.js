@@ -3,9 +3,12 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   Timestamp,
@@ -26,6 +29,8 @@ const diaryCol = (uid) => collection(db, "users", uid, "diary");
 const diaryRef = (uid, entryId) => doc(db, "users", uid, "diary", entryId);
 const reviewRef = (entryId) => doc(db, "reviews", entryId);
 const reviewsCol = () => collection(db, "reviews");
+const voteRef = (reviewId, uid) =>
+  doc(db, "reviews", reviewId, "votes", uid);
 const libraryRef = (uid, mediaKey) =>
   doc(db, "users", uid, "library", mediaKey);
 
@@ -114,6 +119,9 @@ export const addWatchEntry = async (uid, user, media, options = {}) => {
       rating: rating == null ? null : Number(rating),
       body,
       containsSpoilers: !!containsSpoilers,
+      upvoteCount: 0,
+      downvoteCount: 0,
+      score: 0,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -235,6 +243,9 @@ export const updateWatchEntry = async (
           updates.containsSpoilers !== undefined
             ? !!updates.containsSpoilers
             : !!entry.containsSpoilers,
+        upvoteCount: 0,
+        downvoteCount: 0,
+        score: 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -316,6 +327,167 @@ export const subscribeMediaReviews = (mediaKey, onData, onError) => {
     },
     (error) => onError?.(error)
   );
+};
+
+export const subscribeRecentReviews = (onData, onError, limitCount = 50) => {
+  const q = query(
+    reviewsCol(),
+    orderBy("createdAt", "desc"),
+    limit(limitCount)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      onData(snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() })));
+    },
+    (error) => onError?.(error)
+  );
+};
+
+export const subscribePopularReviews = (onData, onError, limitCount = 50) => {
+  const q = query(
+    reviewsCol(),
+    orderBy("score", "desc"),
+    orderBy("createdAt", "desc"),
+    limit(limitCount)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      onData(snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() })));
+    },
+    (error) => onError?.(error)
+  );
+};
+
+export const subscribeMyVote = (reviewId, uid, onData, onError) => {
+  if (!reviewId || !uid) return () => {};
+  return onSnapshot(
+    voteRef(reviewId, uid),
+    (snapshot) => {
+      onData(snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null);
+    },
+    (error) => onError?.(error)
+  );
+};
+
+const cleanVote = (value) => {
+  const vote = Number(value);
+  if (vote !== 1 && vote !== -1) {
+    throw new Error("Votes must be an upvote or a downvote.");
+  }
+  return vote;
+};
+
+export const castVote = async (reviewId, uid, value) => {
+  if (!uid) throw new Error("You must be signed in to vote.");
+  const next = cleanVote(value);
+
+  await runTransaction(db, async (transaction) => {
+    const parentRef = reviewRef(reviewId);
+    const parentSnapshot = await transaction.get(parentRef);
+    if (!parentSnapshot.exists()) {
+      throw new Error("That review no longer exists.");
+    }
+
+    const currentSnapshot = await transaction.get(voteRef(reviewId, uid));
+    const previous = currentSnapshot.exists()
+      ? cleanVote(currentSnapshot.data().value)
+      : 0;
+    if (previous === next) return;
+
+    const data = parentSnapshot.data();
+    const upvoteCount = Number(data.upvoteCount ?? 0);
+    const downvoteCount = Number(data.downvoteCount ?? 0);
+    const upvoteDelta = (next === 1 ? 1 : 0) - (previous === 1 ? 1 : 0);
+    const downvoteDelta = (next === -1 ? 1 : 0) - (previous === -1 ? 1 : 0);
+    const nextUpvotes = upvoteCount + upvoteDelta;
+    const nextDownvotes = downvoteCount + downvoteDelta;
+
+    transaction.set(
+      voteRef(reviewId, uid),
+      {
+        uid,
+        value: next,
+        createdAt: currentSnapshot.exists()
+          ? currentSnapshot.data().createdAt ?? serverTimestamp()
+          : serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+    transaction.update(parentRef, {
+      upvoteCount: nextUpvotes,
+      downvoteCount: nextDownvotes,
+      score: nextUpvotes - nextDownvotes,
+      updatedAt: serverTimestamp(),
+    });
+  });
+};
+
+export const removeVote = async (reviewId, uid) => {
+  if (!uid) throw new Error("You must be signed in to vote.");
+
+  await runTransaction(db, async (transaction) => {
+    const parentRef = reviewRef(reviewId);
+    const parentSnapshot = await transaction.get(parentRef);
+    if (!parentSnapshot.exists()) {
+      throw new Error("That review no longer exists.");
+    }
+
+    const currentSnapshot = await transaction.get(voteRef(reviewId, uid));
+    if (!currentSnapshot.exists()) return;
+
+    const previous = cleanVote(currentSnapshot.data().value);
+    const data = parentSnapshot.data();
+    const upvoteCount = Number(data.upvoteCount ?? 0);
+    const downvoteCount = Number(data.downvoteCount ?? 0);
+    const nextUpvotes = upvoteCount - (previous === 1 ? 1 : 0);
+    const nextDownvotes = downvoteCount - (previous === -1 ? 1 : 0);
+
+    transaction.delete(voteRef(reviewId, uid));
+    transaction.update(parentRef, {
+      upvoteCount: nextUpvotes,
+      downvoteCount: nextDownvotes,
+      score: nextUpvotes - nextDownvotes,
+      updatedAt: serverTimestamp(),
+    });
+  });
+};
+
+export const migrateReviewVoteFields = async (uid) => {
+  if (!uid) return 0;
+  const snapshot = await getDocs(
+    query(reviewsCol(), where("uid", "==", uid))
+  );
+  const batch = writeBatch(db);
+  let migrated = 0;
+
+  snapshot.docs.forEach((entry) => {
+    const data = entry.data();
+    if (
+      data.score == null ||
+      data.upvoteCount == null ||
+      data.downvoteCount == null
+    ) {
+      const upvoteCount = Number(data.upvoteCount ?? 0);
+      const downvoteCount = Number(data.downvoteCount ?? 0);
+      batch.set(
+        entry.ref,
+        {
+          upvoteCount,
+          downvoteCount,
+          score: upvoteCount - downvoteCount,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      migrated += 1;
+    }
+  });
+
+  if (migrated) await batch.commit();
+  return migrated;
 };
 
 const addComment = (col, uid, user, body, options = {}) => {

@@ -1,14 +1,22 @@
 import { useState } from "react";
 import dayjs from "dayjs";
+import { useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import { FaRegComment, FaTrashAlt } from "react-icons/fa";
 
 import { useAuth } from "../../context/AuthContext";
 import { deleteWatchEntry } from "../../services/reviews";
+import Img from "../lazyLoadImage/Img";
+import PosterFallback from "../../assets/no-poster.png";
 import RatingStars from "../rating/RatingStars";
 import CommentThread from "../comments/CommentThread";
+import VotePill from "./VotePill";
+import "./style.scss";
 
-export default function ReviewCard({ review }) {
+export default function ReviewCard({ review, showMedia = false }) {
   const { user } = useAuth();
+  const { url } = useSelector((state) => state.home);
+  const navigate = useNavigate();
   const [revealed, setRevealed] = useState(false);
   const [showComments, setShowComments] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -19,6 +27,18 @@ export default function ReviewCard({ review }) {
   const createdAt = review.createdAt?.toDate
     ? dayjs(review.createdAt.toDate()).format("MMM D, YYYY")
     : "just now";
+  const mediaTitle =
+    review.mediaTitle || review.title || review.name || "Untitled";
+  const mediaKind = review.mediaType === "tv" ? "TV show" : "Movie";
+  const poster =
+    review.posterPath && url?.poster
+      ? url.poster + review.posterPath
+      : PosterFallback;
+  const openMedia = () => {
+    if (review.mediaType && review.tmdbId) {
+      navigate(`/${review.mediaType}/${review.tmdbId}`);
+    }
+  };
 
   const remove = async () => {
     if (!user || !mine) return;
@@ -37,6 +57,29 @@ export default function ReviewCard({ review }) {
 
   return (
     <article className="reviewCard">
+      {showMedia && (
+        <div
+          className="reviewMedia"
+          onClick={openMedia}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              openMedia();
+            }
+          }}
+          role={review.tmdbId ? "link" : undefined}
+          tabIndex={review.tmdbId ? 0 : undefined}
+        >
+          <div className="reviewMediaPoster">
+            <Img src={poster} />
+          </div>
+          <div className="reviewMediaCopy">
+            <span className="reviewMediaKind">{mediaKind}</span>
+            <h3>{mediaTitle}</h3>
+          </div>
+        </div>
+      )}
+
       <header className="reviewHead">
         {review.author?.photoURL ? (
           <img className="reviewAvatar" src={review.author.photoURL} alt="" />
@@ -89,14 +132,17 @@ export default function ReviewCard({ review }) {
         </p>
       )}
 
-      <button
-        type="button"
-        className="reviewCommentsToggle"
-        onClick={() => setShowComments((open) => !open)}
-      >
-        <FaRegComment aria-hidden="true" />
-        {showComments ? "Hide discussion" : "Discussion"}
-      </button>
+      <footer className="reviewFoot">
+        <VotePill review={review} />
+        <button
+          type="button"
+          className="reviewCommentsToggle"
+          onClick={() => setShowComments((open) => !open)}
+        >
+          <FaRegComment aria-hidden="true" />
+          {showComments ? "Hide discussion" : "Discussion"}
+        </button>
+      </footer>
 
       {showComments && (
         <div className="reviewComments">

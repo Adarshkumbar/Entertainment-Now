@@ -3,6 +3,7 @@ import { FaTimes } from "react-icons/fa";
 
 import { useAuth } from "../../context/AuthContext";
 import { addWatchEntry } from "../../services/reviews";
+import DatePicker from "../datePicker/DatePicker";
 import RatingStars from "../rating/RatingStars";
 import "./style.scss";
 
@@ -106,12 +107,12 @@ export default function WatchLogModal({
         <form onSubmit={submit}>
           <div className="formRow">
             <label htmlFor="watchDate">Watched on</label>
-            <input
+            <DatePicker
               id="watchDate"
-              type="date"
               value={watchedOn}
               max={today()}
-              onChange={(event) => setWatchedOn(event.target.value)}
+              onChange={setWatchedOn}
+              ariaLabel="Watched on"
             />
           </div>
 
