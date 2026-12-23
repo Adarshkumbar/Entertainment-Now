@@ -18,6 +18,7 @@ const ALLOWED_ROOTS = new Set([
   "search",
   "person",
   "collection",
+  "watch",
 ]);
 
 interface JsonResult {

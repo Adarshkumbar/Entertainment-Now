@@ -18,6 +18,7 @@ import SharedList from "./pages/myList/SharedList";
 import Reviews from "./pages/reviews/Reviews";
 import LoadingReact from "./components/spinner/LoadingReact";
 import ProtectedRoute from "./components/protectedRoute/ProtectedRoute";
+import { WatchRegionProvider } from "./context/WatchRegionContext";
 
 function App() {
   const dispatch = useDispatch();
@@ -67,6 +68,7 @@ function App() {
   }, [dispatch]);
 
   return (
+    <WatchRegionProvider>
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
@@ -90,6 +92,7 @@ function App() {
         <Route path="*" element={<PageNotFound />} />
       </Routes>
     </BrowserRouter>
+    </WatchRegionProvider>
   );
 }
 
