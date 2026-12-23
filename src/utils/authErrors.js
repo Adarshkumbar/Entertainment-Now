@@ -13,7 +13,15 @@ const MESSAGES = {
   "auth/network-request-failed":
     "Network error. Check your connection and try again.",
   "auth/operation-not-allowed":
-    "Email/password sign-in is not enabled for this project.",
+    "This sign-in method is not enabled for this project.",
+  "auth/popup-closed-by-user": "Sign-in popup was closed before completing.",
+  "auth/cancelled-popup-request": "Sign-in popup was closed before completing.",
+  "auth/popup-blocked":
+    "The sign-in popup was blocked. Please allow popups and try again.",
+  "auth/account-exists-with-different-credential":
+    "An account already exists with this email using a different sign-in method. Sign in with your original method first.",
+  "auth/unauthorized-domain":
+    "This domain is not authorized for sign-in. Add it in Firebase Authentication settings.",
 };
 
 export const getAuthErrorMessage = (error) =>

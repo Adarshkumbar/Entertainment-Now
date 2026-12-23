@@ -12,6 +12,11 @@ a **Firestore-backed personal watchlist** ("My List"), and an auth-verified
 ![Firebase](https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-ffca28)
 ![TypeScript](https://img.shields.io/badge/Backend-TypeScript%20%2F%20Node-3178c6)
 
+> **For AI coding agents:** read [`AGENTS.md`](AGENTS.md) first and follow its
+> required coding-agent workflow. Task-specific guidance lives in
+> [`.opencode/skills`](.opencode/skills), and current references are in
+> [`docs/`](docs).
+
 ## Features
 
 - Browse **Trending**, **Top Rated**, **Popular**, **Animation**, and **Upcoming**
@@ -23,7 +28,7 @@ a **Firestore-backed personal watchlist** ("My List"), and an auth-verified
   threads.
 - **Explore** with multi-genre filters and sorting, plus infinite scroll.
 - **Search** across movies and TV with infinite scroll.
-- **Authentication** (email/password) via Firebase.
+- **Authentication** via Firebase: email/password, Google, and GitHub sign-in.
 - **My List**: bookmark any title, then manage it from a library dashboard with
   **Watchlist / Watched / Favorites / Rated / Diary** tabs, a public/private
   profile toggle, and a **shareable public top-10 watchlist** link.
@@ -78,7 +83,7 @@ mock data, so you can build the UI first and add real keys later.
 
 ### 3. Enable Firebase services
 
-1. In **Firebase Authentication**, enable the **Email/Password** sign-in provider.
+1. In **Firebase Authentication**, enable the **Email/Password**, **Google**, and **GitHub** sign-in providers. For GitHub, add the OAuth app credentials from GitHub in the Firebase provider settings.
 2. In **Firestore Database**, create a database.
 3. Deploy the security rules and indexes (project is pinned in `.firebaserc`):
 
