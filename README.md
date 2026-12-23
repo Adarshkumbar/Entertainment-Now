@@ -28,6 +28,11 @@ a **Firestore-backed personal watchlist** ("My List"), and an auth-verified
   threads.
 - **Explore** with multi-genre filters and sorting, plus infinite scroll.
 - **Search** across movies and TV with infinite scroll.
+
+- **Authentication** (email/password) via Firebase.
+- **Where to watch**: streaming, free, rent, and buy providers by region on every
+  title page, with a persisted region and "my services" selection plus an
+  "available on my services" filter in Explore and My List.
 - **Authentication** via Firebase: email/password, Google, and GitHub sign-in.
 - **My List**: bookmark any title, then manage it from a library dashboard with
   **Watchlist / Watched / Favorites / Rated / Diary** tabs, a public/private

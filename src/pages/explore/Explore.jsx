@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import InfiniteScroll from "react-infinite-scroll-component";
 import Select from "react-select";
@@ -7,8 +7,10 @@ import "./style.scss";
 
 import useFetch from "../../hooks/useFetch";
 import { fetchDataFromApi } from "../../utils/api";
+import { useWatchRegion } from "../../context/WatchRegionContext";
 
 import MovieCard from "../../components/movieCard/MovieCard";
+import MyServicesPicker from "../../components/watchProviders/MyServicesPicker";
 import Spinner from "../../components/spinner/Spinner";
 import ContentWrapper from "../../components/contentWrapper/contentWrapper";
 import Header from "../../components/header/Header";
@@ -31,7 +33,21 @@ const Explore = () => {
   const [error, setError] = useState("");
   const [genre, setGenre] = useState(null);
   const [sortby, setSortby] = useState(null);
+  const [onlyMyServices, setOnlyMyServices] = useState(false);
+  const [showServices, setShowServices] = useState(false);
   const { mediaType } = useParams();
+  const { region, myProviders } = useWatchRegion();
+
+  const providerParam =
+    onlyMyServices && myProviders.length ? myProviders.join(",") : "";
+  const watchRegionParam = providerParam ? region : "";
+  const serviceParams = useMemo(
+    () =>
+      providerParam
+        ? { with_watch_providers: providerParam, watch_region: watchRegionParam }
+        : {},
+    [providerParam, watchRegionParam]
+  );
 
   const filtersRef = useRef({});
   const { data: genresData } = useFetch(`/genre/${mediaType}/list`);
@@ -39,18 +55,22 @@ const Explore = () => {
   const fetchInitialData = useCallback(() => {
     setLoading(true);
     setError("");
-    fetchDataFromApi(`/discover/${mediaType}`, { ...filtersRef.current })
+    fetchDataFromApi(`/discover/${mediaType}`, {
+      ...filtersRef.current,
+      ...serviceParams,
+    })
       .then((res) => {
         setData(res);
         setPageNum(2);
       })
       .catch(() => setError("Could not load results. Please retry."))
       .finally(() => setLoading(false));
-  }, [mediaType]);
+  }, [mediaType, serviceParams]);
 
   const fetchNextPageData = () => {
     fetchDataFromApi(`/discover/${mediaType}`, {
       ...filtersRef.current,
+      ...serviceParams,
       page: pageNum,
     })
       .then((res) => {
@@ -75,6 +95,21 @@ const Explore = () => {
     setGenre(null);
     fetchInitialData();
   }, [fetchInitialData]);
+
+  useEffect(() => {
+    if (showServices && myProviders.length) {
+      setOnlyMyServices(true);
+      setShowServices(false);
+    }
+  }, [showServices, myProviders]);
+
+  const toggleMyServices = () => {
+    if (!onlyMyServices && !myProviders.length) {
+      setShowServices(true);
+      return;
+    }
+    setOnlyMyServices((prev) => !prev);
+  };
 
   const onChange = (selectedItems, action) => {
     if (action.name === "sortby") {
@@ -134,8 +169,19 @@ const Explore = () => {
                 className="react-select-container sortbyDD"
                 classNamePrefix="react-select"
               />
+              <button
+                type="button"
+                className={`servicesFilterBtn ${onlyMyServices ? "isActive" : ""}`}
+                aria-pressed={onlyMyServices}
+                onClick={toggleMyServices}
+              >
+                On my services
+              </button>
             </div>
           </div>
+          {showServices && (
+            <MyServicesPicker onDone={() => setShowServices(false)} />
+          )}
           {loading && <Spinner initial={true} />}
           {!loading && (
             <>

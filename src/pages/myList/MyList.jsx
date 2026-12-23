@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { useSelector } from "react-redux";
@@ -10,6 +10,7 @@ import {
   FaLock,
   FaShareAlt,
   FaSignOutAlt,
+  FaSlidersH,
   FaTrashAlt,
 } from "react-icons/fa";
 
@@ -32,6 +33,12 @@ import {
 } from "../../services/library";
 import { deleteWatchEntry, subscribeUserDiary } from "../../services/reviews";
 import { subscribeProfile, updateProfile } from "../../services/users";
+import {
+  filterTitlesByMyServices,
+  regionName,
+} from "../../services/watchProviders";
+import { useWatchRegion } from "../../context/WatchRegionContext";
+import MyServicesPicker from "../../components/watchProviders/MyServicesPicker";
 
 const TABS = [
   { key: "watchlist", label: "Watchlist" },
@@ -173,6 +180,12 @@ export default function MyList() {
   const [sharing, setSharing] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
   const [copied, setCopied] = useState(false);
+  const [onlyMyServices, setOnlyMyServices] = useState(false);
+  const [showServices, setShowServices] = useState(false);
+  const [filteredWatchlist, setFilteredWatchlist] = useState([]);
+  const [serviceFilterLoading, setServiceFilterLoading] = useState(false);
+  const [serviceFilterError, setServiceFilterError] = useState("");
+  const { region, myProviders } = useWatchRegion();
 
   useEffect(() => {
     if (!user) return undefined;
@@ -203,12 +216,66 @@ export default function MyList() {
     };
   }, [user]);
 
-  const watchlist = library.filter((item) => item.status === "watchlist");
-  const watched = library.filter((item) => item.status === "watched");
-  const favorites = library.filter((item) => item.favorite);
-  const rated = library.filter((item) => item.rating != null);
+  const watchlist = useMemo(
+    () => library.filter((item) => item.status === "watchlist"),
+    [library]
+  );
+  const watched = useMemo(
+    () => library.filter((item) => item.status === "watched"),
+    [library]
+  );
+  const favorites = useMemo(
+    () => library.filter((item) => item.favorite),
+    [library]
+  );
+  const rated = useMemo(
+    () => library.filter((item) => item.rating != null),
+    [library]
+  );
 
-  const itemsByTab = { watchlist, watched, favorites, rated };
+  const servicesActive = onlyMyServices && myProviders.length > 0;
+  useEffect(() => {
+    if (!servicesActive || tab !== "watchlist") return undefined;
+    let active = true;
+    setServiceFilterLoading(true);
+    setServiceFilterError("");
+    filterTitlesByMyServices(watchlist, region, myProviders)
+      .then((matched) => {
+        if (active) setFilteredWatchlist(matched);
+      })
+      .catch(() => {
+        if (active)
+          setServiceFilterError("Could not check streaming availability.");
+      })
+      .finally(() => {
+        if (active) setServiceFilterLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [servicesActive, watchlist, region, myProviders, tab]);
+
+  useEffect(() => {
+    if (showServices && myProviders.length) {
+      setOnlyMyServices(true);
+      setShowServices(false);
+    }
+  }, [showServices, myProviders]);
+
+  const toggleMyServices = () => {
+    if (!onlyMyServices && !myProviders.length) {
+      setShowServices(true);
+      return;
+    }
+    setOnlyMyServices((prev) => !prev);
+  };
+
+  const itemsByTab = {
+    watchlist: servicesActive ? filteredWatchlist : watchlist,
+    watched,
+    favorites,
+    rated,
+  };
   const items = itemsByTab[tab] || [];
   const count = tab === "diary" ? diary.length : items.length;
 
@@ -329,6 +396,29 @@ export default function MyList() {
             </div>
           )}
 
+          <div className="watchlistFilter">
+            <button
+              type="button"
+              className={`servicesFilterBtn ${onlyMyServices ? "isActive" : ""}`}
+              aria-pressed={onlyMyServices}
+              onClick={toggleMyServices}
+            >
+              <FaSlidersH aria-hidden="true" />
+              Available on my services
+            </button>
+            {servicesActive && (
+              <span className="filterRegion">Region: {regionName(region)}</span>
+            )}
+          </div>
+          {showServices && (
+            <MyServicesPicker onDone={() => setShowServices(false)} />
+          )}
+          {serviceFilterError && (
+            <p className="myListError" role="alert">
+              {serviceFilterError}
+            </p>
+          )}
+
           <div className="libraryTabs" role="tablist" aria-label="Library">
             {TABS.map((item) => {
               const tabCount =
@@ -357,7 +447,7 @@ export default function MyList() {
             </p>
           )}
 
-          {loading ? (
+          {loading || (tab === "watchlist" && serviceFilterLoading) ? (
             <Spinner />
           ) : count ? (
             <>
@@ -389,11 +479,29 @@ export default function MyList() {
             </>
           ) : (
             <div className="emptyState">
-              <p>{tab === "diary" ? "Your diary is empty." : "Nothing here yet."}</p>
-              <span>{EMPTY_COPY[tab]}</span>
-              <button type="button" onClick={() => navigate("/explore/movie")}>
-                Browse movies
-              </button>
+              <p>
+                {tab === "watchlist" && servicesActive
+                  ? "No matching titles in your watchlist."
+                  : tab === "diary"
+                  ? "Your diary is empty."
+                  : "Nothing here yet."}
+              </p>
+              <span>
+                {tab === "watchlist" && servicesActive
+                  ? `None of your watchlist titles are listed on your services in ${regionName(
+                      region
+                    )}.`
+                  : EMPTY_COPY[tab]}
+              </span>
+              {tab === "watchlist" && servicesActive ? (
+                <button type="button" onClick={() => setOnlyMyServices(false)}>
+                  Clear filter
+                </button>
+              ) : (
+                <button type="button" onClick={() => navigate("/explore/movie")}>
+                  Browse movies
+                </button>
+              )}
             </div>
           )}
         </ContentWrapper>

@@ -11,6 +11,7 @@ import Footer from "../../components/footer/Footer";
 import ContentWrapper from "../../components/contentWrapper/contentWrapper";
 import TitleReviews from "../../components/reviews/TitleReviews";
 import TitleComments from "../../components/comments/TitleComments";
+import WhereToWatch from "../../components/watchProviders/WhereToWatch";
 
 function Details() {
   // Below useStates are used for Api calls to get videos, cast
@@ -45,6 +46,7 @@ function Details() {
         <Cast data={credits?.cast} loading={creditsLoading} />
         <VideosSection data={data} loading={loading} />
         <ContentWrapper>
+          <WhereToWatch mediaType={mediaType} tmdbId={id} />
           <TitleReviews mediaKey={mediaKey} media={mediaSnapshot} />
           <TitleComments mediaKey={mediaKey} />
         </ContentWrapper>

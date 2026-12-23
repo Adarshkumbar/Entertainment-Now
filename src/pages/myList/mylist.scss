@@ -200,6 +200,50 @@
     color: #4ade80;
   }
 
+  .watchlistFilter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+
+    .servicesFilterBtn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(4, 21, 45, 0.6);
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease;
+
+      &:hover {
+        color: #fff;
+        border-color: rgba(255, 255, 255, 0.3);
+      }
+
+      &.isActive {
+        border-color: var(--pink);
+        color: var(--pink);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--pink);
+        outline-offset: 2px;
+      }
+    }
+
+    .filterRegion {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+  }
+
   .libraryTabs {
     display: flex;
     flex-wrap: wrap;

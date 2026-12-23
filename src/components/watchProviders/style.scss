@@ -1,0 +1,275 @@
+@import "../../mixin.scss";
+
+.whereToWatch {
+  color: #fff;
+  background: rgba(4, 18, 38, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 2rem;
+
+  @include md {
+    padding: 1.75rem;
+  }
+
+  .watchHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+
+    @include md {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+  }
+
+  .watchControls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .regionControl {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.75);
+
+    select {
+      min-height: 40px;
+      padding: 0.4rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: var(--black3);
+      color: #fff;
+      font-size: 0.9rem;
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid var(--pink);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .servicesToggle,
+  .watchEmpty button,
+  .otherRegions button,
+  .servicesDoneBtn {
+    min-height: 40px;
+    padding: 0.4rem 0.9rem;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(4, 21, 45, 0.7);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    transition: border-color 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      border-color: var(--pink);
+      color: var(--pink);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--pink);
+      outline-offset: 2px;
+    }
+  }
+
+  .watchSkeleton {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+
+    .skeleton {
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+    }
+  }
+
+  .watchEmpty {
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+
+    p {
+      margin: 0;
+    }
+
+    .otherRegions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+    }
+  }
+
+  .watchBody {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .providerGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+
+    .groupLabel {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .providerList {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+  }
+
+  .providerTile {
+    width: 60px;
+    height: 60px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(2, 12, 27, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.35rem;
+    overflow: hidden;
+
+    &.isOwned {
+      border-color: var(--pink);
+      box-shadow: 0 0 0 1px var(--pink);
+    }
+
+    .providerLogo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 6px;
+    }
+
+    .providerFallback {
+      font-size: 0.7rem;
+      text-align: center;
+      line-height: 1.2;
+    }
+  }
+
+  .watchLink {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--pink);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.servicesPicker {
+  margin-bottom: 1.25rem;
+  padding: 1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--black3);
+  color: #fff;
+
+  .servicesPickerHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .servicesPickerSkeleton {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+
+    .skeleton {
+      width: 110px;
+      height: 40px;
+      border-radius: 8px;
+    }
+  }
+
+  .servicesPickerError {
+    font-size: 0.85rem;
+    color: #ff6b6b;
+    margin: 0;
+  }
+
+  .servicesGrid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  .serviceChip {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(4, 21, 45, 0.7);
+    color: #fff;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease;
+
+    &.isSelected {
+      border-color: var(--pink);
+      background: var(--gradient);
+      font-weight: 700;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--pink);
+      outline-offset: 2px;
+    }
+
+    .serviceLogo {
+      width: 26px;
+      height: 26px;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+  }
+}
