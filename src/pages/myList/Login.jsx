@@ -1,12 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import {
+  GithubAuthProvider,
+  GoogleAuthProvider,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+} from "firebase/auth";
 
 import "./signup.scss";
 import csm from "../../gifs/csm power.gif";
 import { firebaseAuth } from "../../utils/firebaseConfig";
 import { getAuthErrorMessage } from "../../utils/authErrors";
 import { useAuth } from "../../context/AuthContext";
+
+const googleProvider = new GoogleAuthProvider();
+const githubProvider = new GithubAuthProvider();
 
 function Login() {
   const { user } = useAuth();
@@ -17,6 +25,7 @@ function Login() {
   const [formValues, setFormValues] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [providerLoading, setProviderLoading] = useState("");
 
   useEffect(() => {
     if (user) navigate(redirectTo, { replace: true });
@@ -41,6 +50,18 @@ function Login() {
       setError(getAuthErrorMessage(err));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleProviderSignIn = async (provider, name) => {
+    setError("");
+    setProviderLoading(name);
+    try {
+      await signInWithPopup(firebaseAuth, provider);
+    } catch (err) {
+      setError(getAuthErrorMessage(err));
+    } finally {
+      setProviderLoading("");
     }
   };
 
@@ -81,8 +102,27 @@ function Login() {
                 {error}
               </p>
             )}
-            <button type="submit" disabled={submitting}>
+            <button type="submit" disabled={submitting || Boolean(providerLoading)}>
               {submitting ? "Logging in..." : "Login"}
+            </button>
+            <div className="authDivider">
+              <span>or</span>
+            </div>
+            <button
+              type="button"
+              className="authProviderBtn"
+              onClick={() => handleProviderSignIn(googleProvider, "google")}
+              disabled={submitting || Boolean(providerLoading)}
+            >
+              {providerLoading === "google" ? "Connecting..." : "Continue with Google"}
+            </button>
+            <button
+              type="button"
+              className="authProviderBtn"
+              onClick={() => handleProviderSignIn(githubProvider, "github")}
+              disabled={submitting || Boolean(providerLoading)}
+            >
+              {providerLoading === "github" ? "Connecting..." : "Continue with GitHub"}
             </button>
             <p className="authSwitch">
               No account? <Link to="/signup">Sign up</Link>
