@@ -216,6 +216,7 @@ Current composite indexes in `firestore.indexes.json`:
 | --- | --- |
 | All library entries | `library` order by `updatedAt` DESC |
 | Watchlist | `library` where `status == "watchlist"` order by `addedAt` DESC |
+| Status tabs | `library` where `status == "watching" / "watched" / "dropped"` (index available; My List filters client-side) |
 | Favorites | `library` where `favorite == true` order by `updatedAt` DESC (index available; UI currently filters client-side) |
 | Top rated | `library` where `rating >= 0.5` order by `rating` DESC, `updatedAt` DESC (index available; UI currently filters client-side) |
 | User reviews | `reviews` where `uid == uid` order by `createdAt` DESC |

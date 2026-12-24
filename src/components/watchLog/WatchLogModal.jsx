@@ -1,18 +1,22 @@
 import { useEffect, useState } from "react";
+import dayjs from "dayjs";
 import { FaTimes } from "react-icons/fa";
 
 import { useAuth } from "../../context/AuthContext";
-import { addWatchEntry } from "../../services/reviews";
+import { addWatchEntry, updateWatchEntry } from "../../services/reviews";
 import DatePicker from "../datePicker/DatePicker";
 import RatingStars from "../rating/RatingStars";
 import "./style.scss";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => dayjs().format("YYYY-MM-DD");
+const dateOf = (value) =>
+  value?.toDate ? dayjs(value.toDate()).format("YYYY-MM-DD") : today();
 
 export default function WatchLogModal({
   show,
   onClose,
   media,
+  entry = null,
   initialRating = null,
   onSaved,
 }) {
@@ -28,14 +32,14 @@ export default function WatchLogModal({
 
   useEffect(() => {
     if (!show) return;
-    setWatchedOn(today());
-    setRewatch(false);
-    setRating(initialRating);
-    setReview("");
-    setContainsSpoilers(false);
+    setWatchedOn(dateOf(entry?.watchedOn));
+    setRewatch(!!entry?.rewatch);
+    setRating(entry ? entry.rating ?? null : initialRating);
+    setReview(String(entry?.review || ""));
+    setContainsSpoilers(!!entry?.containsSpoilers);
     setBusy(false);
     setError("");
-  }, [show, initialRating]);
+  }, [show, entry, initialRating]);
 
   useEffect(() => {
     if (!show) return undefined;
@@ -58,14 +62,20 @@ export default function WatchLogModal({
     setBusy(true);
     setError("");
     try {
-      const entryId = await addWatchEntry(user.uid, user, media, {
+      const payload = {
         watchedOn: new Date(`${watchedOn}T12:00:00`),
         rewatch,
         rating,
         review,
         containsSpoilers,
-      });
-      onSaved?.(entryId);
+      };
+      if (entry) {
+        await updateWatchEntry(user.uid, user, entry.id, payload);
+        onSaved?.(entry.id);
+      } else {
+        const entryId = await addWatchEntry(user.uid, user, media, payload);
+        onSaved?.(entryId);
+      }
       onClose?.();
     } catch (err) {
       setError(err?.message || "Could not save this watch. Please try again.");
@@ -89,7 +99,7 @@ export default function WatchLogModal({
       >
         <div className="modalHead">
           <div>
-            <h2 id="watchLogTitle">Log a watch</h2>
+            <h2 id="watchLogTitle">{entry ? "Edit watch" : "Log a watch"}</h2>
             <p className="modalSubtitle">
               {media.title || media.name || "This title"}
             </p>
@@ -187,7 +197,7 @@ export default function WatchLogModal({
               Cancel
             </button>
             <button type="submit" className="primaryBtn" disabled={busy}>
-              {busy ? "Saving…" : "Save watch"}
+              {busy ? "Saving…" : entry ? "Save changes" : "Save watch"}
             </button>
           </div>
         </form>

@@ -1,13 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { FaHeart, FaPen, FaRegHeart } from "react-icons/fa";
+import {
+  FaHeart,
+  FaPen,
+  FaRegHeart,
+  FaRegThumbsUp,
+  FaStickyNote,
+  FaThumbsUp,
+} from "react-icons/fa";
 
 import { useAuth } from "../../context/AuthContext";
 import {
   setRating,
+  setStatus,
+  STATUSES,
   subscribeLibraryEntry,
   toggleFavorite,
+  toggleLiked,
 } from "../../services/library";
+import LibraryNoteModal from "../libraryNote/LibraryNoteModal";
 import RatingStars from "../rating/RatingStars";
 import WatchLogModal from "../watchLog/WatchLogModal";
 import "./style.scss";
@@ -32,6 +43,7 @@ export default function TitleActions({ media }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showLog, setShowLog] = useState(false);
+  const [showNote, setShowNote] = useState(false);
   const timer = useRef(null);
 
   const mediaType = media?.mediaType || media?.media_type;
@@ -68,7 +80,7 @@ export default function TitleActions({ media }) {
   if (!user) {
     return (
       <div className="titleActions isSignedOut">
-        <span>Sign in to rate, favorite and log what you watch.</span>
+        <span>Sign in to track status, rate, favorite, like, and log what you watch.</span>
         <button
           type="button"
           className="signInBtn"
@@ -113,6 +125,7 @@ export default function TitleActions({ media }) {
   };
 
   const favorite = !!entry?.favorite;
+  const liked = !!entry?.liked;
 
   const toggleFav = async () => {
     setBusy(true);
@@ -126,9 +139,53 @@ export default function TitleActions({ media }) {
     }
   };
 
+  const toggleLike = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await toggleLiked(user.uid, mediaType, id, media);
+    } catch (err) {
+      setError(err?.message || "Could not update your likes.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const changeStatus = async (event) => {
+    const status = event.target.value || null;
+    setBusy(true);
+    setError("");
+    try {
+      await setStatus(user.uid, mediaType, id, status, media);
+    } catch (err) {
+      setError(err?.message || "Could not update your watch status.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <>
       <div className="titleActions">
+        <div className="statusControl">
+          <label htmlFor="titleStatus">Status</label>
+          <select
+            id="titleStatus"
+            value={entry?.status || ""}
+            onChange={changeStatus}
+            disabled={busy}
+          >
+            <option value="">Not tracked</option>
+            {STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {status === "watchlist"
+                  ? "In watchlist"
+                  : status.charAt(0).toUpperCase() + status.slice(1)}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <button
           type="button"
           className={`favBtn ${favorite ? "isActive" : ""}`}
@@ -138,6 +195,17 @@ export default function TitleActions({ media }) {
         >
           {favorite ? <FaHeart aria-hidden="true" /> : <FaRegHeart aria-hidden="true" />}
           {favorite ? "Favorited" : "Favorite"}
+        </button>
+
+        <button
+          type="button"
+          className={`likeBtn ${liked ? "isActive" : ""}`}
+          onClick={toggleLike}
+          disabled={busy}
+          aria-pressed={liked}
+        >
+          {liked ? <FaThumbsUp aria-hidden="true" /> : <FaRegThumbsUp aria-hidden="true" />}
+          {liked ? "Liked" : "Like"}
         </button>
 
         <div className="ratingControl">
@@ -180,13 +248,13 @@ export default function TitleActions({ media }) {
           <FaPen aria-hidden="true" /> Log / review
         </button>
 
-        {entry?.status && (
-          <span className={`statusPill status-${entry.status}`}>
-            {entry.status === "watchlist"
-              ? "In watchlist"
-              : entry.status.charAt(0).toUpperCase() + entry.status.slice(1)}
-          </span>
-        )}
+        <button
+          type="button"
+          className="noteBtn"
+          onClick={() => setShowNote(true)}
+        >
+          <FaStickyNote aria-hidden="true" /> Note &amp; tags
+        </button>
       </div>
 
       {error && (
@@ -200,6 +268,17 @@ export default function TitleActions({ media }) {
         onClose={() => setShowLog(false)}
         media={snapshot}
         initialRating={entry?.rating ?? null}
+      />
+
+      <LibraryNoteModal
+        show={showNote}
+        onClose={() => setShowNote(false)}
+        uid={user.uid}
+        mediaType={mediaType}
+        id={id}
+        media={media}
+        initialNote={entry?.note}
+        initialTags={entry?.tags}
       />
     </>
   );
