@@ -137,3 +137,4 @@ task/spec markdown instead of reimplementing it.
 - `[x]` Where to watch: TMDB watch providers, persisted region and my-services
   selection, detail-page badges, and "on my services" filters in Explore and
   My List.
+- `[x]` Fix case-sensitive import paths and unblock the sign-in migration chain.
