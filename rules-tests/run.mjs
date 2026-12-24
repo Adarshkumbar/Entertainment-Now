@@ -11,6 +11,7 @@ import {
   updateDoc,
   deleteDoc,
   collection,
+  getDocs,
   addDoc,
   runTransaction,
 } from "firebase/firestore";
@@ -497,6 +498,28 @@ await test("shares enforce owner and item limits", async () => {
     })
   );
   await assertFails(deleteDoc(doc(bob, "shares/s1")));
+});
+
+await test("legacy list migration allows owner read and delete only", async () => {
+  await assertFails(
+    setDoc(doc(alice, "users/alice/list/movie_550"), {
+      mediaType: "movie",
+      tmdbId: 550,
+    })
+  );
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "users/alice/list/movie_550"), {
+      mediaType: "movie",
+      tmdbId: 550,
+      title: "Fight Club",
+    });
+  });
+  await assertSucceeds(getDocs(collection(alice, "users/alice/list")));
+  await assertSucceeds(getDoc(doc(alice, "users/alice/list/movie_550")));
+  await assertFails(getDocs(collection(bob, "users/alice/list")));
+  await assertFails(getDoc(doc(anon, "users/alice/list/movie_550")));
+  await assertFails(deleteDoc(doc(bob, "users/alice/list/movie_550")));
+  await assertSucceeds(deleteDoc(doc(alice, "users/alice/list/movie_550")));
 });
 
 await test("unknown collections are denied", async () => {

@@ -21,10 +21,12 @@ export function AuthProvider({ children }) {
 
       if (currentUser) {
         ensureProfile(currentUser)
+          .catch(() => {})
           .then(() => migrateLegacyList(currentUser.uid))
+          .catch(() => {})
           .then(() => migrateReviewVoteFields(currentUser.uid))
           .catch(() => {
-            // Profile setup/migration is best-effort; never block the UI.
+            // Profile setup/migrations are best-effort; never block the UI.
           });
       }
     });
