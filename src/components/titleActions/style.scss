@@ -25,7 +25,55 @@
     cursor: pointer;
   }
 
+  .statusControl {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(4, 21, 45, 0.7);
+
+    label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    select {
+      border: none;
+      background: transparent;
+      color: #fff;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px 0;
+
+      option {
+        background: #0a1f3d;
+        color: #fff;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--pink);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: progress;
+      }
+    }
+  }
+
   .favBtn,
+  .likeBtn,
+  .noteBtn,
   .logBtn {
     display: inline-flex;
     align-items: center;
@@ -61,6 +109,12 @@
     background: rgba(218, 47, 104, 0.18);
     border-color: var(--pink);
     color: var(--pink);
+  }
+
+  .likeBtn.isActive {
+    background: rgba(21, 213, 235, 0.18);
+    border-color: #67e8f9;
+    color: #67e8f9;
   }
 
   .logBtn {
@@ -126,36 +180,6 @@
     }
   }
 
-  .statusPill {
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    background: rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.8);
-
-    &.status-watched {
-      background: rgba(34, 197, 94, 0.16);
-      color: #4ade80;
-    }
-
-    &.status-watchlist {
-      background: rgba(21, 213, 235, 0.16);
-      color: #67e8f9;
-    }
-
-    &.status-watching {
-      background: rgba(245, 197, 24, 0.16);
-      color: #f5c518;
-    }
-
-    &.status-dropped {
-      background: rgba(218, 47, 104, 0.16);
-      color: #ff7aa2;
-    }
-  }
 }
 
 .titleActionsError {

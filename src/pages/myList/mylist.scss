@@ -148,11 +148,74 @@
       }
     }
 
-    .removeBtn {
+    .badgeRow {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 2;
+      display: flex;
+      gap: 6px;
+    }
+
+    .favBadge,
+    .likedBadge {
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: rgba(2, 12, 27, 0.78);
+      font-size: 14px;
+    }
+
+    .likedBadge {
+      color: #67e8f9;
+    }
+
+    .statusBadge {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      z-index: 2;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(2, 12, 27, 0.82);
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+
+      &.status-watched {
+        color: #4ade80;
+      }
+
+      &.status-watchlist {
+        color: #67e8f9;
+      }
+
+      &.status-watching {
+        color: #f5c518;
+      }
+
+      &.status-dropped {
+        color: #ff7aa2;
+      }
+    }
+
+    .posterActions {
       position: absolute;
       top: 10px;
       right: 10px;
       z-index: 2;
+      display: flex;
+      gap: 6px;
+    }
+
+    .removeBtn,
+    .editBtn,
+    .likeBtn {
       width: 36px;
       height: 36px;
       border-radius: 50%;
@@ -163,11 +226,19 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: background 0.2s ease;
+      transition: background 0.2s ease, color 0.2s ease;
 
       &:hover {
         background: var(--pink);
       }
+    }
+
+    .editBtn.hasMeta {
+      color: #f5c518;
+    }
+
+    .likeBtn.isActive {
+      color: #67e8f9;
     }
 
     &:hover {
@@ -288,20 +359,8 @@
     }
   }
 
-  .favBadge {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 2;
-    width: 30px;
-    height: 30px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: rgba(2, 12, 27, 0.78);
+  .mylistCard .posterBlock .favBadge {
     color: var(--pink);
-    font-size: 14px;
   }
 
   .mylistCard .textBlock .ratingStars {
@@ -368,7 +427,14 @@
     }
   }
 
-  .diaryDelete {
+  .diaryActions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .diaryDelete,
+  .diaryEdit {
     width: 32px;
     height: 32px;
     flex-shrink: 0;

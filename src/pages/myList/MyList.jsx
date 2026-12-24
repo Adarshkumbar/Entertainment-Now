@@ -5,13 +5,18 @@ import { useSelector } from "react-redux";
 import dayjs from "dayjs";
 import {
   FaCopy,
+  FaEdit,
   FaGlobe,
   FaHeart,
   FaLock,
+  FaRegThumbsUp,
   FaShareAlt,
   FaSignOutAlt,
   FaSlidersH,
+  FaStickyNote,
+  FaThumbsUp,
   FaTrashAlt,
+  FaUndo,
 } from "react-icons/fa";
 
 import "./mylist.scss";
@@ -22,14 +27,19 @@ import Img from "../../components/lazyLoadImage/Img";
 import Spinner from "../../components/spinner/Spinner";
 import PosterFallback from "../../assets/no-poster.png";
 import RatingStars from "../../components/rating/RatingStars";
+import LibraryNoteModal from "../../components/libraryNote/LibraryNoteModal";
+import WatchLogModal from "../../components/watchLog/WatchLogModal";
 import { firebaseAuth } from "../../utils/firebaseConfig";
 import { useAuth } from "../../context/AuthContext";
 import { createShare } from "../../services/myList";
 import {
   deleteLibraryEntry,
   removeFromWatchlist,
+  setStatus,
+  STATUSES,
   subscribeLibrary,
   toggleFavorite,
+  toggleLiked,
 } from "../../services/library";
 import { deleteWatchEntry, subscribeUserDiary } from "../../services/reviews";
 import { subscribeProfile, updateProfile } from "../../services/users";
@@ -42,7 +52,9 @@ import MyServicesPicker from "../../components/watchProviders/MyServicesPicker";
 
 const TABS = [
   { key: "watchlist", label: "Watchlist" },
+  { key: "watching", label: "Watching" },
   { key: "watched", label: "Watched" },
+  { key: "dropped", label: "Dropped" },
   { key: "favorites", label: "Favorites" },
   { key: "rated", label: "Rated" },
   { key: "diary", label: "Diary" },
@@ -50,7 +62,9 @@ const TABS = [
 
 const EMPTY_COPY = {
   watchlist: "Your watchlist is empty. Save titles with the bookmark button.",
+  watching: "Nothing marked as watching yet. Pick a status on any title page.",
   watched: "Nothing marked as watched yet. Log a watch from any title page.",
+  dropped: "No dropped titles. Change a title's status if you stop watching it.",
   favorites: "No favorites yet. Tap the heart on a title you love.",
   rated: "No ratings yet. Rate a title from its details page.",
   diary: "Your diary is empty. Log a watch to start your history.",
@@ -62,14 +76,17 @@ function posterFor(item, url) {
     : PosterFallback;
 }
 
-function MyListCard({ item, tab, onAction }) {
+function MyListCard({ item, tab, onAction, onEdit, onToggleLike }) {
   const navigate = useNavigate();
   const { url } = useSelector((state) => state.home);
+  const isStatusTab = STATUSES.includes(tab);
   const actionLabel =
     tab === "watchlist"
       ? "Remove from watchlist"
       : tab === "favorites"
       ? "Remove from favorites"
+      : isStatusTab
+      ? "Clear status"
       : "Remove from library";
 
   return (
@@ -79,23 +96,72 @@ function MyListCard({ item, tab, onAction }) {
     >
       <div className="posterBlock">
         <Img src={posterFor(item, url)} />
-        {item.favorite && (
-          <span className="favBadge" title="Favorite">
-            <FaHeart aria-hidden="true" />
+        <div className="badgeRow">
+          {item.favorite && (
+            <span className="favBadge" title="Favorite">
+              <FaHeart aria-hidden="true" />
+            </span>
+          )}
+          {item.liked && (
+            <span className="likedBadge" title="Liked">
+              <FaThumbsUp aria-hidden="true" />
+            </span>
+          )}
+        </div>
+        {item.status && (
+          <span className={`statusBadge status-${item.status}`}>
+            {item.status === "watchlist"
+              ? "Watchlist"
+              : item.status.charAt(0).toUpperCase() + item.status.slice(1)}
           </span>
         )}
-        <button
-          type="button"
-          className="removeBtn"
-          title={actionLabel}
-          aria-label={`${actionLabel}: ${item.title}`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onAction(item);
-          }}
-        >
-          <FaTrashAlt aria-hidden="true" />
-        </button>
+        <div className="posterActions">
+          <button
+            type="button"
+            className={`likeBtn ${item.liked ? "isActive" : ""}`}
+            title={item.liked ? "Unlike" : "Like"}
+            aria-label={`${item.liked ? "Unlike" : "Like"}: ${item.title}`}
+            aria-pressed={!!item.liked}
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggleLike(item);
+            }}
+          >
+            {item.liked ? (
+              <FaThumbsUp aria-hidden="true" />
+            ) : (
+              <FaRegThumbsUp aria-hidden="true" />
+            )}
+          </button>
+          <button
+            type="button"
+            className={`editBtn ${item.note || item.tags?.length ? "hasMeta" : ""}`}
+            title="Edit note & tags"
+            aria-label={`Edit note and tags: ${item.title}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onEdit(item);
+            }}
+          >
+            <FaStickyNote aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="removeBtn"
+            title={actionLabel}
+            aria-label={`${actionLabel}: ${item.title}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onAction(item);
+            }}
+          >
+            {isStatusTab ? (
+              <FaUndo aria-hidden="true" />
+            ) : (
+              <FaTrashAlt aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
       <div className="textBlock">
         <span className="title">{item.title}</span>
@@ -113,7 +179,7 @@ function MyListCard({ item, tab, onAction }) {
   );
 }
 
-function DiaryCard({ entry, onDelete }) {
+function DiaryCard({ entry, onDelete, onEdit }) {
   const navigate = useNavigate();
   const { url } = useSelector((state) => state.home);
   const watchedOn = entry.watchedOn?.toDate
@@ -139,15 +205,26 @@ function DiaryCard({ entry, onDelete }) {
           >
             {entry.title}
           </button>
-          <button
-            type="button"
-            className="diaryDelete"
-            title="Delete diary entry"
-            aria-label={`Delete diary entry for ${entry.title}`}
-            onClick={() => onDelete(entry)}
-          >
-            <FaTrashAlt aria-hidden="true" />
-          </button>
+          <div className="diaryActions">
+            <button
+              type="button"
+              className="diaryEdit"
+              title="Edit diary entry"
+              aria-label={`Edit diary entry for ${entry.title}`}
+              onClick={() => onEdit(entry)}
+            >
+              <FaEdit aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="diaryDelete"
+              title="Delete diary entry"
+              aria-label={`Delete diary entry for ${entry.title}`}
+              onClick={() => onDelete(entry)}
+            >
+              <FaTrashAlt aria-hidden="true" />
+            </button>
+          </div>
         </div>
         <div className="diaryMeta">
           <span>{watchedOn}</span>
@@ -185,6 +262,8 @@ export default function MyList() {
   const [filteredWatchlist, setFilteredWatchlist] = useState([]);
   const [serviceFilterLoading, setServiceFilterLoading] = useState(false);
   const [serviceFilterError, setServiceFilterError] = useState("");
+  const [editingNote, setEditingNote] = useState(null);
+  const [editingEntry, setEditingEntry] = useState(null);
   const { region, myProviders } = useWatchRegion();
 
   useEffect(() => {
@@ -220,8 +299,16 @@ export default function MyList() {
     () => library.filter((item) => item.status === "watchlist"),
     [library]
   );
+  const watching = useMemo(
+    () => library.filter((item) => item.status === "watching"),
+    [library]
+  );
   const watched = useMemo(
     () => library.filter((item) => item.status === "watched"),
+    [library]
+  );
+  const dropped = useMemo(
+    () => library.filter((item) => item.status === "dropped"),
     [library]
   );
   const favorites = useMemo(
@@ -272,7 +359,9 @@ export default function MyList() {
 
   const itemsByTab = {
     watchlist: servicesActive ? filteredWatchlist : watchlist,
+    watching,
     watched,
+    dropped,
     favorites,
     rated,
   };
@@ -286,11 +375,22 @@ export default function MyList() {
         await removeFromWatchlist(user.uid, item.mediaType, item.tmdbId);
       } else if (tab === "favorites") {
         await toggleFavorite(user.uid, item.mediaType, item.tmdbId, item);
+      } else if (STATUSES.includes(tab)) {
+        await setStatus(user.uid, item.mediaType, item.tmdbId, null, item);
       } else {
         await deleteLibraryEntry(user.uid, item.mediaType, item.tmdbId);
       }
     } catch {
       setError("Could not update that title. Please try again.");
+    }
+  };
+
+  const handleToggleLike = async (item) => {
+    setError("");
+    try {
+      await toggleLiked(user.uid, item.mediaType, item.tmdbId, item);
+    } catch {
+      setError("Could not update your likes. Please try again.");
     }
   };
 
@@ -461,6 +561,7 @@ export default function MyList() {
                       key={entry.id}
                       entry={entry}
                       onDelete={handleDiaryDelete}
+                      onEdit={setEditingEntry}
                     />
                   ))}
                 </div>
@@ -472,6 +573,8 @@ export default function MyList() {
                       item={item}
                       tab={tab}
                       onAction={handleCardAction}
+                      onEdit={setEditingNote}
+                      onToggleLike={handleToggleLike}
                     />
                   ))}
                 </div>
@@ -507,6 +610,25 @@ export default function MyList() {
         </ContentWrapper>
       </div>
       <Footer />
+
+      <LibraryNoteModal
+        show={!!editingNote}
+        onClose={() => setEditingNote(null)}
+        uid={user?.uid}
+        mediaType={editingNote?.mediaType}
+        id={editingNote?.tmdbId}
+        media={editingNote}
+        initialNote={editingNote?.note}
+        initialTags={editingNote?.tags}
+      />
+
+      <WatchLogModal
+        show={!!editingEntry}
+        onClose={() => setEditingEntry(null)}
+        entry={editingEntry}
+        media={editingEntry}
+        initialRating={editingEntry?.rating ?? null}
+      />
     </>
   );
 }
