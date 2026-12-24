@@ -1,0 +1,249 @@
+# Data Model
+
+Firestore database `(default)` in project `entertainmentnow-588ee`.
+
+## Media identity
+
+Every media reference uses a canonical `mediaKey`:
+
+```text
+movie_550
+tv_1399
+```
+
+Build it with `itemKey(mediaType, tmdbId)` from `src/services/media.js`. The same
+key is used for library document IDs, review `mediaKey` fields, and list item
+document IDs.
+
+`normalizeMedia` stores this snapshot shape:
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `mediaType` | string | `movie` or `tv`. |
+| `tmdbId` | number | TMDB id. |
+| `title` | string | Movie title or TV name. |
+| `posterPath` | string | TMDB poster path. |
+| `voteAverage` | number/null | TMDB average at write time. |
+| `releaseDate` | string | Movie release date or TV first air date. |
+
+Ratings are `0.5` to `10` in `0.5` steps. `null` means unrated.
+
+## Collections
+
+### `users/{uid}`
+
+Profile, visibility, and denormalized stats.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `uid` | string | Firebase Auth uid. |
+| `displayName` | string | Cached author name. |
+| `photoURL` | string | Cached avatar. |
+| `bio` | string | Public profile bio. |
+| `isPublic` | boolean | Gates public profile/library/diary reads. |
+| `stats` | map | `watchlist`, `watched`, `favorites`, `ratings`, `reviews`, `lists`. |
+| `migrations` | map | Example: `{ listToLibrary: true }`. |
+| `createdAt` | timestamp | Creation time. |
+| `updatedAt` | timestamp | Last profile or stats update. |
+
+Read: owner, or any reader when `isPublic == true`.
+Write: owner only.
+
+### `users/{uid}/library/{mediaKey}`
+
+Per-title watch state. The document id is the `mediaKey`.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| media snapshot | fields | `mediaType`, `tmdbId`, `title`, `posterPath`, `voteAverage`, `releaseDate`. |
+| `status` | string/null | `watchlist`, `watching`, `watched`, `dropped`, or `null`. |
+| `favorite` | boolean | Favorite flag. |
+| `liked` | boolean | Like flag. |
+| `rating` | number/null | 0.5-10 half steps. |
+| `ratedAt` | timestamp/null | Last rating time. |
+| `watchedAt` | timestamp/null | First watch time. |
+| `lastWatchedAt` | timestamp/null | Most recent watch time. |
+| `rewatchCount` | number | Incremented on rewatch. |
+| `note` | string | Private note, truncated to 2000 chars in `library.js`. |
+| `tags` | array | Up to 10 strings. |
+| `addedAt` | timestamp | First added to library. |
+| `updatedAt` | timestamp | Last change. |
+
+Read: owner, or public profile readers. Write: owner only.
+
+### `users/{uid}/diary/{entryId}`
+
+Dated watch entry. A review uses the same id as its diary entry.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| media snapshot | fields | Canonical snapshot plus `mediaKey`. |
+| `watchedOn` | timestamp | User-selected watch date. |
+| `rewatch` | boolean | Whether this was a rewatch. |
+| `rating` | number/null | 0.5-10 half steps. |
+| `review` | string | Review draft/body, max 20000 chars. |
+| `containsSpoilers` | boolean | Spoiler flag. |
+| `tags` | array | Up to 10 strings. |
+| `hasReview` | boolean | True when `review` is non-empty. |
+| `reviewId` | string/null | Same as `entryId` when a public review exists. |
+| `createdAt` | timestamp | Creation time. |
+| `updatedAt` | timestamp | Last change. |
+
+Read: owner, or public profile readers. Write: owner only.
+
+### `reviews/{reviewId}`
+
+Public review. `reviewId` equals the diary `entryId`.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `entryId` | string | Diary entry id. |
+| `uid` | string | Author uid. |
+| `author` | map | `{ displayName, photoURL }`. |
+| media snapshot | fields | Includes `mediaKey`. |
+| `rating` | number/null | Rating at review time. |
+| `body` | string | Review text, max 20000 chars. |
+| `containsSpoilers` | boolean | Spoiler flag. |
+| `createdAt` | timestamp | Creation time. |
+| `updatedAt` | timestamp | Last change. |
+| `upvoteCount` | number | Denormalized; missing on legacy docs until backfilled. |
+| `downvoteCount` | number | Denormalized; missing on legacy docs until backfilled. |
+| `score` | number | `upvoteCount - downvoteCount`; drives Popular. |
+
+Read: public. Content writes: author only. Vote counters: auth users through the
+vote transaction, validated against the vote delta.
+
+### `reviews/{reviewId}/votes/{uid}`
+
+One vote per user per review.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `uid` | string | Voter uid; must equal the document id. |
+| `value` | number | `1` upvote or `-1` downvote. |
+| `createdAt` | timestamp | First vote time. |
+| `updatedAt` | timestamp | Last change. |
+
+Read: voter only. Create/update/delete: voter only, with parent review counters
+changed by the exact vote delta in the same transaction.
+
+### `reviews/{reviewId}/comments/{commentId}`
+
+Review comments and one-level replies.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `uid` | string | Comment author. |
+| `author` | map | `{ displayName, photoURL }`. |
+| `body` | string | Max 5000 chars. |
+| `containsSpoilers` | boolean | Spoiler flag. |
+| `parentId` | string/null | Top-level parent for a reply. |
+| `createdAt` | timestamp | Creation time. |
+| `updatedAt` | timestamp | Last change. |
+
+Read: public. Create: signed-in author. Update/delete: author only.
+
+### `media/{mediaKey}` and `media/{mediaKey}/comments/{commentId}`
+
+Reserved aggregate/media documents. `media` documents are public reads and deny
+all client writes. Title-level comments use the same comment shape as review
+comments and are publicly readable.
+
+### `lists/{listId}`
+
+Curated list.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `uid` | string | Owner uid. |
+| `owner` | map | `{ displayName, photoURL }`. |
+| `title` | string | Max 120 chars. |
+| `description` | string | Max 2000 chars. |
+| `isPublic` | boolean | Public read switch. |
+| `isRanked` | boolean | Ranked vs unordered. |
+| `itemCount` | number | Denormalized count. |
+| `coverPosterPath` | string | First/cover poster path. |
+| `createdAt` | timestamp | Creation time. |
+| `updatedAt` | timestamp | Last change. |
+
+Read: owner or `isPublic == true`. Write: owner only.
+
+### `lists/{listId}/items/{mediaKey}`
+
+Ordered list entry.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| media snapshot | fields | Includes `mediaKey`. |
+| `order` | number | Sort order. |
+| `note` | string | Max 500 chars. |
+| `addedAt` | timestamp | Added time. |
+| `updatedAt` | timestamp | Last change. |
+
+Read: follows list access. Write: list owner only.
+
+### `shares/{shareId}`
+
+Public top-10 snapshot. Items are embedded, not a subcollection.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `ownerUid` | string | Owner uid. |
+| `items` | array | Up to 10 media snapshots. |
+| `createdAt` | timestamp | Creation time. |
+
+Read: public. Create/update/delete: owner only.
+
+## Indexes
+
+Current composite indexes in `firestore.indexes.json`:
+
+| Collection | Fields |
+| --- | --- |
+| `library` | `status` ASC, `addedAt` DESC |
+| `library` | `status` ASC, `updatedAt` DESC |
+| `library` | `favorite` ASC, `updatedAt` DESC |
+| `library` | `rating` DESC, `updatedAt` DESC |
+| `reviews` | `uid` ASC, `createdAt` DESC |
+| `reviews` | `mediaKey` ASC, `createdAt` DESC |
+| `reviews` | `score` DESC, `createdAt` DESC |
+| `lists` | `uid` ASC, `updatedAt` DESC |
+| `lists` | `isPublic` ASC, `updatedAt` DESC |
+
+## Query patterns
+
+| Use case | Query |
+| --- | --- |
+| All library entries | `library` order by `updatedAt` DESC |
+| Watchlist | `library` where `status == "watchlist"` order by `addedAt` DESC |
+| Favorites | `library` where `favorite == true` order by `updatedAt` DESC (index available; UI currently filters client-side) |
+| Top rated | `library` where `rating >= 0.5` order by `rating` DESC, `updatedAt` DESC (index available; UI currently filters client-side) |
+| User reviews | `reviews` where `uid == uid` order by `createdAt` DESC |
+| Reviews for a title | `reviews` where `mediaKey == key` order by `createdAt` DESC |
+| Recent feed | `reviews` order by `createdAt` DESC |
+| Popular feed | `reviews` order by `score` DESC, `createdAt` DESC |
+
+## Migrations and backfills
+
+- `migrateLegacyList` moves `users/{uid}/list` documents into
+  `users/{uid}/library` and sets `migrations.listToLibrary`.
+- Existing reviews created before vote tracking lack `upvoteCount`,
+  `downvoteCount`, and `score`. `migrateReviewVoteFields` backfills the signed-in
+  owner's reviews to `0`; Popular omits any remaining unmigrated docs.
+- There is no trusted server-side admin path. Use owner-scoped client
+  migrations or a temporary reviewed script.
+
+## Security rules
+
+Rules live in `firestore.rules`. Tests live in `rules-tests/run.mjs`; run
+`npm run test:rules`.
+
+Key checks:
+
+- Owner: `request.auth.uid == uid`.
+- Public profile: `get(users/{uid}).data.isPublic == true`.
+- Public list: `resource.data.isPublic == true`.
+- Ratings: number, 0.5-10, half steps.
+- Media: `mediaType` is `movie` or `tv`; `tmdbId` is an integer.
+- Votes: owner-only docs with `value` of `1` or `-1`; review counter deltas are
+  validated with `get()`, `getAfter()`, `exists()`, and `existsAfter()`.

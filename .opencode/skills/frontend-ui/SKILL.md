@@ -1,0 +1,80 @@
+---
+name: frontend-ui
+description: >-
+  Use when building or changing Entertainment Now UI: pages, routes, components,
+  SCSS, responsive layout, posters, rating controls, reviews feed, comments,
+  modals, date picker, loading/empty/error states, or dark cinematic theme.
+  Triggers: src/pages, src/components, src/index.scss, co-located style.scss,
+  SCSS, date picker, reviews feed, ReviewCard, CommentThread, WatchLogModal,
+  Header, App.jsx.
+---
+
+# Frontend UI Workflow
+
+Read `AGENTS.md` and inspect nearby components before changing UI. Load
+`firestore-data` if the UI needs new Firestore reads or writes.
+
+## Page recipe
+
+1. Check `src/App.jsx` for routes and `src/components/header/Header.jsx` for
+   navigation.
+2. Create the page in `src/pages/` and feature components in the matching
+   `src/components/<feature>/` folder.
+3. Put Firestore access in `src/services/*`, not in components.
+4. Reuse `MovieCard`, `RatingStars`, `CommentThread`, `Img`, `ContentWrapper`,
+   `SwitchTabs`, `VideoPopup`, `AddToListButton`, `TitleActions`, and
+   `WatchLogModal` where they fit.
+5. Add a co-located `style.scss` when the feature has non-trivial styles.
+6. Handle loading, empty, error, signed-out, and missing-data states.
+7. Check desktop and mobile widths.
+
+## Visual language
+
+- Dark cinematic theme with gradient surfaces and subtle borders.
+- Use shared SCSS variables (`var(--pink)`, `var(--gradient)`) before adding
+  colors or spacing.
+- Keep typography and spacing consistent with nearby components.
+- Avoid generic dashboard styling; this is a media-tracking product.
+- Use `dayjs` and follow the date formatting already used in `ReviewCard` and
+  `MyList`.
+
+## Reviews feed
+
+- Route: `/reviews` in `src/pages/reviews/Reviews.jsx`.
+- Tabs: Recent and Popular.
+- Card: poster/title, author, date, rating, spoiler gate, vote pill, comments.
+- A signed-out user can read the feed but is prompted to sign in to vote or
+  comment.
+- Popular depends on the denormalized `score` field and its composite index.
+
+## Date picker
+
+- Use `src/components/datePicker/DatePicker.jsx` in the watch log flow.
+- Render the popover in a portal so modals do not clip it.
+- Theme it with the existing SCSS variables.
+- Include a "Today" shortcut, disable future dates, and support Escape,
+  outside click, and keyboard navigation.
+
+## Accessibility and responsiveness
+
+- Every icon-only button needs an accessible label.
+- Do not remove focus outlines without a replacement.
+- Ensure modals trap focus and close on Escape.
+- Test at narrow mobile widths and desktop widths.
+- Keep tap targets at least 40px where practical.
+
+## Verification
+
+1. `npm run lint`.
+2. `npm run build`.
+3. Manual smoke test in the browser at desktop and mobile widths.
+4. Confirm the signed-out and empty states.
+5. Update `docs/BACKLOG.md` and relevant docs if behavior changed.
+
+## Do not
+
+- Do not call Firestore directly from a component.
+- Do not add a UI library or heavy dependency without approval.
+- Do not hard-code theme colors that already have variables.
+- Do not leave a native date input in the redesigned flow.
+- Do not ship a UI change without checking the unauth/empty/error states.

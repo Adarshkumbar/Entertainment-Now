@@ -1,0 +1,9 @@
+---
+description: Entertainment Now project guide
+alwaysApply: true
+---
+
+# Entertainment Now
+
+Read `AGENTS.md` at the repository root first. It is the single source of truth
+for the coding-agent workflow, architecture, commands, and security invariants.

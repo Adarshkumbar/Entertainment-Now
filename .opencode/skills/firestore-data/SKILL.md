@@ -1,0 +1,93 @@
+---
+name: firestore-data
+description: >-
+  Use when changing Entertainment Now Firestore behavior: security rules,
+  composite indexes, src/services, auth profiles, library/watchlist, diary,
+  reviews, review votes, comments, lists, shares, public visibility, or
+  migrations. Triggers: firestore.rules, firestore.indexes.json, rules-tests,
+  mediaKey, review vote, upvote, downvote, comment, library, diary, backfill.
+---
+
+# Firestore Data Workflow
+
+Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
+
+## Invariants
+
+- Canonical media identity is `movie_<tmdbId>` or `tv_<tmdbId>` via
+  `src/services/media.js` (`itemKey`). Never invent a different id.
+- Ratings are `0.5` to `10` in `0.5` steps.
+- `users/{uid}.isPublic == true` is the only way another user can read a
+  profile, library, or diary.
+- Writes to library, diary, lists, shares, and votes are owner-only; reads are
+  owner-only or public where allowed (`isPublic` profiles, public lists, shares).
+- Reviews, review comments, and media comments are publicly readable; writes
+  require auth and ownership.
+- Clients never write `media/{mediaKey}` aggregate documents.
+- Keep all reads/writes in `src/services/*`; components call services only.
+
+## Where things live
+
+| Concern | Files |
+| --- | --- |
+| Rules | `firestore.rules` |
+| Indexes | `firestore.indexes.json` |
+| Emulator tests | `rules-tests/run.mjs`, `npm run test:rules` |
+| Domain reads/writes | `src/services/library.js`, `reviews.js`, `lists.js`, `users.js`, `myList.js` |
+| Auth/profile and migrations | `src/context/AuthContext.jsx` |
+| Media types and keys | `src/services/media.js` |
+
+## Change workflow
+
+1. Identify the collections, fields, and query shapes affected.
+2. Update the service layer first; keep component changes thin.
+3. Update `firestore.rules` for every new read/write path.
+4. Add every composite query to `firestore.indexes.json`.
+5. Add emulator coverage in `rules-tests/run.mjs` for owner, stranger, anon,
+   and invalid payloads.
+6. Run `npm run test:rules`.
+7. Run `npm run lint` and `npm run build`.
+8. Deploy rules/indexes only with explicit approval.
+
+## Review votes
+
+- Vote document: `reviews/{reviewId}/votes/{uid}` with `uid`, `value` (`1` or
+  `-1`), `createdAt`, and `updatedAt`.
+- Review document keeps `upvoteCount`, `downvoteCount`, and `score`
+  (`upvoteCount - downvoteCount`) so Popular is queryable.
+- `castVote` and `removeVote` in `src/services/reviews.js` use a transaction:
+  read the prior vote, update or create/delete the vote, then adjust counters by
+  the exact delta.
+- Rules validate the counter delta with `get()`, `getAfter()`, `exists()`, and
+  `existsAfter()`. Do not ship client-writable counters without delta
+  validation.
+- Popular index: `score` descending, then `createdAt` descending.
+- `migrateReviewVoteFields` backfills the signed-in owner's legacy reviews in
+  `AuthContext`.
+
+## Emulator test notes
+
+- Baseline is 45 passing tests.
+- Use `assertSucceeds` and `assertFails` for each access path.
+- Cover anonymous reads, owner reads/writes, other-user reads/writes, invalid
+  ratings, invalid vote values, and bad counter deltas.
+- The emulator can print a connection warning after the suite. Trust the exit
+  code; remove `firestore-debug.log` afterwards.
+
+## Common failures
+
+- `failed-precondition`: missing composite index. Add it and deploy with
+  approval, or test against the emulator.
+- `permission-denied`: rules do not match the query shape. Remember that
+  Firestore evaluates rules per document and a list query must be provably safe.
+- Missing public-profile check: reading a library requires joining the owner's
+  `users/{uid}.isPublic` value in the rule.
+- Backfill gaps: old documents may lack newly introduced fields. Query with a
+  fallback or migrate before relying on ordering.
+
+## Do not
+
+- Do not broaden rules to make a query pass.
+- Do not add a new collection without rules tests.
+- Do not write vote counts only in client memory.
+- Do not run `npm run deploy:rules` without approval.

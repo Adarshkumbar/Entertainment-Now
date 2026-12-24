@@ -20,7 +20,7 @@ a **Firestore-backed personal watchlist** ("My List"), and an auth-verified
 ## Features
 
 - Browse **Trending**, **Top Rated**, **Popular**, **Animation**, and **Upcoming**
-  titles with day/week and movie/TV toggles.
+  titles with day/week and movie/TV toggles (Upcoming is movie-only).
 - Rich **title details**: overview, rating, cast, crew, production companies,
   official trailers (YouTube), similar titles, and recommendations.
 - **Rate, favorite, log and discuss**: 0.5–10 ratings, favorites, a watch-log
@@ -29,7 +29,6 @@ a **Firestore-backed personal watchlist** ("My List"), and an auth-verified
 - **Explore** with multi-genre filters and sorting, plus infinite scroll.
 - **Search** across movies and TV with infinite scroll.
 
-- **Authentication** (email/password) via Firebase.
 - **Where to watch**: streaming, free, rent, and buy providers by region on every
   title page, with a persisted region and "my services" selection plus an
   "available on my services" filter in Explore and My List.
@@ -39,10 +38,11 @@ a **Firestore-backed personal watchlist** ("My List"), and an auth-verified
   profile toggle, and a **shareable public top-10 watchlist** link.
 - **Personal library data layer**: watch status, 0.5–10 ratings, favorites,
   private notes/tags, a diary/watch log with rewatches, reviews, review and
-  title-level comments, and curated public/private lists.
+  title-level comments, and curated public/private lists (services, rules, and
+  indexes exist; UI for notes/tags, status edits, and curated lists is planned).
 - **AI scaffold** (server-side): authenticated `/api/chat` (streaming) and
   `/api/recommend` endpoints, with deterministic mock responses until you add a
-  provider key.
+  provider key (client helpers exist; no UI wired yet).
 - Responsive, dark cinematic UI with skeleton loaders and lazy-loaded images.
 
 ## Tech stack
@@ -139,7 +139,8 @@ netlify/
 | `/api/chat` | POST | `Authorization: Bearer <firebase-id-token>` | `{ messages?, prompt?, system? }` | streamed `text/plain` |
 | `/api/recommend` | POST | `Authorization: Bearer <firebase-id-token>` | `{ items?, prompt?, limit? }` | `{ source, recommendations[] }` |
 
-Client helpers live in [`src/services/ai.js`](src/services/ai.js):
+Unwired client helpers (ready for a future UI) live in
+[`src/services/ai.js`](src/services/ai.js):
 
 ```js
 import { streamChat, recommend } from "./services/ai";
@@ -187,7 +188,7 @@ User data lives in Firestore. Every title is keyed as
 | `reviews/{reviewId}/comments/{id}` | comments + one-level replies on a review |
 | `media/{mediaKey}/comments/{id}` | title-level discussion threads |
 | `lists/{listId}` + `/items/{mediaKey}` | curated public/private lists, ordered items |
-| `shares/{shareId}` | public top-10 watchlist snapshot (legacy share links) |
+| `shares/{shareId}` | public top-10 watchlist snapshot |
 
 - A title on the watchlist becomes `watched` automatically when it is logged or
   rated (Letterboxd/Trakt behaviour).
@@ -195,7 +196,8 @@ User data lives in Firestore. Every title is keyed as
   `isPublic` flag is `true`; `reviews` and comments are public.
 - Client services: [`library.js`](src/services/library.js),
   [`reviews.js`](src/services/reviews.js), [`lists.js`](src/services/lists.js),
-  [`users.js`](src/services/users.js).
+  [`users.js`](src/services/users.js), [`media.js`](src/services/media.js),
+  [`watchProviders.js`](src/services/watchProviders.js).
 - **Migration:** on first sign-in after upgrading, `migrateLegacyList` copies any
   old `users/{uid}/list` docs into `library` (as watchlist entries) and removes
   the legacy docs. It is idempotent and stores a flag on the profile.
@@ -234,7 +236,9 @@ User data lives in Firestore. Every title is keyed as
 `/api/tmdb` / `/api/chat` / `/api/recommend` redirects, and security headers.
 The build script runs a backend type-check (`tsc`) before `vite build`.
 
-1. Connect the repo to Netlify.
+1. Deploy via the Netlify CLI (this site is CLI-deployed, not Git-linked by
+   default): `npx netlify-cli@latest deploy --build --prod --context production --site entertainmentnow`.
+   See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 2. Add environment variables in **Site settings → Environment variables**:
    - Required: `TMDB_TOKEN` and all `VITE_FIREBASE_*` values.
    - AI (when ready): `OPENAI_API_KEY`, optional `OPENAI_BASE_URL`,
@@ -249,10 +253,10 @@ The build script runs a backend type-check (`tsc`) before `vite build`.
 ```
 src/
   components/        reusable UI (carousel, cards, header, add-to-list button…)
-  context/           AuthContext (Firebase auth state)
+  context/           AuthContext (Firebase auth state), WatchRegionContext
   hooks/             useFetch
-  pages/             home, details, explore, search, myList, contact, 404
-  services/          library, reviews, lists, users (Firestore), ai, shares
+  pages/             home, details, explore, search, myList, reviews, contact, 404
+  services/          library, reviews, lists, users, media, watchProviders, myList, ai
   store/             Redux Toolkit slice
   utils/             api client, firebase config, auth error mapping
 netlify/
@@ -275,9 +279,8 @@ npm run test:rules  # Firestore rules tests against the emulator (requires Java)
 
 ## Roadmap
 
-See [`PROJECT_ANALYSIS.md`](./PROJECT_ANALYSIS.md) for a full technical
-deep-dive and modernization roadmap (person pages, "where to watch", tests,
-frontend TypeScript migration, SSR, etc.).
+See [`docs/BACKLOG.md`](docs/BACKLOG.md) for the current prioritized roadmap.
+`PROJECT_ANALYSIS.md` is a historical June 2023 analysis, not current truth.
 
 ## Acknowledgements
 
