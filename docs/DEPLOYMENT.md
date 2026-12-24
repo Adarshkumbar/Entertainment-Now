@@ -101,13 +101,16 @@ After a deploy, verify:
 
 Old TMDB tokens must stay revoked. The current TMDB token is the only valid one.
 
-## Production state (last verified 2026-12-24)
+## Production state (last verified 2026-12-25)
 
-- Firestore rules and indexes were deployed before the latest rule-hardening
-  changes; run `npm run deploy:rules` after merging PR #5.
+- Firestore rules and indexes were deployed with `npm run deploy:rules` after
+  PRs #5 and #6 merged. Review voting and atomic vote counters are enabled.
+- The Netlify production frontend bundle is still older than `main`; run the
+  CLI deploy above to publish the header alignment and PR #5 UI fixes.
+- Deployed functions serve `/api/tmdb` (including `/watch/providers/movie`)
+  with HTTP 200; `/api/chat` and `/api/recommend` are POST-only (GET returns 405).
 - Check Netlify site settings for the current environment-variable list
   (`.env.example` documents the full set).
-- Production is live and the TMDB proxy returns real data.
 - Unauthenticated Firestore reads to private collections return `403`.
 - The client bundle contains the Firebase project id but not the TMDB token.
 
@@ -115,6 +118,7 @@ Old TMDB tokens must stay revoked. The current TMDB token is the only valid one.
 
 | Symptom | Check |
 | --- | --- |
+| Local `npm run dev` `/api/tmdb` returns 500 | Vite proxies directly to `api.themoviedb.org`; check local outbound access/token in `.env`. |
 | TMDB proxy returns 500 | `TMDB_TOKEN` is set for the active context; redeploy. |
 | TMDB proxy returns 401 | Token revoked, mistyped, or from another account. |
 | New query returns `failed-precondition` | Missing composite index; add and deploy it. |

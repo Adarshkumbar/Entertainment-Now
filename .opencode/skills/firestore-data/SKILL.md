@@ -67,7 +67,7 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
 
 ## Emulator test notes
 
-- Baseline is 45 passing tests.
+- Baseline is 46 passing tests.
 - Use `assertSucceeds` and `assertFails` for each access path.
 - Cover anonymous reads, owner reads/writes, other-user reads/writes, invalid
   ratings, invalid vote values, and bad counter deltas.

@@ -22,7 +22,7 @@ const Footer = () => {
           The Movies and Shows pages of Entertainment Now are accessible to all
           users, but only registered and logged-in users can submit new material
           Add to list and Share<br></br>
-          Thank you TMDB
+          Made with ❤️ by Adarsh Kumbar
         </div>
         <div className="socialIcons">
           <a

@@ -81,7 +81,9 @@ cp .env.example .env
 > `TMDB_TOKEN` and `OPENAI_API_KEY` deliberately have **no `VITE_` prefix**, so
 > Vite never bundles them into client code. In development the TMDB token is
 > injected by the Vite dev proxy; in production both are injected by Netlify
-> Functions.
+> Functions. Local `npm run dev` requires outbound access to
+> `api.themoviedb.org`; see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) if the
+> local proxy returns 500.
 
 **AI is optional.** With no `OPENAI_API_KEY` the AI endpoints return deterministic
 mock data, so you can build the UI first and add real keys later.

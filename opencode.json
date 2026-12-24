@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md"],
+  "skills": {
+    "paths": [".opencode/skills"]
+  },
+  "references": {
+    "architecture": "docs/ARCHITECTURE.md",
+    "data-model": "docs/DATA_MODEL.md",
+    "deployment": "docs/DEPLOYMENT.md",
+    "backlog": "docs/BACKLOG.md"
+  }
+}

@@ -142,3 +142,4 @@ task/spec markdown instead of reimplementing it.
 - `[x]` Guard watch-entry deletion, chunk vote-field backfill, harden Firestore
   update validation, and fix hidden video player, header scroll, external links,
   and stale async responses.
+- `[x]` Deploy hardened Firestore rules and indexes (fixes review-vote 403).
