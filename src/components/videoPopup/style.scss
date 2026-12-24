@@ -26,15 +26,21 @@
     .videoPlayer {
         position: relative;
         width: 800px;
+        max-width: calc(100% - 32px);
         aspect-ratio: 16 / 9;
         background-color: white;
         transform: scale(0.2);
         transition: transform 250ms;
         .closeBtn {
             position: absolute;
-            top: -20px;
+            top: -36px;
             right: 0;
+            padding: 0;
+            background: none;
+            border: 0;
             color: white;
+            font-size: 28px;
+            line-height: 1;
             cursor: pointer;
         }
     }

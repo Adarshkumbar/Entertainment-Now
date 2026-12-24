@@ -59,6 +59,19 @@ service cloud.firestore {
       return data.mediaType in ['movie', 'tv'] && data.tmdbId is int;
     }
 
+    function validReviewBody(body) {
+      return body is string && body.size() <= 20000;
+    }
+
+    function validCommentBody(body) {
+      return body is string && body.size() <= 5000;
+    }
+
+    function commentContentChangedOnly() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(['body', 'containsSpoilers', 'updatedAt']);
+    }
+
     function reviewContentChangedOnly() {
       return request.resource.data.diff(resource.data).affectedKeys()
         .hasOnly(['body', 'rating', 'containsSpoilers', 'updatedAt']);
@@ -141,7 +154,11 @@ service cloud.firestore {
     // Profile: the owner writes it; it is public only when isPublic is true.
     match /users/{uid} {
       allow read: if canReadUserContent(uid);
-      allow create, update: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+                           && (!('isPublic' in request.resource.data) || request.resource.data.isPublic is bool)
+                           && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 2000))
+                           && (!('displayName' in request.resource.data) || request.resource.data.displayName is string)
+                           && (!('photoURL' in request.resource.data) || request.resource.data.photoURL is string);
       allow delete: if false;
     }
 
@@ -186,7 +203,8 @@ service cloud.firestore {
                     && (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 10));
       allow update: if isOwner(uid)
                     && (!('rating' in request.resource.data) || validRating(request.resource.data.rating))
-                    && (!('review' in request.resource.data) || (request.resource.data.review is string && request.resource.data.review.size() <= 20000));
+                    && (!('review' in request.resource.data) || validReviewBody(request.resource.data.review))
+                    && (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 10));
       allow delete: if isOwner(uid);
     }
 
@@ -196,8 +214,7 @@ service cloud.firestore {
       allow create: if signedIn()
                     && request.resource.data.uid == request.auth.uid
                     && validMedia(request.resource.data)
-                    && request.resource.data.body is string
-                    && request.resource.data.body.size() <= 20000
+                    && validReviewBody(request.resource.data.body)
                     && validRating(request.resource.data.rating)
                     && request.resource.data.containsSpoilers is bool
                     && request.resource.data.upvoteCount == 0
@@ -205,7 +222,11 @@ service cloud.firestore {
                     && request.resource.data.score == 0;
       allow update: if signedIn()
                     && (
-                      (resource.data.uid == request.auth.uid && reviewContentChangedOnly())
+                      (resource.data.uid == request.auth.uid
+                        && reviewContentChangedOnly()
+                        && (!('body' in request.resource.data) || validReviewBody(request.resource.data.body))
+                        && (!('rating' in request.resource.data) || validRating(request.resource.data.rating))
+                        && (!('containsSpoilers' in request.resource.data) || request.resource.data.containsSpoilers is bool))
                       || (reviewVoteChangedOnly()
                           && hasVote(reviewId, request.auth.uid)
                           && validVoteCounters(reviewId))
@@ -235,13 +256,17 @@ service cloud.firestore {
       allow read: if true;
       allow create: if signedIn()
                     && request.resource.data.uid == request.auth.uid
-                    && request.resource.data.body is string
-                    && request.resource.data.body.size() <= 5000
+                    && validCommentBody(request.resource.data.body)
                     && request.resource.data.containsSpoilers is bool
                     && (!('parentId' in request.resource.data)
                         || request.resource.data.parentId == null
                         || request.resource.data.parentId is string);
-      allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update: if signedIn()
+                    && resource.data.uid == request.auth.uid
+                    && commentContentChangedOnly()
+                    && (!('body' in request.resource.data) || validCommentBody(request.resource.data.body))
+                    && (!('containsSpoilers' in request.resource.data) || request.resource.data.containsSpoilers is bool);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     // Community aggregate docs are readable but never client-writable.
@@ -255,13 +280,17 @@ service cloud.firestore {
       allow read: if true;
       allow create: if signedIn()
                     && request.resource.data.uid == request.auth.uid
-                    && request.resource.data.body is string
-                    && request.resource.data.body.size() <= 5000
+                    && validCommentBody(request.resource.data.body)
                     && request.resource.data.containsSpoilers is bool
                     && (!('parentId' in request.resource.data)
                         || request.resource.data.parentId == null
                         || request.resource.data.parentId is string);
-      allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update: if signedIn()
+                    && resource.data.uid == request.auth.uid
+                    && commentContentChangedOnly()
+                    && (!('body' in request.resource.data) || validCommentBody(request.resource.data.body))
+                    && (!('containsSpoilers' in request.resource.data) || request.resource.data.containsSpoilers is bool);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     // Curated lists: readable when public or by the owner; only the owner writes.
@@ -270,11 +299,17 @@ service cloud.firestore {
       allow create: if signedIn()
                     && request.resource.data.uid == request.auth.uid
                     && request.resource.data.title is string
+                    && request.resource.data.title.size() <= 120
+                    && (!('description' in request.resource.data) || (request.resource.data.description is string && request.resource.data.description.size() <= 2000))
                     && request.resource.data.isPublic is bool
                     && request.resource.data.isRanked is bool;
       allow update: if signedIn()
                     && resource.data.uid == request.auth.uid
-                    && (!('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid);
+                    && (!('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid)
+                    && (!('title' in request.resource.data) || (request.resource.data.title is string && request.resource.data.title.size() <= 120))
+                    && (!('description' in request.resource.data) || (request.resource.data.description is string && request.resource.data.description.size() <= 2000))
+                    && (!('isPublic' in request.resource.data) || request.resource.data.isPublic is bool)
+                    && (!('isRanked' in request.resource.data) || request.resource.data.isRanked is bool);
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
@@ -291,8 +326,12 @@ service cloud.firestore {
                     && request.resource.data.ownerUid == request.auth.uid
                     && request.resource.data.items is list
                     && request.resource.data.items.size() <= 10;
-      allow update, delete: if request.auth != null
-                            && resource.data.ownerUid == request.auth.uid;
+      allow update: if request.auth != null
+                    && resource.data.ownerUid == request.auth.uid
+                    && (!('ownerUid' in request.resource.data) || request.resource.data.ownerUid == resource.data.ownerUid)
+                    && (!('items' in request.resource.data) || (request.resource.data.items is list && request.resource.data.items.size() <= 10));
+      allow delete: if request.auth != null
+                    && resource.data.ownerUid == request.auth.uid;
     }
 
     // Deny everything else by default.

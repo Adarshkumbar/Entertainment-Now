@@ -138,3 +138,6 @@ task/spec markdown instead of reimplementing it.
   selection, detail-page badges, and "on my services" filters in Explore and
   My List.
 - `[x]` Fix case-sensitive import paths and unblock the sign-in migration chain.
+- `[x]` Guard watch-entry deletion, chunk vote-field backfill, harden Firestore
+  update validation, and fix hidden video player, header scroll, external links,
+  and stale async responses.

@@ -35,7 +35,7 @@ const Contacts = () => {
             <div className="socialIcons">
               <a
                 href="https://github.com/Adarshkumbar"
-                target="__blank"
+                target="_blank" rel="noopener noreferrer"
                 style={{ color: "#FFF" }}
               >
                 <span className="icon">
@@ -44,7 +44,7 @@ const Contacts = () => {
               </a>
               <Link
                 to={"https://www.linkedin.com/in/adarshkumbar/"}
-                target="__blank"
+                target="_blank" rel="noopener noreferrer"
                 style={{ color: "#FFF" }}
               >
                 <span className="icon">
@@ -56,7 +56,7 @@ const Contacts = () => {
               </span>
               <a
                 href="https://discord.gg/wAw3Wg2JwF"
-                target="__blank"
+                target="_blank" rel="noopener noreferrer"
                 style={{ color: "#FFF" }}
               >
                 <span className="icon">

@@ -27,7 +27,7 @@ const Footer = () => {
         <div className="socialIcons">
           <a
             href="https://github.com/Adarshkumbar"
-            target="__blank"
+            target="_blank" rel="noopener noreferrer"
             style={{ color: "#FFF" }}
           >
             <span className="icon">
@@ -36,7 +36,7 @@ const Footer = () => {
           </a>
           <Link
             to={"https://www.linkedin.com/in/adarshkumbar/"}
-            target="__blank"
+            target="_blank" rel="noopener noreferrer"
             style={{ color: "#FFF" }}
           >
             <span className="icon">
@@ -48,7 +48,7 @@ const Footer = () => {
           </span>
           <a
             href="https://discord.gg/wAw3Wg2JwF"
-            target="__blank"
+            target="_blank" rel="noopener noreferrer"
             style={{ color: "#FFF" }}
           >
             <span className="icon">

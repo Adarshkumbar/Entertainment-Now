@@ -50,9 +50,11 @@ const Explore = () => {
   );
 
   const filtersRef = useRef({});
+  const requestIdRef = useRef(0);
   const { data: genresData } = useFetch(`/genre/${mediaType}/list`);
 
   const fetchInitialData = useCallback(() => {
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     setError("");
     fetchDataFromApi(`/discover/${mediaType}`, {
@@ -60,20 +62,29 @@ const Explore = () => {
       ...serviceParams,
     })
       .then((res) => {
+        if (requestId !== requestIdRef.current) return;
         setData(res);
         setPageNum(2);
       })
-      .catch(() => setError("Could not load results. Please retry."))
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (requestId === requestIdRef.current) {
+          setError("Could not load results. Please retry.");
+        }
+      })
+      .finally(() => {
+        if (requestId === requestIdRef.current) setLoading(false);
+      });
   }, [mediaType, serviceParams]);
 
   const fetchNextPageData = () => {
+    const requestId = requestIdRef.current;
     fetchDataFromApi(`/discover/${mediaType}`, {
       ...filtersRef.current,
       ...serviceParams,
       page: pageNum,
     })
       .then((res) => {
+        if (requestId !== requestIdRef.current) return;
         setData((prev) =>
           prev
             ? {
@@ -84,7 +95,11 @@ const Explore = () => {
         );
         setPageNum((prev) => prev + 1);
       })
-      .catch(() => setError("Could not load more results."));
+      .catch(() => {
+        if (requestId === requestIdRef.current) {
+          setError("Could not load more results.");
+        }
+      });
   };
 
   useEffect(() => {
