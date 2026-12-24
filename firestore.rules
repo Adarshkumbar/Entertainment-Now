@@ -145,6 +145,13 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Legacy list docs: owner-only read/delete so the one-time migration into
+    // `library` can run on sign-in. No new writes are allowed here.
+    match /users/{uid}/list/{entryId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if false;
+    }
+
     // Private per-title library (publicly readable when the profile is public).
     match /users/{uid}/library/{mediaKey} {
       allow read: if canReadUserContent(uid);
