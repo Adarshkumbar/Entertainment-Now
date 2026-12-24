@@ -8,19 +8,26 @@ const useFetch = (url) => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    let active = true;
     setLoading("loading...");
     setData(null);
     setError(null);
 
     fetchDataFromApi(url)
       .then((res) => {
+        if (!active) return;
         setLoading(false);
         setData(res);
       })
       .catch(() => {
+        if (!active) return;
         setLoading(false);
         setError("Something went wrong!");
       });
+
+    return () => {
+      active = false;
+    };
   }, [url]);
 
   return { data, loading, error };

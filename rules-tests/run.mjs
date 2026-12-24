@@ -522,6 +522,83 @@ await test("legacy list migration allows owner read and delete only", async () =
   await assertSucceeds(deleteDoc(doc(alice, "users/alice/list/movie_550")));
 });
 
+await test("profile updates validate visibility and text fields", async () => {
+  await assertFails(updateDoc(doc(alice, "users/alice"), { isPublic: "yes" }));
+  await assertFails(
+    updateDoc(doc(alice, "users/alice"), { bio: "x".repeat(2001) })
+  );
+  await assertSucceeds(
+    updateDoc(doc(alice, "users/alice"), { bio: "Short bio." })
+  );
+});
+
+await test("review updates validate content and protected fields", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "reviews/u1"), reviewDoc({ body: "Original." }))
+  );
+  await assertFails(updateDoc(doc(alice, "reviews/u1"), { rating: 9.9 }));
+  await assertFails(
+    updateDoc(doc(alice, "reviews/u1"), { body: "x".repeat(20001) })
+  );
+  await assertFails(updateDoc(doc(alice, "reviews/u1"), { uid: "bob" }));
+  await assertSucceeds(
+    updateDoc(doc(alice, "reviews/u1"), { body: "Edited.", rating: 7.5 })
+  );
+});
+
+await test("comment updates validate content and protected fields", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "reviews/u1/comments/c1"), commentDoc())
+  );
+  await assertFails(
+    updateDoc(doc(alice, "reviews/u1/comments/c1"), { body: "x".repeat(5001) })
+  );
+  await assertFails(
+    updateDoc(doc(alice, "reviews/u1/comments/c1"), { uid: "bob" })
+  );
+  await assertSucceeds(
+    updateDoc(doc(alice, "reviews/u1/comments/c1"), { body: "Edited comment." })
+  );
+});
+
+await test("diary updates validate tags", async () => {
+  await assertSucceeds(
+    setDoc(
+      doc(alice, "users/alice/diary/d1"),
+      libDoc({ review: "", hasReview: false })
+    )
+  );
+  await assertFails(
+    updateDoc(doc(alice, "users/alice/diary/d1"), {
+      tags: Array.from({ length: 11 }, (_, i) => `t${i}`),
+    })
+  );
+  await assertSucceeds(
+    updateDoc(doc(alice, "users/alice/diary/d1"), { tags: ["Favorite"] })
+  );
+});
+
+await test("list and share updates validate payloads", async () => {
+  await assertFails(
+    updateDoc(doc(alice, "lists/l1"), { title: "x".repeat(121) })
+  );
+  await assertFails(updateDoc(doc(alice, "lists/l1"), { isPublic: "true" }));
+  await assertSucceeds(
+    updateDoc(doc(alice, "lists/l1"), { title: "Renamed" })
+  );
+  await assertFails(
+    updateDoc(doc(alice, "shares/s1"), {
+      items: Array.from({ length: 11 }, (_, i) => ({ tmdbId: i })),
+    })
+  );
+  await assertFails(updateDoc(doc(alice, "shares/s1"), { ownerUid: "bob" }));
+  await assertSucceeds(
+    updateDoc(doc(alice, "shares/s1"), {
+      items: [{ tmdbId: 550, mediaType: "movie", title: "Fight Club" }],
+    })
+  );
+});
+
 await test("unknown collections are denied", async () => {
   await assertFails(getDoc(doc(alice, "secrets/nope")));
   await assertFails(setDoc(doc(alice, "secrets/nope"), { value: 1 }));

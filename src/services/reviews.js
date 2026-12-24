@@ -272,9 +272,18 @@ export const updateWatchEntry = async (
 
 export const deleteWatchEntry = async (uid, entryId) => {
   if (!uid) throw new Error("You must be signed in to delete a watch.");
+  const entrySnapshot = await getDoc(diaryRef(uid, entryId));
+  if (!entrySnapshot.exists()) return;
+
+  const entry = entrySnapshot.data();
   const batch = writeBatch(db);
-  batch.delete(diaryRef(uid, entryId));
-  batch.delete(reviewRef(entryId));
+  batch.delete(entrySnapshot.ref);
+
+  if (entry?.hasReview || entry?.reviewId === entryId) {
+    const reviewSnapshot = await getDoc(reviewRef(entryId));
+    if (reviewSnapshot.exists()) batch.delete(reviewSnapshot.ref);
+  }
+
   await batch.commit();
   touchStats(uid);
 };
@@ -460,10 +469,11 @@ export const migrateReviewVoteFields = async (uid) => {
   const snapshot = await getDocs(
     query(reviewsCol(), where("uid", "==", uid))
   );
-  const batch = writeBatch(db);
+  let batch = writeBatch(db);
+  let queued = 0;
   let migrated = 0;
 
-  snapshot.docs.forEach((entry) => {
+  for (const entry of snapshot.docs) {
     const data = entry.data();
     if (
       data.score == null ||
@@ -482,11 +492,17 @@ export const migrateReviewVoteFields = async (uid) => {
         },
         { merge: true }
       );
+      queued += 1;
       migrated += 1;
+      if (queued >= 400) {
+        await batch.commit();
+        batch = writeBatch(db);
+        queued = 0;
+      }
     }
-  });
+  }
 
-  if (migrated) await batch.commit();
+  if (queued > 0) await batch.commit();
   return migrated;
 };
 

@@ -3,7 +3,7 @@
 // Requests never hit TMDB directly from the browser. They go to a same-origin
 // `/api/tmdb` endpoint that attaches the secret Bearer token server-side:
 //   - development: Vite dev proxy (see vite.config.js)
-//   - production:  Netlify function (see netlify/functions/tmdb.mjs)
+//   - production:  Netlify function (see netlify/functions/tmdb.ts)
 // This keeps the TMDB token out of the client bundle.
 
 import axios from "axios";

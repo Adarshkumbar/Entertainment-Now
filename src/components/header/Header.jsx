@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { HiOutlineSearch } from "react-icons/hi"; //search icon
 import { SlMenu } from "react-icons/sl"; //hamberger icon
 import { VscChromeClose } from "react-icons/vsc"; //close icon
@@ -11,7 +11,7 @@ import ContentWrapper from "../contentWrapper/contentWrapper";
 
 const Header = () => {
   const [show, setShow] = useState("top"); // creating scrolling effect with this
-  const [lastScrollY, setLastScrollY] = useState(0); // creating scrolling effect with this
+  const lastScrollY = useRef(0);
   const [mobileMenu, setMobileMenu] = useState(false); // hamberger munu
   const [query, setQuery] = useState(""); //for search
   const [showSearch, setShowSearch] = useState(""); //search bar opening/closing with this
@@ -26,23 +26,23 @@ useEffect(()=>{
   useEffect(()=>{// using this to make changes while scrolling ...effects and stuff
     const controlNavbar = () =>{
      if(window.scrollY > 200){
-        if(window.scrollY > lastScrollY && !mobileMenu){
-          setShow("hide")
-        }
-        else{
-          setShow("show")
-        }  
-      }else{
-      setShow("top")
+         if(window.scrollY > lastScrollY.current && !mobileMenu){
+           setShow("hide")
+         }
+         else{
+           setShow("show")
+         }  
+       }else{
+       setShow("top")
+      }
+      lastScrollY.current = window.scrollY;
      }
-     setLastScrollY(window.scrollY);
-    }
 
-    window.addEventListener("scroll",controlNavbar)
-    return ()=>{
-       window.removeEventListener("scroll", controlNavbar);
-    }
-  },[lastScrollY, mobileMenu])
+     window.addEventListener("scroll",controlNavbar)
+     return ()=>{
+        window.removeEventListener("scroll", controlNavbar);
+     }
+   },[mobileMenu])
 
 
   const searchQueryHandler = (event) => {
