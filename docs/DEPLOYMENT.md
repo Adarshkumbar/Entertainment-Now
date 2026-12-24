@@ -101,10 +101,12 @@ After a deploy, verify:
 
 Old TMDB tokens must stay revoked. The current TMDB token is the only valid one.
 
-## Current production state
+## Production state (last verified 2026-12-24)
 
-- Firestore rules and all current indexes are deployed.
-- Nine Netlify environment variables are configured.
+- Firestore rules and indexes were deployed before the latest rule-hardening
+  changes; run `npm run deploy:rules` after merging PR #5.
+- Check Netlify site settings for the current environment-variable list
+  (`.env.example` documents the full set).
 - Production is live and the TMDB proxy returns real data.
 - Unauthenticated Firestore reads to private collections return `403`.
 - The client bundle contains the Firebase project id but not the TMDB token.

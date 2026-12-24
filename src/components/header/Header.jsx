@@ -90,11 +90,11 @@ useEffect(()=>{
       {/* adding header styling conditionally */}
       <header className={`header ${mobileMenu ? "mobileView " : " "} ${show}`}>
         <ContentWrapper>
-          <div className="logo">
-            <img src={logo} alt="" onClick={() => navigate("/")} />
-          </div>
-          <div id="Enow" onClick={() => navigate("/")}>
-            ENTERTAINMENT NOW
+          <div className="brand" onClick={() => navigate("/")}>
+            <div className="logo">
+              <img src={logo} alt="Entertainment Now" />
+            </div>
+            <div id="Enow">ENTERTAINMENT NOW</div>
           </div>
           <ul className="menuItems">
             {/* onclick navigate to desired route/page */}

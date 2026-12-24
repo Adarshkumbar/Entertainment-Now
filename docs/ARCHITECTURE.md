@@ -12,7 +12,7 @@ Browser
   Redux Toolkit (TMDB home state)
   AuthContext (Firebase auth + profile)
   src/services/* (Firestore domain layer)
-  src/utils/api.js (fetch /api/tmdb, /api/recommend)
+  src/utils/api.js (fetch /api/tmdb)
         |
         +--> Firebase Auth
         +--> Firestore
@@ -33,7 +33,7 @@ Routes are declared in `src/App.jsx`.
 | `/explore/:mediaType` | `Explore` | Movie or TV discovery. |
 | `/reviews` | `Reviews` | Public Recent/Popular feed with votes and comments. |
 | `/contact` | `Contact` | Static contact page. |
-| `/mylist` | `MyList` | Protected: library, diary, reviews, lists, profile. |
+| `/mylist` | `MyList` | Protected: library/diary tabs, `isPublic` toggle, share link. |
 | `/list/:shareId` | `SharedList` | Public share snapshot. |
 | `/login` | `Login` | Email/password, Google, and GitHub sign in. |
 | `/signup` | `SignUp` | Email/password, Google, and GitHub account creation. |
@@ -83,8 +83,9 @@ reads of library and diary data.
 
 ### Lists and shares
 
-- `src/services/lists.js` owns curated lists and ordered list items.
-- `src/services/myList.js` creates the legacy public top-10 share snapshot.
+- `src/services/lists.js` owns curated lists and ordered list items (data/rules
+  layer only; no UI calls it yet).
+- `src/services/myList.js` creates the public top-10 share snapshot.
 - Public list access is controlled by `lists/{listId}.isPublic`; shares are
   public snapshots capped at 10 items.
 
@@ -115,7 +116,6 @@ owner reviews on sign-in.
 | --- | --- | --- |
 | Functions | `netlify/functions/*` | HTTP endpoints. |
 | Helpers | `netlify/lib/*` | Env, auth, JSON, AI, and TMDB helpers. |
-| Static data | `netlify/data/*` | Server-side lookup data. |
 | Config | `netlify.toml`, `vite.config.ts` | Routing, bundling, dev proxy. |
 
 Endpoints:

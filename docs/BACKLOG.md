@@ -45,10 +45,10 @@ task/spec markdown instead of reimplementing it.
 ### 4. Profile and share polish - Low
 
 - Status: `[ ]`
-- Why: public profiles and share pages exist but can be made more discoverable
-  and consistent.
-- Includes: profile links from review cards, share empty states, metadata, and
-  mobile spacing.
+- Why: `isPublic` reads and share pages exist, but there is no public profile
+  viewer; shares can be made more discoverable.
+- Includes: a `/u/:uid` public profile viewer, profile links from review cards,
+  and mobile spacing.
 - Acceptance: public/private visibility is respected; signed-out states are
   clear.
 
@@ -78,9 +78,9 @@ task/spec markdown instead of reimplementing it.
 
 - Status: `[ ]`
 - Why: recommendations are more trusted when they explain the match (Trakt).
-- Includes: extend `/api/recommend`/mock mode to return reason signals (liked
-  genres, directors, actors, similar titles, rating history) and render a "Why
-  this?" panel.
+- Includes: render a "Why this?" panel using the `reason` signals already
+  returned by `/api/recommend` (mock and real modes), and wire `src/services/ai.js`
+  into a UI.
 - Acceptance: each recommendation shows at least one concrete reason; fallback
   works when OpenAI is not configured; no secrets exposed.
 
@@ -130,7 +130,8 @@ task/spec markdown instead of reimplementing it.
 - `[x]` TMDB server-side proxy verified; token absent from the client bundle.
 - `[x]` Private Firestore reads reject anonymous access.
 - `[x]` Owner-scoped legacy list to library migration.
-- `[x]` Public profiles, lists, shares, reviews, and comments.
+- `[x]` `isPublic` profile/library/diary reads, curated list and share data
+  layers, reviews, and comments (no public profile viewer or curated-list UI).
 - `[x]` Reviews feed with Recent/Popular tabs, votes, comments, rules, index,
   and legacy vote-field migration.
 - `[x]` Modern themed date picker in the watch log flow.

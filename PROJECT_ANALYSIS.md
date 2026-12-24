@@ -14,6 +14,10 @@
 
 ---
 
+> **Historical document (June 2023).** This analysis predates the current
+> Firebase/Firestore, reviews, and Netlify backend. Do not use it as the current
+> source of truth. Read `AGENTS.md` and `docs/` instead.
+
 ## 1. What is Entertainment Now?
 
 **Entertainment Now** is a Netflix/Disney+-style **discovery front-end** for movies and TV shows. It does **not host or stream content itself** — it is a rich, media-first browsing experience built on top of TMDB's public catalog.

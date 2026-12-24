@@ -397,6 +397,64 @@ await test("legacy reviews can be backfilled with zero counters", async () => {
   );
 });
 
+await test("non-author can vote on a legacy review without counter fields", async () => {
+  const legacy = reviewDoc({ body: "Legacy vote target." });
+  delete legacy.upvoteCount;
+  delete legacy.downvoteCount;
+  delete legacy.score;
+  delete legacy.updatedAt;
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "reviews/legacy2"), legacy);
+  });
+
+  await assertSucceeds(
+    runTransaction(bob, async (transaction) => {
+      transaction.set(doc(bob, "reviews/legacy2/votes/bob"), {
+        uid: "bob",
+        value: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      transaction.update(doc(bob, "reviews/legacy2"), {
+        upvoteCount: 1,
+        downvoteCount: 0,
+        score: 1,
+        updatedAt: new Date(),
+      });
+    })
+  );
+
+  await assertSucceeds(
+    runTransaction(bob, async (transaction) => {
+      const vote = await transaction.get(doc(bob, "reviews/legacy2/votes/bob"));
+      transaction.set(
+        doc(bob, "reviews/legacy2/votes/bob"),
+        { ...vote.data(), value: -1, updatedAt: new Date() },
+        { merge: true }
+      );
+      transaction.update(doc(bob, "reviews/legacy2"), {
+        upvoteCount: 0,
+        downvoteCount: 1,
+        score: -1,
+        updatedAt: new Date(),
+      });
+    })
+  );
+
+  await assertSucceeds(
+    runTransaction(bob, async (transaction) => {
+      transaction.delete(doc(bob, "reviews/legacy2/votes/bob"));
+      transaction.update(doc(bob, "reviews/legacy2"), {
+        upvoteCount: 0,
+        downvoteCount: 0,
+        score: 0,
+        updatedAt: new Date(),
+      });
+    })
+  );
+});
+
 await test("comments are publicly readable", async () => {
   await assertSucceeds(
     setDoc(doc(alice, "reviews/r4/comments/c1"), commentDoc())
