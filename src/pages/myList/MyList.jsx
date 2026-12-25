@@ -8,6 +8,7 @@ import {
   FaEdit,
   FaGlobe,
   FaHeart,
+  FaList,
   FaLock,
   FaRegThumbsUp,
   FaShareAlt,
@@ -448,6 +449,13 @@ export default function MyList() {
               <p className="account">{user?.email}</p>
             </div>
             <div className="actions">
+              <button
+                type="button"
+                className="visibilityBtn"
+                onClick={() => navigate("/lists")}
+              >
+                <FaList aria-hidden="true" /> My lists
+              </button>
               <button
                 type="button"
                 className={`visibilityBtn ${profile?.isPublic ? "isOn" : ""}`}

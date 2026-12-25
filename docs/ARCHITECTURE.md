@@ -32,6 +32,8 @@ Routes are declared in `src/App.jsx`.
 | `/search/:query` | `SearchResult` | TMDB search. |
 | `/explore/:mediaType` | `Explore` | Movie or TV discovery. |
 | `/reviews` | `Reviews` | Public Recent/Popular feed with votes and comments. |
+| `/lists` | `Lists` | My lists and public Discover lists; create/edit/delete. |
+| `/lists/:listId` | `ListDetail` | Ordered items, notes, and owner reorder/remove. |
 | `/contact` | `Contact` | Static contact page. |
 | `/mylist` | `MyList` | Protected: library/diary tabs, `isPublic` toggle, share link. |
 | `/list/:shareId` | `SharedList` | Public share snapshot. |
@@ -89,8 +91,10 @@ reads of library and diary data.
 
 ### Lists and shares
 
-- `src/services/lists.js` owns curated lists and ordered list items (data/rules
-  layer only; no UI calls it yet).
+- `src/services/lists.js` owns curated lists and ordered list items. `Lists`,
+  `ListDetail`, `ListFormModal`, and `AddToListModal` wire create/edit/delete,
+  ranked ordering, item notes, and entry points in Header, My List, and
+  TitleActions.
 - `src/services/myList.js` creates the public top-10 share snapshot.
 - Public list access is controlled by `lists/{listId}.isPublic`; shares are
   public snapshots capped at 10 items.

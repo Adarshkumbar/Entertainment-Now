@@ -169,10 +169,13 @@ inconsistencies first; G1 and G2 are fixed, and G3-G4 remain High severity.
 
 ### 1. Curated lists UI - High
 
-- Status: `[ ]`
+- Status: `[x]` (PR #9)
 - Why: `src/services/lists.js`, `firestore.rules`, and composite indexes are
   complete, yet zero UI imports them. Public/private curated lists are central
   to Letterboxd and Trakt.
+- Shipped: `/lists` (My lists + Discover), `/lists/:listId` (ranked item order,
+  notes, reorder, remove), create/edit modals, and entry points in Header,
+  My List, and TitleActions.
 - Includes: create/edit/delete public/private ranked or unranked lists,
   add/remove/reorder items with per-item notes, list detail route, and entry
   points from Details and My List.
@@ -332,7 +335,7 @@ inconsistencies first; G1 and G2 are fixed, and G3-G4 remain High severity.
 - `[x]` Private Firestore reads reject anonymous access.
 - `[x]` Owner-scoped legacy list to library migration.
 - `[x]` `isPublic` profile/library/diary reads, curated list and share data
-  layers, reviews, and comments (no public profile viewer or curated-list UI).
+  layers, reviews, and comments (no public profile viewer yet).
 - `[x]` Reviews feed with Recent/Popular tabs, votes, comments, rules, index,
   and legacy vote-field migration.
 - `[x]` Modern themed date picker in the watch log flow.
@@ -349,3 +352,5 @@ inconsistencies first; G1 and G2 are fixed, and G3-G4 remain High severity.
 - `[x]` Align where-to-watch service filter semantics (PR #8: OR filters,
   rent/buy matches, preserve genre/sort).
 - `[x]` Reconcile library watch state and stats on diary create/edit/delete.
+- `[x]` Curated lists UI: public/private ranked and unranked lists, item notes,
+  ordering, and Details/My List entry points (PR #9).

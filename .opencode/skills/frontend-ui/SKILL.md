@@ -50,6 +50,16 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
   catalog/lookup errors, Details metadata/error states, and header navigation
   polish.
 
+## Curated lists
+
+- Routes: `/lists` (`Lists`) and `/lists/:listId` (`ListDetail`) in `src/App.jsx`.
+- Components: `ListFormModal` and `AddToListModal` in `src/components/lists/`.
+- All reads/writes go through `src/services/lists.js`; visibility follows
+  `lists/{listId}.isPublic` (signed-out users see Discover only).
+- Entry points: Header `Lists`, My List `My lists`, and TitleActions `Add to list`.
+- Ranked ordering uses `order` ascending; item notes and reorder/remove are
+  owner-only.
+
 ## Date picker
 
 - Use `src/components/datePicker/DatePicker.jsx` in the watch log flow.

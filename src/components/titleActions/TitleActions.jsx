@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   FaHeart,
+  FaList,
   FaPen,
   FaRegHeart,
   FaRegThumbsUp,
@@ -18,6 +19,7 @@ import {
   toggleFavorite,
   toggleLiked,
 } from "../../services/library";
+import AddToListModal from "../lists/AddToListModal";
 import LibraryNoteModal from "../libraryNote/LibraryNoteModal";
 import RatingStars from "../rating/RatingStars";
 import WatchLogModal from "../watchLog/WatchLogModal";
@@ -44,6 +46,7 @@ export default function TitleActions({ media }) {
   const [error, setError] = useState("");
   const [showLog, setShowLog] = useState(false);
   const [showNote, setShowNote] = useState(false);
+  const [showAddToList, setShowAddToList] = useState(false);
   const timer = useRef(null);
 
   const mediaType = media?.mediaType || media?.media_type;
@@ -255,6 +258,14 @@ export default function TitleActions({ media }) {
         >
           <FaStickyNote aria-hidden="true" /> Note &amp; tags
         </button>
+
+        <button
+          type="button"
+          className="listBtn"
+          onClick={() => setShowAddToList(true)}
+        >
+          <FaList aria-hidden="true" /> Add to list
+        </button>
       </div>
 
       {error && (
@@ -268,6 +279,14 @@ export default function TitleActions({ media }) {
         onClose={() => setShowLog(false)}
         media={snapshot}
         initialRating={entry?.rating ?? null}
+      />
+
+      <AddToListModal
+        show={showAddToList}
+        onClose={() => setShowAddToList(false)}
+        uid={user.uid}
+        user={user}
+        media={snapshot}
       />
 
       <LibraryNoteModal
