@@ -13,6 +13,8 @@ import {
   collection,
   getDocs,
   addDoc,
+  query,
+  where,
   runTransaction,
 } from "firebase/firestore";
 
@@ -210,6 +212,25 @@ await test("owner can create a valid diary entry", async () => {
       createdAt: new Date(),
       updatedAt: new Date(),
     })
+  );
+});
+
+await test("owner can query diary by mediaKey", async () => {
+  await assertSucceeds(
+    getDocs(
+      query(
+        collection(alice, "users/alice/diary"),
+        where("mediaKey", "==", "movie_550")
+      )
+    )
+  );
+  await assertFails(
+    getDocs(
+      query(
+        collection(alice, "users/bob/diary"),
+        where("mediaKey", "==", "movie_550")
+      )
+    )
   );
 });
 

@@ -67,7 +67,7 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
 
 ## Emulator test notes
 
-- Baseline is 46 passing tests.
+- Baseline is 47 passing tests (46 before the diary `mediaKey` query coverage).
 - Use `assertSucceeds` and `assertFails` for each access path.
 - Cover anonymous reads, owner reads/writes, other-user reads/writes, invalid
   ratings, invalid vote values, and bad counter deltas.
@@ -87,9 +87,10 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
 - Legacy vote migration: `migrateReviewVoteFields` currently derives counters
   from legacy fields only and can hit `permission-denied` when `score` is missing
   but counters are nonzero (gap G3 in `docs/BACKLOG.md`).
-- Cross-collection consistency: diary/review deletes and edits must reconcile
-  `users/{uid}/library/{mediaKey}` and review `comments`/`votes` subcollections
-  (gaps G2 and G6 in `docs/BACKLOG.md`).
+- Cross-collection consistency: diary writes now reconcile
+  `users/{uid}/library/{mediaKey}` in a transaction (`addWatchEntry`,
+  `updateWatchEntry`, `deleteWatchEntry`); review `comments`/`votes` orphaning
+  remains gap G6 in `docs/BACKLOG.md`.
 
 ## Do not
 

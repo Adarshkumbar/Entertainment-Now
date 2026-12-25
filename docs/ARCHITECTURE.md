@@ -82,8 +82,10 @@ reads of library and diary data.
 - `TitleActions` and `MyList` wire status, likes, private notes/tags, and
   Watching/Dropped tabs through `src/services/library.js`.
 - `refreshStats` recomputes denormalized counters on the profile after writes.
-- Known gaps G2, G5, and G6 in `docs/BACKLOG.md` cover diary/library
-  reconciliation, double-counted rewatches, and orphaned review subcollections.
+- Diary create/edit/delete reconciles `watchedAt`, `lastWatchedAt`, and
+  `rewatchCount` on the library entry transactionally; known gaps G5 and G6 in
+  `docs/BACKLOG.md` cover rating/status double-counting and orphaned review
+  subcollections.
 
 ### Lists and shares
 
