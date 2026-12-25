@@ -135,9 +135,12 @@ export const matchesMyProviders = (regionResult, providerIds) => {
   if (!providerIds?.length) return false;
   const grouped = groupProviders(regionResult);
   const owned = new Set(providerIds.map(Number));
-  return [...grouped.flatrate, ...grouped.free].some((provider) =>
-    owned.has(Number(provider.provider_id))
-  );
+  return [
+    ...grouped.flatrate,
+    ...grouped.free,
+    ...grouped.rent,
+    ...grouped.buy,
+  ].some((provider) => owned.has(Number(provider.provider_id)));
 };
 
 export const providerLogoUrl = (logoPath, imageBase) => {

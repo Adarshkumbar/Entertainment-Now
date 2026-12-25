@@ -15,26 +15,153 @@ task/spec markdown instead of reimplementing it.
 
 ## Research notes (December 2026)
 
-Compared with Letterboxd, Trakt, Simkl, Serializd, JustWatch, and Reelgood:
+Compared with Letterboxd, Trakt, Simkl, Serializd, JustWatch, Limelight, and
+Reelgood:
 
 - Table stakes we already have: dated diary, half-point ratings, public reviews
-  with votes/comments, watchlist, where-to-watch by region/my services.
-- Biggest gaps are **unwired data layers** (curated lists, notes/tags, explicit
-  status, likes, profile bio, denormalized stats), **no public profile viewer or
-  follows**, **no import/export or stats/year-in-review**, and **no TV episode
-  progress or release alerts**.
+  with votes/comments, watchlist, where-to-watch by region/my services, plus the
+  core library controls shipped in PR #7 (status, likes, notes/tags, diary edit).
+- 2026 market signals: TV Time shut down on July 15, 2026; Trakt made new API
+  apps VIP-only and blocked Simkl's API import; Trakt doubled VIP pricing and
+  capped free watchlists/lists/connected apps. **CSV/ZIP import + export is now
+  table stakes**, not a nice-to-have (bump #10 to High).
+- Competitor baseline: episode check-offs, next-episode state, air-date calendar
+  and alerts (Trakt, Simkl, Serializd, Moviebase, Limelight); public profiles,
+  follows/friends activity, curated and smart lists (Letterboxd, Trakt, Simkl);
+  all-time stats, heatmaps, streaks, and year/month in review (Simkl free,
+  Letterboxd Pro, Trakt VIP); JustWatch-style service arrival alerts.
 - 2026 competitor direction: Trakt's "Why this?", Mixtape, Smart Lists templates,
   granular sharing controls, follow suggestions, and opt-in AI/MCP; Letterboxd's
-  Year in Review (≥10 dated logs), annual/all-time stats, and streaming alerts.
+  Year in Review (≥10 dated logs) and streaming filters.
 - Sources: https://roadmap.trakt.tv/roadmap,
   https://roadmap.trakt.tv/changelog/rocket-trakt-product-update-november-2026,
   https://letterboxd.com/journal/2026-year-in-review-faq/,
   https://letterboxd.com/pro/,
-  https://www.omniphile.app/blog/best-tv-show-tracker-app,
-  https://getrefract.app/best-letterboxd-alternatives,
-  https://www.thelimelight.app/best-movie-tracker-apps.
+  https://www.omniphile.app/blog/simkl-vs-trakt,
+  https://trackpile.io/compare/trakt-alternatives,
+  https://www.thelimelight.app/best-movie-tracker-apps,
+  https://getrefract.app/best-cross-media-tracker,
+  https://www.resetera.com/threads/following-the-tv-time-shutdown-letterboxd-confirms-they-are-still-working-on-adding-tv-shows-to-their-platform.1567171/.
 
-## Priority order
+## Existing-feature gaps (fix before new features)
+
+Cross-checked the shipped features against the code. Fix these data/UI
+inconsistencies first; G1 is fixed, and G2-G4 remain High severity.
+
+### G1. Where-to-watch filter semantics disagree (High) - Done
+
+- Evidence: `src/pages/explore/Explore.jsx:41-50` sent
+  `with_watch_providers: myProviders.join(",")` (TMDB AND, so selecting >1
+  service yielded almost no results), while `src/services/watchProviders.js:134-141,204-206`
+  matched with `.some()` (OR). `Explore.jsx:105-112` also cleared genre/sort
+  when service params changed.
+- Fix applied: `Explore.jsx` now joins provider IDs with `|` (TMDB OR), splits
+  the reset effect by `mediaType` so genre/sort survive provider toggles, and
+  `matchesMyProviders` matches flatrate, free, rent, and buy (aligning with
+  Explore's default all-monetization query). Verified against the live `/api/tmdb`
+  proxy: `8,9` = 207 results vs `8|9` = 20001 (TMDB cap).
+
+### G2. Diary delete/edit desyncs library and stats (High)
+
+- Evidence: `src/services/reviews.js:202-214,257-267,273-289` never reconciles
+  `users/{uid}/library/{mediaKey}` when a diary entry is deleted or its date,
+  rewatch flag, or rating changes; `src/services/users.js:113-130` keeps counting
+  stale watched/rated state.
+- Fix: batch library updates with diary writes, recompute `watchedAt`,
+  `lastWatchedAt`, and `rewatchCount`, then call `refreshStats`.
+
+### G3. Legacy review vote migration drops votes and hides reviews (High)
+
+- Evidence: `src/services/reviews.js:467-507` derives `score` from legacy fields
+  only, ignoring `reviews/{id}/votes/*`; `firestore.rules:128-132,230-239`
+  rejects migration of a legacy doc with nonzero counters but no `score`;
+  `src/services/reviews.js:356-370` orders Popular by `score`, so unmigrated
+  reviews (other users / signed-out visits) vanish.
+- Fix: backfill from the `votes` subcollection, allow the zero-counter legacy
+  migration path, and add emulator coverage for nonzero legacy counters.
+
+### G4. `isPublic` toggle exposes data with no profile viewer or identity (High)
+
+- Evidence: `src/pages/myList/MyList.jsx:431-438,448` only toggles `isPublic` and
+  shows email; `src/services/users.js:89-100` supports `displayName`, `bio`,
+  `photoURL` but no UI calls them; `refreshStats` is never rendered;
+  `src/App.jsx:73-93` has no `/u/:uid` route.
+- Fix: ship profile identity editor + public profile viewer (new features #2/#3)
+  or gate the toggle until a viewer exists.
+
+### G5. Rating and status changes create inconsistent watch history (Medium)
+
+- Evidence: `src/services/library.js:185-189,211-216` auto-marks `watched` with
+  `watchedAt` on rating and increments `rewatchCount` on repeated
+  `setStatus("watched")`, duplicating `src/services/reviews.js:156-158` without a
+  diary entry.
+- Fix: make status/rating transitions explicit and diary-consistent; avoid
+  double-counting rewatches.
+
+### G6. Deletes leave orphans and destructive actions lack confirmation (Medium)
+
+- Evidence: `src/services/reviews.js:253-255,273-289` deletes the review doc but
+  leaves `reviews/{id}/comments/*` and `votes/*` readable per
+  `firestore.rules:255-256`; `src/pages/myList/MyList.jsx:371-386` deletes the
+  whole library doc from the Rated tab with no confirmation; `status: null` docs
+  with only notes/tags appear in no tab.
+- Fix: clean up subcollections on review delete, confirm destructive actions,
+  and surface status-less library entries in an "All" tab.
+
+### G7. Provider catalog and lookup errors mislead users (Medium)
+
+- Evidence: `src/services/watchProviders.js:155-174,191-207` swallows proxy
+  errors (reported as "not available") and truncates the catalog to 60 movie
+  providers; `src/components/watchProviders/MyServicesPicker.jsx:23` never loads
+  TV providers; `src/pages/myList/MyList.jsx:323-343` applies the active service
+  filter only to the Watchlist tab.
+- Fix: surface errors, load full movie + TV catalogs, and apply the filter to
+  all relevant library tabs or disable it explicitly.
+
+### G8. Details page metadata and error states (Medium)
+
+- Evidence: `src/pages/details/detailsBanner/DetailsBanner.jsx:31-39,58,67,75-78`
+  uses `release_date` for TV (shows current year), filters TMDB job
+  `"ScreenPlay"` instead of `"Screenplay"`, and builds `url.backdrop +
+  data.backdrop_path` without a null check; `src/pages/details/Details.jsx:18-25,40-52`
+  ignores fetch errors; `src/App.jsx:75` accepts any `:mediaType`.
+- Fix: use `first_air_date` for TV, correct job names, guard image URLs, show
+  error state, and validate `movie|tv`.
+
+### G9. Share snapshots are permanent and unranked (Medium)
+
+- Evidence: `src/pages/myList/MyList.jsx:407-419`, `src/services/myList.js:7-36`,
+  `src/pages/myList/SharedList.jsx:65` create a new random share on every click
+  with no list/update/delete UI and no `share.items` guard.
+- Fix: reuse or revoke shares, allow ranked ordering, and guard missing items.
+
+### G10. Search/Explore stale pagination and TMDB page cap (Medium)
+
+- Evidence: `src/pages/searchResult/SearchResult.jsx:50-66,89` appends results
+  from cancelled queries; `SearchResult.jsx:89` and
+  `src/pages/explore/Explore.jsx:210` ignore TMDB's 500-page cap.
+- Fix: cancellation guard and cap `pageNum <= Math.min(data.total_pages, 500)`.
+
+### G11. Netlify proxy and AI endpoint hardening (Medium)
+
+- Evidence: `netlify/functions/tmdb.ts:11-22,38,58-72,86` forwards open-ended
+  queries with no rate limit and caches 4xx/5xx for 60s;
+  `netlify/functions/chat.ts:29-49,97-100` trusts caller `system` prompts;
+  `netlify/lib/auth.ts:37-40` skips token verification when `MOCK_AUTH=true`.
+- Fix: tighten endpoint/query allow-list, do not cache errors, strip caller
+  system role, and guard mock auth outside local dev.
+
+### G12-G14. Low-severity polish
+
+- G12: header has no active-route highlight or account entry, and Enter-only
+  search never clears `query` (`src/components/header/Header.jsx:48-57,99-117,132-137`).
+- G13: `signOut` has no error handling; region/providers persist across account
+  switches (`src/pages/myList/MyList.jsx:480`, `src/context/WatchRegionContext.jsx:13-14`).
+- G14: `validMedia` is checked on library/diary create but not update, owners can
+  forge their own `stats`, and the rules test uses a string `watchedOn` fixture
+  (`firestore.rules:157-161,184-191,204-208`, `rules-tests/run.mjs:198-214`).
+
+## New features (after gaps)
 
 ### 1. Curated lists UI - High
 
@@ -135,11 +262,12 @@ Compared with Letterboxd, Trakt, Simkl, Serializd, JustWatch, and Reelgood:
 - Acceptance: stats match stored library/diary entries; handles rewatches and
   missing dates; requires sign-in.
 
-### 10. Import/export (Letterboxd-compatible CSV) - Low
+### 10. Import/export (Letterboxd-compatible CSV) - High
 
 - Status: `[ ]`
-- Why: import lowers switching cost and export protects user data (Trakt/JustWatch
-  outages and TV Time's 2026 shutdown showed the risk).
+- Why: import lowers switching cost and export protects user data. After TV Time's
+  July 2026 shutdown and Trakt's VIP-only API app restriction, CSV/ZIP portability
+  is table stakes across every 2026 tracker.
 - Includes: validated idempotent CSV import by `mediaKey` (diary dates, ratings,
   reviews, tags, watchlist) and full library/diary CSV/ZIP export.
 - Acceptance: re-importing the same file creates no duplicates; TMDB matching

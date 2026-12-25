@@ -78,8 +78,12 @@ reads of library and diary data.
 - `src/services/reviews.js` owns diary entries, public reviews, review comments,
   and title-level media comments.
 - Logging a watch writes a diary entry and, when review text exists, a public
-  review in the same batch.
+  review in the same batch; existing diary entries can be edited from My List.
+- `TitleActions` and `MyList` wire status, likes, private notes/tags, and
+  Watching/Dropped tabs through `src/services/library.js`.
 - `refreshStats` recomputes denormalized counters on the profile after writes.
+- Known gaps G2, G5, and G6 in `docs/BACKLOG.md` cover diary/library
+  reconciliation, double-counted rewatches, and orphaned review subcollections.
 
 ### Lists and shares
 
@@ -100,7 +104,9 @@ reads of library and diary data.
   "my services" highlights, external TMDB link, and empty/error/loading states.
 - Explore filters `/discover/{mediaType}` with `with_watch_providers` and
   `watch_region`; My List filters the watchlist client-side with bounded,
-  session-cached provider lookups.
+  session-cached provider lookups. Both use OR semantics (`|` for TMDB
+  `with_watch_providers`, `.some()` locally) across flatrate, free, rent, and
+  buy, and toggling services preserves genre/sort.
 
 ### Reviews feed
 
@@ -108,7 +114,8 @@ reads of library and diary data.
 and by `score` then `createdAt` for Popular. Votes live at
 `reviews/{reviewId}/votes/{uid}`; `castVote` and `removeVote` transactionally
 update the denormalized counters. `migrateReviewVoteFields` backfills legacy
-owner reviews on sign-in.
+owner reviews on sign-in; known gap G3: it ignores existing vote subcollections
+and leaves other users' legacy reviews out of Popular.
 
 ## Backend structure
 

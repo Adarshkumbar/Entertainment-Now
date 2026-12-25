@@ -39,7 +39,7 @@ const Explore = () => {
   const { region, myProviders } = useWatchRegion();
 
   const providerParam =
-    onlyMyServices && myProviders.length ? myProviders.join(",") : "";
+    onlyMyServices && myProviders.length ? myProviders.join("|") : "";
   const watchRegionParam = providerParam ? region : "";
   const serviceParams = useMemo(
     () =>
@@ -104,10 +104,13 @@ const Explore = () => {
 
   useEffect(() => {
     filtersRef.current = {};
-    setData(null);
-    setPageNum(1);
     setSortby(null);
     setGenre(null);
+  }, [mediaType]);
+
+  useEffect(() => {
+    setData(null);
+    setPageNum(1);
     fetchInitialData();
   }, [fetchInitialData]);
 

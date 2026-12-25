@@ -230,9 +230,23 @@ Current composite indexes in `firestore.indexes.json`:
   `users/{uid}/library` and sets `migrations.listToLibrary`.
 - Existing reviews created before vote tracking lack `upvoteCount`,
   `downvoteCount`, and `score`. `migrateReviewVoteFields` backfills the signed-in
-  owner's reviews to `0`; Popular omits any remaining unmigrated docs.
+  owner's reviews from legacy fields only (see G3 in `docs/BACKLOG.md`: it must
+  reconcile `reviews/{id}/votes/*` and cover other users' legacy docs).
 - There is no trusted server-side admin path. Use owner-scoped client
   migrations or a temporary reviewed script.
+
+## Known consistency gaps
+
+See "Existing-feature gaps" in `docs/BACKLOG.md` before changing these flows:
+
+- Deleting or editing `users/{uid}/diary/{entryId}` must reconcile the matching
+  `users/{uid}/library/{mediaKey}` document and call `refreshStats`.
+- Deleting `reviews/{reviewId}` must also clean up its `comments` and `votes`
+  subcollections, which remain publicly readable today.
+- `users/{uid}.stats` is owner-writable and not rules-validated; treat it as a
+  denormalized cache that can be recomputed from library/diary data.
+- `setRating` and `setStatus("watched")` can set watched state without a diary
+  entry and can double-count rewatches.
 
 ## Security rules
 
