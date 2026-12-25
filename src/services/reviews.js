@@ -44,6 +44,31 @@ const toTimestamp = (value) => {
   return Timestamp.fromDate(date);
 };
 
+const watchedMillis = (value) => {
+  if (value?.toMillis) return value.toMillis();
+  if (value instanceof Date) return value.getTime();
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const librarySyncChanges = (libData, entries, extraChanges = {}) => {
+  const changes = { ...extraChanges, updatedAt: serverTimestamp() };
+  if (entries.length) {
+    const sorted = [...entries].sort(
+      (a, b) => watchedMillis(a.watchedOn) - watchedMillis(b.watchedOn)
+    );
+    changes.watchedAt = toTimestamp(sorted[0].watchedOn);
+    changes.lastWatchedAt = toTimestamp(sorted[sorted.length - 1].watchedOn);
+    changes.rewatchCount = sorted.filter((entry) => entry.rewatch === true).length;
+  } else {
+    changes.watchedAt = null;
+    changes.lastWatchedAt = null;
+    changes.rewatchCount = 0;
+    if (libData?.status === "watched") changes.status = null;
+  }
+  return changes;
+};
+
 const snapshotFields = (source) => ({
   mediaType: source.mediaType,
   tmdbId: source.tmdbId,
@@ -128,36 +153,37 @@ export const addWatchEntry = async (uid, user, media, options = {}) => {
   }
 
   const libRef = libraryRef(uid, mediaKey);
-  const libSnapshot = await getDoc(libRef);
+  const [libSnapshot, diarySnapshot] = await Promise.all([
+    getDoc(libRef),
+    getDocs(query(diaryCol(uid), where("mediaKey", "==", mediaKey))),
+  ]);
   const libData = libSnapshot.exists() ? libSnapshot.data() : null;
-  const libChanges = {
+  const entries = [
+    ...diarySnapshot.docs.map((docSnap) => docSnap.data()),
+    { watchedOn: toTimestamp(watchedOn), rewatch: !!rewatch },
+  ];
+  const extraChanges = {
     ...snapshot,
     status: "watched",
-    lastWatchedAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+    ...(rating != null
+      ? { rating: Number(rating), ratedAt: serverTimestamp() }
+      : {}),
   };
-
-  if (rating != null) {
-    libChanges.rating = Number(rating);
-    libChanges.ratedAt = serverTimestamp();
-  }
-  if (!libData?.watchedAt) libChanges.watchedAt = serverTimestamp();
   if (!libData) {
-    Object.assign(libChanges, {
+    Object.assign(extraChanges, {
       favorite: false,
       liked: false,
       rating: rating == null ? null : Number(rating),
       ratedAt: rating == null ? null : serverTimestamp(),
-      rewatchCount: rewatch ? 1 : 0,
       note: "",
       tags: [],
       addedAt: serverTimestamp(),
     });
-  } else if (rewatch) {
-    libChanges.rewatchCount = (libData.rewatchCount || 0) + 1;
   }
 
-  batch.set(libRef, libChanges, { merge: true });
+  batch.set(libRef, librarySyncChanges(libData, entries, extraChanges), {
+    merge: true,
+  });
   await batch.commit();
   touchStats(uid);
 
@@ -176,116 +202,159 @@ export const updateWatchEntry = async (
   }
 
   const entryRef = diaryRef(uid, entryId);
-  const entrySnapshot = await getDoc(entryRef);
-  if (!entrySnapshot.exists()) throw new Error("That watch entry was not found.");
-  const entry = entrySnapshot.data();
 
-  const body =
-    updates.review !== undefined
-      ? cleanReview(updates.review)
-      : String(entry.review || "");
-  const hasReview = body.length > 0;
-  const rating =
-    updates.rating !== undefined
-      ? updates.rating == null
-        ? null
-        : Number(updates.rating)
-      : entry.rating ?? null;
+  await runTransaction(db, async (transaction) => {
+    const entrySnapshot = await transaction.get(entryRef);
+    if (!entrySnapshot.exists()) throw new Error("That watch entry was not found.");
+    const current = entrySnapshot.data();
 
-  const batch = writeBatch(db);
-  const entryChanges = {
-    review: body,
-    hasReview,
-    reviewId: hasReview ? entryId : null,
-    updatedAt: serverTimestamp(),
-  };
-  if (updates.watchedOn !== undefined) {
-    entryChanges.watchedOn = toTimestamp(updates.watchedOn);
-  }
-  if (updates.rewatch !== undefined) entryChanges.rewatch = !!updates.rewatch;
-  if (updates.rating !== undefined) entryChanges.rating = rating;
-  if (updates.containsSpoilers !== undefined) {
-    entryChanges.containsSpoilers = !!updates.containsSpoilers;
-  }
-  if (updates.tags !== undefined) {
-    entryChanges.tags = Array.isArray(updates.tags)
-      ? updates.tags.slice(0, 10)
-      : [];
-  }
-  batch.set(entryRef, entryChanges, { merge: true });
+    const body =
+      updates.review !== undefined
+        ? cleanReview(updates.review)
+        : String(current.review || "");
+    const hasReview = body.length > 0;
+    const rating =
+      updates.rating !== undefined
+        ? updates.rating == null
+          ? null
+          : Number(updates.rating)
+        : current.rating ?? null;
 
-  if (hasReview) {
-    const ref = reviewRef(entryId);
-    const existing = await getDoc(ref);
-    if (existing.exists()) {
-      batch.set(
-        ref,
-        {
+    const entryChanges = {
+      review: body,
+      hasReview,
+      reviewId: hasReview ? entryId : null,
+      updatedAt: serverTimestamp(),
+    };
+    if (updates.watchedOn !== undefined) {
+      entryChanges.watchedOn = toTimestamp(updates.watchedOn);
+    }
+    if (updates.rewatch !== undefined) entryChanges.rewatch = !!updates.rewatch;
+    if (updates.rating !== undefined) entryChanges.rating = rating;
+    if (updates.containsSpoilers !== undefined) {
+      entryChanges.containsSpoilers = !!updates.containsSpoilers;
+    }
+    if (updates.tags !== undefined) {
+      entryChanges.tags = Array.isArray(updates.tags)
+        ? updates.tags.slice(0, 10)
+        : [];
+    }
+
+    const mediaKey = current.mediaKey || itemKey(current.mediaType, current.tmdbId);
+    const diarySnapshot = mediaKey
+      ? await transaction.get(
+          query(diaryCol(uid), where("mediaKey", "==", mediaKey))
+        )
+      : null;
+    const reviewSnapshot = await transaction.get(reviewRef(entryId));
+    const libSnapshot = mediaKey
+      ? await transaction.get(libraryRef(uid, mediaKey))
+      : null;
+
+    transaction.set(entryRef, entryChanges, { merge: true });
+
+    if (hasReview) {
+      if (reviewSnapshot.exists()) {
+        transaction.set(
+          reviewRef(entryId),
+          {
+            rating,
+            body,
+            containsSpoilers:
+              updates.containsSpoilers !== undefined
+                ? !!updates.containsSpoilers
+                : !!current.containsSpoilers,
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      } else {
+        transaction.set(reviewRef(entryId), {
+          entryId,
+          uid,
+          author: authorSnapshot(user),
+          ...snapshotFields({ ...current, mediaKey }),
           rating,
           body,
           containsSpoilers:
             updates.containsSpoilers !== undefined
               ? !!updates.containsSpoilers
-              : !!entry.containsSpoilers,
+              : !!current.containsSpoilers,
+          upvoteCount: 0,
+          downvoteCount: 0,
+          score: 0,
+          createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-        },
+        });
+      }
+    } else if (current.hasReview) {
+      transaction.delete(reviewRef(entryId));
+    }
+
+    if (mediaKey && (libSnapshot?.exists() || updates.rating !== undefined)) {
+      const entries = (diarySnapshot?.docs || []).map((docSnap) =>
+        docSnap.id === entryId
+          ? { ...current, ...entryChanges }
+          : docSnap.data()
+      );
+      const extraChanges =
+        updates.rating !== undefined
+          ? { rating, ratedAt: rating == null ? null : serverTimestamp() }
+          : {};
+      transaction.set(
+        libraryRef(uid, mediaKey),
+        librarySyncChanges(
+          libSnapshot?.exists() ? libSnapshot.data() : null,
+          entries,
+          extraChanges
+        ),
         { merge: true }
       );
-    } else {
-      batch.set(ref, {
-        entryId,
-        uid,
-        author: authorSnapshot(user),
-        ...snapshotFields({ ...entry, mediaKey: entry.mediaKey }),
-        rating,
-        body,
-        containsSpoilers:
-          updates.containsSpoilers !== undefined
-            ? !!updates.containsSpoilers
-            : !!entry.containsSpoilers,
-        upvoteCount: 0,
-        downvoteCount: 0,
-        score: 0,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
     }
-  } else if (entry.hasReview) {
-    batch.delete(reviewRef(entryId));
-  }
-
-  if (updates.rating !== undefined && entry.mediaKey) {
-    batch.set(
-      libraryRef(uid, entry.mediaKey),
-      {
-        rating,
-        ratedAt: rating == null ? null : serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
-  }
-
-  await batch.commit();
+  });
   touchStats(uid);
 };
 
 export const deleteWatchEntry = async (uid, entryId) => {
   if (!uid) throw new Error("You must be signed in to delete a watch.");
-  const entrySnapshot = await getDoc(diaryRef(uid, entryId));
-  if (!entrySnapshot.exists()) return;
+  const entryRef = diaryRef(uid, entryId);
 
-  const entry = entrySnapshot.data();
-  const batch = writeBatch(db);
-  batch.delete(entrySnapshot.ref);
+  const mediaKey = await runTransaction(db, async (transaction) => {
+    const entrySnapshot = await transaction.get(entryRef);
+    if (!entrySnapshot.exists()) return null;
+    const entry = entrySnapshot.data();
+    const key = entry?.mediaKey || itemKey(entry?.mediaType, entry?.tmdbId);
 
-  if (entry?.hasReview || entry?.reviewId === entryId) {
-    const reviewSnapshot = await getDoc(reviewRef(entryId));
-    if (reviewSnapshot.exists()) batch.delete(reviewSnapshot.ref);
-  }
+    const diarySnapshot = key
+      ? await transaction.get(
+          query(diaryCol(uid), where("mediaKey", "==", key))
+        )
+      : null;
+    const reviewSnapshot =
+      entry?.hasReview || entry?.reviewId === entryId
+        ? await transaction.get(reviewRef(entryId))
+        : null;
+    const libSnapshot = key
+      ? await transaction.get(libraryRef(uid, key))
+      : null;
 
-  await batch.commit();
-  touchStats(uid);
+    transaction.delete(entryRef);
+    if (reviewSnapshot?.exists()) transaction.delete(reviewRef(entryId));
+
+    if (key && libSnapshot?.exists()) {
+      const remaining = (diarySnapshot?.docs || [])
+        .filter((docSnap) => docSnap.id !== entryId)
+        .map((docSnap) => docSnap.data());
+      transaction.set(
+        libraryRef(uid, key),
+        librarySyncChanges(libSnapshot.data(), remaining),
+        { merge: true }
+      );
+    }
+    return key;
+  });
+
+  if (mediaKey) touchStats(uid);
 };
 
 export const getReview = async (entryId) => {

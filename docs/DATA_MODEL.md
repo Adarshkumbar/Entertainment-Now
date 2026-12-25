@@ -239,8 +239,10 @@ Current composite indexes in `firestore.indexes.json`:
 
 See "Existing-feature gaps" in `docs/BACKLOG.md` before changing these flows:
 
-- Deleting or editing `users/{uid}/diary/{entryId}` must reconcile the matching
-  `users/{uid}/library/{mediaKey}` document and call `refreshStats`.
+- `addWatchEntry`, `updateWatchEntry`, and `deleteWatchEntry` reconcile
+  `watchedAt`, `lastWatchedAt`, and `rewatchCount` on
+  `users/{uid}/library/{mediaKey}` from remaining diary entries in a transaction,
+  clear `status: "watched"` when no entries remain, and call `refreshStats`.
 - Deleting `reviews/{reviewId}` must also clean up its `comments` and `votes`
   subcollections, which remain publicly readable today.
 - `users/{uid}.stats` is owner-writable and not rules-validated; treat it as a

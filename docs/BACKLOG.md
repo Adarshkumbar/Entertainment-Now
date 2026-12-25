@@ -46,7 +46,7 @@ Reelgood:
 ## Existing-feature gaps (fix before new features)
 
 Cross-checked the shipped features against the code. Fix these data/UI
-inconsistencies first; G1 is fixed, and G2-G4 remain High severity.
+inconsistencies first; G1 and G2 are fixed, and G3-G4 remain High severity.
 
 ### G1. Where-to-watch filter semantics disagree (High) - Done
 
@@ -59,16 +59,20 @@ inconsistencies first; G1 is fixed, and G2-G4 remain High severity.
   the reset effect by `mediaType` so genre/sort survive provider toggles, and
   `matchesMyProviders` matches flatrate, free, rent, and buy (aligning with
   Explore's default all-monetization query). Verified against the live `/api/tmdb`
-  proxy: `8,9` = 207 results vs `8|9` = 20001 (TMDB cap).
+  proxy: `8,9` = 207 results vs `8|9` = 20001 (TMDB cap). Shipped in PR #8.
 
-### G2. Diary delete/edit desyncs library and stats (High)
+### G2. Diary delete/edit desyncs library and stats (High) - Done
 
 - Evidence: `src/services/reviews.js:202-214,257-267,273-289` never reconciles
   `users/{uid}/library/{mediaKey}` when a diary entry is deleted or its date,
   rewatch flag, or rating changes; `src/services/users.js:113-130` keeps counting
   stale watched/rated state.
-- Fix: batch library updates with diary writes, recompute `watchedAt`,
-  `lastWatchedAt`, and `rewatchCount`, then call `refreshStats`.
+- Fix applied: `addWatchEntry`, `updateWatchEntry`, and `deleteWatchEntry` now
+  derive `watchedAt`, `lastWatchedAt`, and `rewatchCount` from the title's diary
+  entries (single-field `mediaKey` query, sorted in memory), clear
+  `status: "watched"` when the last log is deleted, use a transaction for
+  edits/deletes, and call `refreshStats`. Added an emulator test for the owner's
+  `mediaKey` diary query.
 
 ### G3. Legacy review vote migration drops votes and hides reviews (High)
 
@@ -165,10 +169,13 @@ inconsistencies first; G1 is fixed, and G2-G4 remain High severity.
 
 ### 1. Curated lists UI - High
 
-- Status: `[ ]`
+- Status: `[x]` (PR #9)
 - Why: `src/services/lists.js`, `firestore.rules`, and composite indexes are
   complete, yet zero UI imports them. Public/private curated lists are central
   to Letterboxd and Trakt.
+- Shipped: `/lists` (My lists + Discover), `/lists/:listId` (ranked item order,
+  notes, reorder, remove), create/edit modals, and entry points in Header,
+  My List, and TitleActions.
 - Includes: create/edit/delete public/private ranked or unranked lists,
   add/remove/reorder items with per-item notes, list detail route, and entry
   points from Details and My List.
@@ -328,7 +335,7 @@ inconsistencies first; G1 is fixed, and G2-G4 remain High severity.
 - `[x]` Private Firestore reads reject anonymous access.
 - `[x]` Owner-scoped legacy list to library migration.
 - `[x]` `isPublic` profile/library/diary reads, curated list and share data
-  layers, reviews, and comments (no public profile viewer or curated-list UI).
+  layers, reviews, and comments (no public profile viewer yet).
 - `[x]` Reviews feed with Recent/Popular tabs, votes, comments, rules, index,
   and legacy vote-field migration.
 - `[x]` Modern themed date picker in the watch log flow.
@@ -342,3 +349,8 @@ inconsistencies first; G1 is fixed, and G2-G4 remain High severity.
   update validation, and fix hidden video player, header scroll, external links,
   and stale async responses.
 - `[x]` Deploy hardened Firestore rules and indexes (fixes review-vote 403).
+- `[x]` Align where-to-watch service filter semantics (PR #8: OR filters,
+  rent/buy matches, preserve genre/sort).
+- `[x]` Reconcile library watch state and stats on diary create/edit/delete.
+- `[x]` Curated lists UI: public/private ranked and unranked lists, item notes,
+  ordering, and Details/My List entry points (PR #9).
