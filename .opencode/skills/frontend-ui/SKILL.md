@@ -46,6 +46,9 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
 - A signed-out user can read the feed but is prompted to sign in to vote or
   comment.
 - Popular depends on the denormalized `score` field and its composite index.
+- Known UI gaps G7, G8, and G12 in `docs/BACKLOG.md` cover provider
+  catalog/lookup errors, Details metadata/error states, and header navigation
+  polish.
 
 ## Date picker
 

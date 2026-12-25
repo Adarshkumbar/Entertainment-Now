@@ -84,6 +84,12 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
   `users/{uid}.isPublic` value in the rule.
 - Backfill gaps: old documents may lack newly introduced fields. Query with a
   fallback or migrate before relying on ordering.
+- Legacy vote migration: `migrateReviewVoteFields` currently derives counters
+  from legacy fields only and can hit `permission-denied` when `score` is missing
+  but counters are nonzero (gap G3 in `docs/BACKLOG.md`).
+- Cross-collection consistency: diary/review deletes and edits must reconcile
+  `users/{uid}/library/{mediaKey}` and review `comments`/`votes` subcollections
+  (gaps G2 and G6 in `docs/BACKLOG.md`).
 
 ## Do not
 
