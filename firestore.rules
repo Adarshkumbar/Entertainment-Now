@@ -122,12 +122,14 @@ service cloud.firestore {
     }
 
     function oldScore() {
-      return 'score' in resource.data ? resource.data.score : 0;
+      return ('score' in resource.data && resource.data.score != null)
+        ? resource.data.score
+        : oldUpvoteCount() - oldDownvoteCount();
     }
 
     function legacyReviewCounters() {
-      return (!('upvoteCount' in resource.data) || resource.data.upvoteCount == 0)
-        && (!('downvoteCount' in resource.data) || resource.data.downvoteCount == 0)
+      return (!('upvoteCount' in resource.data) || resource.data.upvoteCount is int)
+        && (!('downvoteCount' in resource.data) || resource.data.downvoteCount is int)
         && (!('score' in resource.data) || resource.data.score == null || resource.data.score == 0);
     }
 
@@ -233,9 +235,10 @@ service cloud.firestore {
                       || (resource.data.uid == request.auth.uid
                           && reviewVoteChangedOnly()
                           && legacyReviewCounters()
-                          && request.resource.data.upvoteCount == 0
-                          && request.resource.data.downvoteCount == 0
-                          && request.resource.data.score == 0)
+                          && request.resource.data.upvoteCount == oldUpvoteCount()
+                          && request.resource.data.downvoteCount == oldDownvoteCount()
+                          && request.resource.data.score is int
+                          && request.resource.data.score == request.resource.data.upvoteCount - request.resource.data.downvoteCount)
                     );
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }

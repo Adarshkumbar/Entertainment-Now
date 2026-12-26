@@ -60,6 +60,17 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
 - Ranked ordering uses `order` ascending; item notes and reorder/remove are
   owner-only.
 
+## Profile identity and public profile
+
+- `src/components/profile/ProfileFormModal.jsx` edits `displayName`, `bio`, and
+  `photoURL` via `updateProfile` in `src/services/users.js`; entry point is
+  `Edit profile` in My List.
+- `/u/:uid` renders `src/pages/profile/PublicProfile.jsx` with `getProfile`,
+  a private/not-found state, stats, and Library, Diary, Reviews, and Lists tabs.
+- Public views must never render library `note` or `tags`, diary `tags`, or
+  the owner's email; only `isPublic` lists are shown.
+- ReviewCard author names link to `/u/:uid`.
+
 ## Date picker
 
 - Use `src/components/datePicker/DatePicker.jsx` in the watch log flow.

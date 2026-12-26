@@ -46,7 +46,7 @@ Reelgood:
 ## Existing-feature gaps (fix before new features)
 
 Cross-checked the shipped features against the code. Fix these data/UI
-inconsistencies first; G1 and G2 are fixed, and G3-G4 remain High severity.
+inconsistencies first; G1-G4 are fixed, and G5-G14 remain Medium/Low severity.
 
 ### G1. Where-to-watch filter semantics disagree (High) - Done
 
@@ -74,24 +74,32 @@ inconsistencies first; G1 and G2 are fixed, and G3-G4 remain High severity.
   edits/deletes, and call `refreshStats`. Added an emulator test for the owner's
   `mediaKey` diary query.
 
-### G3. Legacy review vote migration drops votes and hides reviews (High)
+### G3. Legacy review vote migration drops votes and hides reviews (High) - Done
 
 - Evidence: `src/services/reviews.js:467-507` derives `score` from legacy fields
   only, ignoring `reviews/{id}/votes/*`; `firestore.rules:128-132,230-239`
   rejects migration of a legacy doc with nonzero counters but no `score`;
   `src/services/reviews.js:356-370` orders Popular by `score`, so unmigrated
   reviews (other users / signed-out visits) vanish.
-- Fix: backfill from the `votes` subcollection, allow the zero-counter legacy
-  migration path, and add emulator coverage for nonzero legacy counters.
+- Fix applied: `oldScore()` falls back to `upvoteCount - downvoteCount` when
+  `score` is missing so votes on legacy nonzero-counter reviews preserve
+  counters; the author-only legacy backfill path allows nonzero counters with an
+  unchanged count and a derived `score`; `migrateReviewVoteFields` repairs
+  missing or inconsistent `score` from stored counters. Votes remain owner-only,
+  so clients cannot enumerate other users' vote docs. Added emulator coverage
+  for nonzero legacy counter backfill and non-author voting on legacy reviews.
 
-### G4. `isPublic` toggle exposes data with no profile viewer or identity (High)
+### G4. `isPublic` toggle exposes data with no profile viewer or identity (High) - Done
 
 - Evidence: `src/pages/myList/MyList.jsx:431-438,448` only toggles `isPublic` and
   shows email; `src/services/users.js:89-100` supports `displayName`, `bio`,
   `photoURL` but no UI calls them; `refreshStats` is never rendered;
   `src/App.jsx:73-93` has no `/u/:uid` route.
-- Fix: ship profile identity editor + public profile viewer (new features #2/#3)
-  or gate the toggle until a viewer exists.
+- Fix applied: added `ProfileFormModal` (display name, bio, avatar URL) and
+  `/u/:uid` public profile viewer with stats and Library, Diary, Reviews, and
+  Lists tabs; private notes/tags are never rendered publicly. Entry points in
+  My List (`Edit profile`, `View public profile`, display name) and ReviewCard
+  author links. Granular per-section privacy remains in feature #2.
 
 ### G5. Rating and status changes create inconsistent watch history (Medium)
 
@@ -188,9 +196,9 @@ inconsistencies first; G1 and G2 are fixed, and G3-G4 remain High severity.
 - Why: `updateProfile` and rules already allow `displayName`, `photoURL`, and
   `bio`, but My List only shows email. Trakt's top roadmap item is granular
   sharing: public profile with private collection, watchlist, or history.
-- Includes: profile display name/avatar/bio editor, plus per-section visibility
-  toggles (library, diary, reviews, lists) instead of one all-or-nothing
-  `isPublic` flag.
+- Includes: profile display name/avatar/bio editor (done in G4), plus
+  per-section visibility toggles (library, diary, reviews, lists) instead of one
+  all-or-nothing `isPublic` flag.
 - Acceptance: public readers only see explicitly allowed sections; rules,
   indexes (if needed), and emulator tests cover every visibility combination.
 
@@ -200,7 +208,8 @@ inconsistencies first; G1 and G2 are fixed, and G3-G4 remain High severity.
 - Why: `isPublic` profile/library/diary reads and `/list/:shareId` exist, but
   there is no public profile route or author links from reviews.
 - Includes: `/u/:uid` profile view (stats, reviews, public library/diary/lists),
-  profile links from ReviewCard, share empty states, and mobile spacing.
+  profile links from ReviewCard (done in G4), share empty states, and mobile
+  spacing.
 - Acceptance: private profiles return a clear signed-out/private state; public
   data respects section visibility; no private notes or emails leak.
 
@@ -335,7 +344,7 @@ inconsistencies first; G1 and G2 are fixed, and G3-G4 remain High severity.
 - `[x]` Private Firestore reads reject anonymous access.
 - `[x]` Owner-scoped legacy list to library migration.
 - `[x]` `isPublic` profile/library/diary reads, curated list and share data
-  layers, reviews, and comments (no public profile viewer yet).
+  layers, reviews, and comments (public profile viewer added in G4).
 - `[x]` Reviews feed with Recent/Popular tabs, votes, comments, rules, index,
   and legacy vote-field migration.
 - `[x]` Modern themed date picker in the watch log flow.
@@ -354,3 +363,6 @@ inconsistencies first; G1 and G2 are fixed, and G3-G4 remain High severity.
 - `[x]` Reconcile library watch state and stats on diary create/edit/delete.
 - `[x]` Curated lists UI: public/private ranked and unranked lists, item notes,
   ordering, and Details/My List entry points (PR #9).
+- `[x]` Preserve nonzero legacy review vote counters and backfill missing
+  `score` safely (G3).
+- `[x]` Profile identity editor and `/u/:uid` public profile viewer (G4).

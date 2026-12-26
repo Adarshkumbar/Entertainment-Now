@@ -159,8 +159,19 @@
     min-width: 0;
 
     .reviewAuthor {
+      align-self: flex-start;
+      border: none;
+      padding: 0;
+      background: transparent;
+      color: #fff;
+      font: inherit;
       font-weight: 600;
       font-size: 14px;
+      cursor: pointer;
+
+      &:hover {
+        color: var(--pink);
+      }
     }
 
     .reviewDate {

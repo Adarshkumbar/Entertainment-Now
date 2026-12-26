@@ -544,30 +544,27 @@ export const migrateReviewVoteFields = async (uid) => {
 
   for (const entry of snapshot.docs) {
     const data = entry.data();
-    if (
+    const upvoteCount = Number(data.upvoteCount ?? 0);
+    const downvoteCount = Number(data.downvoteCount ?? 0);
+    const score = upvoteCount - downvoteCount;
+    const needsBackfill =
       data.score == null ||
       data.upvoteCount == null ||
-      data.downvoteCount == null
-    ) {
-      const upvoteCount = Number(data.upvoteCount ?? 0);
-      const downvoteCount = Number(data.downvoteCount ?? 0);
-      batch.set(
-        entry.ref,
-        {
-          upvoteCount,
-          downvoteCount,
-          score: upvoteCount - downvoteCount,
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-      queued += 1;
-      migrated += 1;
-      if (queued >= 400) {
-        await batch.commit();
-        batch = writeBatch(db);
-        queued = 0;
-      }
+      data.downvoteCount == null ||
+      data.score !== score;
+    if (!needsBackfill) continue;
+
+    batch.set(
+      entry.ref,
+      { upvoteCount, downvoteCount, score, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+    queued += 1;
+    migrated += 1;
+    if (queued >= 400) {
+      await batch.commit();
+      batch = writeBatch(db);
+      queued = 0;
     }
   }
 

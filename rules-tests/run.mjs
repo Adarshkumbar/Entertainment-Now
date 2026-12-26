@@ -418,6 +418,76 @@ await test("legacy reviews can be backfilled with zero counters", async () => {
   );
 });
 
+await test("author can backfill a legacy review with nonzero counters", async () => {
+  const legacy = reviewDoc({ body: "Legacy with votes." });
+  delete legacy.score;
+  delete legacy.updatedAt;
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "reviews/legacy3"), {
+      ...legacy,
+      upvoteCount: 7,
+      downvoteCount: 2,
+    });
+  });
+
+  await assertSucceeds(
+    updateDoc(doc(alice, "reviews/legacy3"), {
+      upvoteCount: 7,
+      downvoteCount: 2,
+      score: 5,
+      updatedAt: new Date(),
+    })
+  );
+  await assertFails(
+    updateDoc(doc(alice, "reviews/legacy3"), {
+      upvoteCount: 7,
+      downvoteCount: 2,
+      score: 99,
+      updatedAt: new Date(),
+    })
+  );
+  await assertFails(
+    updateDoc(doc(bob, "reviews/legacy3"), {
+      upvoteCount: 7,
+      downvoteCount: 2,
+      score: 5,
+      updatedAt: new Date(),
+    })
+  );
+});
+
+await test("non-author vote on a legacy review preserves nonzero counters", async () => {
+  const legacy = reviewDoc({ body: "Legacy with existing votes." });
+  delete legacy.score;
+  delete legacy.updatedAt;
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "reviews/legacy4"), {
+      ...legacy,
+      upvoteCount: 3,
+      downvoteCount: 1,
+    });
+  });
+
+  await assertSucceeds(
+    runTransaction(bob, async (transaction) => {
+      transaction.set(doc(bob, "reviews/legacy4/votes/bob"), {
+        uid: "bob",
+        value: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      transaction.update(doc(bob, "reviews/legacy4"), {
+        upvoteCount: 4,
+        downvoteCount: 1,
+        score: 3,
+        updatedAt: new Date(),
+      });
+    })
+  );
+});
+
 await test("non-author can vote on a legacy review without counter fields", async () => {
   const legacy = reviewDoc({ body: "Legacy vote target." });
   delete legacy.upvoteCount;

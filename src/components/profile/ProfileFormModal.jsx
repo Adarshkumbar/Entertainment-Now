@@ -1,0 +1,176 @@
+import { useEffect, useRef, useState } from "react";
+import { FaTimes } from "react-icons/fa";
+
+import { updateProfile } from "../../services/users";
+import "../lists/style.scss";
+
+const MAX_NAME = 60;
+const MAX_BIO = 280;
+const MAX_PHOTO = 500;
+
+export default function ProfileFormModal({ show, onClose, uid, profile }) {
+  const [displayName, setDisplayName] = useState("");
+  const [bio, setBio] = useState("");
+  const [photoURL, setPhotoURL] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const fieldRef = useRef(null);
+  const restoreRef = useRef(null);
+  const closeRef = useRef(onClose);
+  const profileRef = useRef(profile);
+  closeRef.current = onClose;
+  profileRef.current = profile;
+
+  useEffect(() => {
+    if (!show) return undefined;
+    restoreRef.current = document.activeElement;
+    const current = profileRef.current;
+    setDisplayName(current?.displayName || "");
+    setBio(current?.bio || "");
+    setPhotoURL(current?.photoURL || "");
+    setBusy(false);
+    setError("");
+    fieldRef.current?.focus();
+
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") closeRef.current?.();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      restoreRef.current?.focus?.();
+    };
+  }, [show]);
+
+  if (!show || !uid) return null;
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const name = displayName.trim();
+    const photo = photoURL.trim();
+    if (!name) {
+      setError("Choose a display name.");
+      return;
+    }
+    if (photo && !/^https?:\/\//i.test(photo)) {
+      setError("Avatar URL must start with http:// or https://.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await updateProfile(uid, {
+        displayName: name,
+        bio: bio.trim(),
+        photoURL: photo,
+      });
+      onClose?.();
+    } catch (err) {
+      setError(err?.message || "Could not save your profile.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div
+      className="modalOverlay"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose?.();
+      }}
+    >
+      <div
+        className="listsModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="profileFormTitle"
+        onKeyDown={(event) => {
+          if (event.key !== "Tab") return;
+          const focusable = event.currentTarget.querySelectorAll(
+            'button, textarea, input:not([type="hidden"])'
+          );
+          if (!focusable.length) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }}
+      >
+        <div className="modalHead">
+          <h2 id="profileFormTitle">Edit profile</h2>
+          <button
+            type="button"
+            className="iconBtn"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <FaTimes aria-hidden="true" />
+          </button>
+        </div>
+
+        <form onSubmit={submit}>
+          <div className="formRow">
+            <label htmlFor="profileNameInput">Display name</label>
+            <input
+              ref={fieldRef}
+              id="profileNameInput"
+              type="text"
+              maxLength={MAX_NAME}
+              required
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+              placeholder="How you appear on reviews and lists"
+            />
+          </div>
+
+          <div className="formRow">
+            <label htmlFor="profileBioInput">Bio</label>
+            <textarea
+              id="profileBioInput"
+              rows={3}
+              maxLength={MAX_BIO}
+              value={bio}
+              onChange={(event) => setBio(event.target.value)}
+              placeholder="A few words about your taste in movies and shows"
+            />
+            <span className="fieldHint">
+              {bio.length} / {MAX_BIO}
+            </span>
+          </div>
+
+          <div className="formRow">
+            <label htmlFor="profilePhotoInput">Avatar URL (optional)</label>
+            <input
+              id="profilePhotoInput"
+              type="url"
+              maxLength={MAX_PHOTO}
+              value={photoURL}
+              onChange={(event) => setPhotoURL(event.target.value)}
+              placeholder="https://..."
+            />
+          </div>
+
+          {error && (
+            <p className="formError" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div className="modalActions">
+            <button type="button" className="ghostBtn" onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className="primaryBtn" disabled={busy}>
+              {busy ? "Saving…" : "Save profile"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
