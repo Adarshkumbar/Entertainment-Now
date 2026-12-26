@@ -62,12 +62,17 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
   `existsAfter()`. Do not ship client-writable counters without delta
   validation.
 - Popular index: `score` descending, then `createdAt` descending.
-- `migrateReviewVoteFields` backfills the signed-in owner's legacy reviews in
-  `AuthContext`.
+- `migrateReviewVoteFields` backfills missing or inconsistent `score` for the
+  signed-in owner's reviews from stored `upvoteCount`/`downvoteCount`.
+- Votes are owner-only, so clients cannot enumerate all votes on a review.
+  `oldScore()` falls back to `upvoteCount - downvoteCount` when `score` is
+  missing so non-author votes on legacy nonzero-counter reviews preserve
+  counters; the author-only legacy backfill path allows nonzero counters only
+  when they remain unchanged and `score` equals their difference.
 
 ## Emulator test notes
 
-- Baseline is 47 passing tests (46 before the diary `mediaKey` query coverage).
+- Baseline is 49 passing tests (47 before G3 nonzero legacy counter coverage).
 - Use `assertSucceeds` and `assertFails` for each access path.
 - Cover anonymous reads, owner reads/writes, other-user reads/writes, invalid
   ratings, invalid vote values, and bad counter deltas.

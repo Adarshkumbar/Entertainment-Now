@@ -89,7 +89,13 @@ export default function ReviewCard({ review, showMedia = false }) {
           </span>
         )}
         <div className="reviewByline">
-          <span className="reviewAuthor">{name}</span>
+          <button
+            type="button"
+            className="reviewAuthor"
+            onClick={() => review.uid && navigate(`/u/${review.uid}`)}
+          >
+            {name}
+          </button>
           <span className="reviewDate">{createdAt}</span>
         </div>
         {review.rating != null && (

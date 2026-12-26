@@ -34,8 +34,9 @@ Routes are declared in `src/App.jsx`.
 | `/reviews` | `Reviews` | Public Recent/Popular feed with votes and comments. |
 | `/lists` | `Lists` | My lists and public Discover lists; create/edit/delete. |
 | `/lists/:listId` | `ListDetail` | Ordered items, notes, and owner reorder/remove. |
+| `/u/:uid` | `PublicProfile` | Public profile viewer with stats, Library, Diary, Reviews, and Lists tabs. |
 | `/contact` | `Contact` | Static contact page. |
-| `/mylist` | `MyList` | Protected: library/diary tabs, `isPublic` toggle, share link. |
+| `/mylist` | `MyList` | Protected: library/diary tabs, profile identity editor, `isPublic` toggle, share link. |
 | `/list/:shareId` | `SharedList` | Public share snapshot. |
 | `/login` | `Login` | Email/password, Google, and GitHub sign in. |
 | `/signup` | `SignUp` | Email/password, Google, and GitHub account creation. |
@@ -70,8 +71,9 @@ to `https://api.themoviedb.org/3`.
 
 `AuthContext` listens to Firebase Auth and calls `ensureProfile` in
 `src/services/users.js`. It also runs the owner-scoped legacy list and review
-vote-field migrations. Profile documents expose `isPublic`, which gates public
-reads of library and diary data.
+vote-field migrations. Profile documents expose `displayName`, `bio`,
+`photoURL`, and `isPublic`, which gates public reads of library and diary data;
+`ProfileFormModal` edits identity fields and `/u/:uid` renders the public view.
 
 ### Library and diary
 
@@ -119,9 +121,11 @@ reads of library and diary data.
 `src/pages/reviews/Reviews.jsx` reads `reviews` ordered by `createdAt` for Recent
 and by `score` then `createdAt` for Popular. Votes live at
 `reviews/{reviewId}/votes/{uid}`; `castVote` and `removeVote` transactionally
-update the denormalized counters. `migrateReviewVoteFields` backfills legacy
-owner reviews on sign-in; known gap G3: it ignores existing vote subcollections
-and leaves other users' legacy reviews out of Popular.
+update the denormalized counters. `migrateReviewVoteFields` backfills missing
+or inconsistent `score` from stored counters on sign-in. Because votes are
+owner-only in rules, clients cannot enumerate other users' vote docs; instead,
+`oldScore()` falls back to `upvoteCount - downvoteCount` so voting on legacy
+nonzero-counter reviews preserves counters and keeps them visible in Popular.
 
 ## Backend structure
 
@@ -143,7 +147,9 @@ Endpoints:
 - Firebase web config is public by design and lives in `VITE_FIREBASE_*`.
 - `TMDB_TOKEN`, `OPENAI_API_KEY`, and other secrets are server-only.
 - Firestore rules enforce ownership and public/private visibility.
-- A public profile unlocks read-only access to that user's library and diary.
+- A public profile unlocks read-only access to that user's library, diary,
+  public reviews, and public lists via `/u/:uid`; private notes, tags, and
+  emails are never shown.
 - Reviews, comments, media comments, and shares are publicly readable.
 - Lists are readable when public or owned.
 - Clients cannot write `media/{mediaKey}` aggregate documents.

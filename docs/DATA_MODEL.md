@@ -230,8 +230,10 @@ Current composite indexes in `firestore.indexes.json`:
   `users/{uid}/library` and sets `migrations.listToLibrary`.
 - Existing reviews created before vote tracking lack `upvoteCount`,
   `downvoteCount`, and `score`. `migrateReviewVoteFields` backfills the signed-in
-  owner's reviews from legacy fields only (see G3 in `docs/BACKLOG.md`: it must
-  reconcile `reviews/{id}/votes/*` and cover other users' legacy docs).
+  owner's reviews from the stored counters, deriving `score` from
+  `upvoteCount - downvoteCount`. Votes are owner-only, so clients cannot
+  enumerate `reviews/{id}/votes/*`; rules derive `oldScore()` from counters when
+  `score` is missing so non-author votes on legacy reviews preserve counters.
 - There is no trusted server-side admin path. Use owner-scoped client
   migrations or a temporary reviewed script.
 

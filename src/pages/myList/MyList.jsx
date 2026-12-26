@@ -10,6 +10,7 @@ import {
   FaHeart,
   FaList,
   FaLock,
+  FaPen,
   FaRegThumbsUp,
   FaShareAlt,
   FaSignOutAlt,
@@ -29,6 +30,7 @@ import Spinner from "../../components/spinner/Spinner";
 import PosterFallback from "../../assets/no-poster.png";
 import RatingStars from "../../components/rating/RatingStars";
 import LibraryNoteModal from "../../components/libraryNote/LibraryNoteModal";
+import ProfileFormModal from "../../components/profile/ProfileFormModal";
 import WatchLogModal from "../../components/watchLog/WatchLogModal";
 import { firebaseAuth } from "../../utils/firebaseConfig";
 import { useAuth } from "../../context/AuthContext";
@@ -265,6 +267,7 @@ export default function MyList() {
   const [serviceFilterError, setServiceFilterError] = useState("");
   const [editingNote, setEditingNote] = useState(null);
   const [editingEntry, setEditingEntry] = useState(null);
+  const [showProfileForm, setShowProfileForm] = useState(false);
   const { region, myProviders } = useWatchRegion();
 
   useEffect(() => {
@@ -446,9 +449,25 @@ export default function MyList() {
           <div className="myListHeader">
             <div>
               <h1>My Library</h1>
-              <p className="account">{user?.email}</p>
+              <p className="account">{profile?.displayName || user?.email}</p>
             </div>
             <div className="actions">
+              <button
+                type="button"
+                className="visibilityBtn"
+                onClick={() => setShowProfileForm(true)}
+              >
+                <FaPen aria-hidden="true" /> Edit profile
+              </button>
+              {profile?.isPublic && (
+                <button
+                  type="button"
+                  className="visibilityBtn"
+                  onClick={() => navigate(`/u/${user.uid}`)}
+                >
+                  <FaGlobe aria-hidden="true" /> View public profile
+                </button>
+              )}
               <button
                 type="button"
                 className="visibilityBtn"
@@ -636,6 +655,13 @@ export default function MyList() {
         entry={editingEntry}
         media={editingEntry}
         initialRating={editingEntry?.rating ?? null}
+      />
+
+      <ProfileFormModal
+        show={showProfileForm}
+        onClose={() => setShowProfileForm(false)}
+        uid={user?.uid}
+        profile={profile}
       />
     </>
   );
