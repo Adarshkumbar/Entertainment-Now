@@ -34,12 +34,12 @@ a **Firestore-backed personal watchlist** ("My List"), and an auth-verified
   "available on my services" filter in Explore and My List.
 - **Authentication** via Firebase: email/password, Google, and GitHub sign-in.
 - **My List**: bookmark any title, then manage it from a library dashboard with
-  **Watchlist / Watched / Favorites / Rated / Diary** tabs, a public/private
-  profile toggle, and a **shareable public top-10 watchlist** link.
+  **All / Watchlist / Watching / Watched / Dropped / Favorites / Rated / Diary**
+  tabs, a public/private profile toggle, an identity editor, and a reusable,
+  revocable **shareable public top-10 watchlist** link.
 - **Personal library data layer**: watch status, 0.5–10 ratings, favorites,
-  private notes/tags, a diary/watch log with rewatches, reviews, review and
-  title-level comments, and curated public/private lists (services, rules, and
-  indexes exist; UI for notes/tags, status edits, and curated lists is planned).
+  likes, private notes/tags, a diary/watch log with rewatches, reviews, review
+  and title-level comments, and curated public/private lists with in-app UI.
 - **AI scaffold** (server-side): authenticated `/api/chat` (streaming) and
   `/api/recommend` endpoints, with deterministic mock responses until you add a
   provider key (client helpers exist; no UI wired yet).
@@ -138,7 +138,7 @@ netlify/
 
 | Endpoint | Method | Auth | Body | Response |
 | --- | --- | --- | --- | --- |
-| `/api/chat` | POST | `Authorization: Bearer <firebase-id-token>` | `{ messages?, prompt?, system? }` | streamed `text/plain` |
+| `/api/chat` | POST | `Authorization: Bearer <firebase-id-token>` | `{ messages?, prompt? }` | streamed `text/plain` |
 | `/api/recommend` | POST | `Authorization: Bearer <firebase-id-token>` | `{ items?, prompt?, limit? }` | `{ source, recommendations[] }` |
 
 Unwired client helpers (ready for a future UI) live in
@@ -168,8 +168,8 @@ const { source, recommendations } = await recommend({
 - **No `OPENAI_API_KEY`** (or `AI_MOCK=true`): endpoints return mock data with a
   `source: "mock"` marker — everything else (auth, CORS, streaming, validation)
   still runs exactly as in production.
-- **`MOCK_AUTH=true`**: skips Firebase token verification. Local testing only;
-  never enable in production.
+- **`MOCK_AUTH=true`**: skips Firebase token verification only when
+  `NETLIFY_DEV=true` or `CONTEXT=dev`; ignored in production.
 - **Real mode**: set `OPENAI_API_KEY` (plus optional `OPENAI_BASE_URL` /
   `OPENAI_MODEL`), make sure `FIREBASE_PROJECT_ID` (or
   `VITE_FIREBASE_PROJECT_ID`) is available, and leave `MOCK_AUTH`/`AI_MOCK`
@@ -192,8 +192,8 @@ User data lives in Firestore. Every title is keyed as
 | `lists/{listId}` + `/items/{mediaKey}` | curated public/private lists, ordered items |
 | `shares/{shareId}` | public top-10 watchlist snapshot |
 
-- A title on the watchlist becomes `watched` automatically when it is logged or
-  rated (Letterboxd/Trakt behaviour).
+- Watch history (`watchedAt`, `lastWatchedAt`, `rewatchCount`) is derived from
+  diary entries; rating or changing status alone never creates watch history.
 - `library` and `diary` are readable by others only when the profile's
   `isPublic` flag is `true`; `reviews` and comments are public.
 - Client services: [`library.js`](src/services/library.js),
@@ -222,8 +222,10 @@ User data lives in Firestore. Every title is keyed as
   writes their profile, library, diary, reviews, comments and lists. Library and
   diary reads are public only when `users/{uid}.isPublic` is `true`; reviews and
   comments are public; list items follow their parent list's visibility. Ratings
-  are validated to the 0.5–10 half-point scale, and default deny covers
-  everything else. Public share snapshots are read-only and owner-created.
+   are validated to the 0.5–10 half-point scale, along with profile `stats`,
+   media identity, and diary `watchedOn`; default deny covers everything else.
+   A review author can delete child votes/comments during cascade cleanup.
+   Public share snapshots are read-only, owner-managed, and revocable.
 - **Firebase web config is public by design** — it only identifies the project.
   Protect it by restricting the API key (Google Cloud console), enabling App
   Check, and keeping strict Firestore rules. Do **not** treat it as a secret.

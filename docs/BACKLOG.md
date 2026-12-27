@@ -45,8 +45,8 @@ Reelgood:
 
 ## Existing-feature gaps (fix before new features)
 
-Cross-checked the shipped features against the code. Fix these data/UI
-inconsistencies first; G1-G14 are fixed.
+Cross-checked the shipped features against the code. These data/UI
+inconsistencies were fixed first; G1-G14 are fixed.
 
 ### G1. Where-to-watch filter semantics disagree (High) - Done
 
@@ -228,12 +228,13 @@ inconsistencies first; G1-G14 are fixed.
 
 ### 3. Public profile viewer and share polish - Medium
 
-- Status: `[x]`
+- Status: `[~]` (G4 viewer and G9 share polish done; section visibility depends
+  on #2; mobile-width check pending)
 - Why: `isPublic` profile/library/diary reads and `/list/:shareId` exist, but
   there is no public profile route or author links from reviews.
 - Includes: `/u/:uid` profile view (stats, reviews, public library/diary/lists),
-  profile links from ReviewCard (done in G4), share empty states, and mobile
-  spacing.
+  profile links from ReviewCard (done in G4), share empty states (done in G9),
+  and mobile spacing.
 - Acceptance: private profiles return a clear signed-out/private state; public
   data respects section visibility; no private notes or emails leak.
 
