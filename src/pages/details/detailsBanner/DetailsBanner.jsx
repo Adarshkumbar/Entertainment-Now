@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import dayjs from "dayjs";
 
@@ -16,12 +15,10 @@ import ContentWrapper from "../../../components/contentWrapper/contentWrapper";
 import AddToListButton from "../../../components/addToList/AddToListButton";
 import TitleActions from "../../../components/titleActions/TitleActions";
 
-const DetailsBanner = ({ video, crew, data, loading }) => {
+const DetailsBanner = ({ video, crew, data, loading, mediaType }) => {
 const[show,setShow] = useState(false);
 const[videoId,setVideoId] = useState(null);
 
-
-  const { mediaType } = useParams();
 
   const { url } = useSelector((state) => state.home); //it retrieves the value of url from the Redux store and assigns it to a local variable for use in the component.
 

@@ -197,6 +197,18 @@ inconsistencies were fixed first; G1-G14 are fixed.
   `validStats` are enforced on library/diary/profile updates; the emulator
   fixture uses a timestamp and adds validation tests (52/52 pass).
 
+### G15. Details route regression after explicit /movie/:id and /tv/:id routes - Fixed
+
+- Evidence: `src/App.jsx` declares `/movie/:id` and `/tv/:id`, so `:mediaType`
+  is no longer a route param; `src/pages/details/Details.jsx` and
+  `src/pages/details/detailsBanner/DetailsBanner.jsx` still read `mediaType`
+  from `useParams()`, producing `validType === false` and "We couldn't find that
+  page." for every movie/TV title while Explore and Search worked.
+- Fix applied: `Details.jsx` derives `mediaType` from the first path segment and
+  passes it as a prop to `DetailsBanner`; `DetailsBanner` uses the prop instead
+  of `useParams()`. Verified `npm run lint`, `npm run build`, and CDP: title
+  API requests now fire instead of the empty state.
+
 ## New features (after gaps)
 
 ### 1. Curated lists UI - High
@@ -293,7 +305,7 @@ inconsistencies were fixed first; G1-G14 are fixed.
 
 ### 9. Stats dashboard and year in review - Medium
 
-- Status: `[ ]`
+- Status: `[x]`
 - Why: `refreshStats` computes denormalized counters but My List never renders
   them; annual/all-time stats and Year in Review are standard in Letterboxd,
   Trakt, and Simkl (Letterboxd requires ≥10 dated logs).
@@ -302,6 +314,12 @@ inconsistencies were fixed first; G1-G14 are fixed.
   optional list stats.
 - Acceptance: stats match stored library/diary entries; handles rewatches and
   missing dates; requires sign-in.
+- Implementation: `src/services/stats.js` subscribes to the existing library
+  and diary collections and caches TMDB `/movie/:id` and `/tv/:id` details in
+  localStorage (30-day TTL) for genres and runtime. `/stats` (`ProtectedRoute`)
+  shows all-time/yearly metrics, monthly activity, genre/decade/rating charts,
+  library snapshot, and a private Year in Review unlocked at ≥10 dated logs
+  with a top-10 ranked recap. No rule, index, or data-model changes.
 
 ### 10. Import/export (Letterboxd-compatible CSV) - High
 
@@ -397,3 +415,8 @@ inconsistencies were fixed first; G1-G14 are fixed.
   cancellation, hardened TMDB/AI functions and mock-auth gating, header
   navigation polish, account-scoped watch preferences, and stricter Firestore
   validation (52 emulator tests).
+- `[x]` Fix details route regression: derive `mediaType` from pathname and pass
+  it to `DetailsBanner` so `/movie/:id` and `/tv/:id` load (G15).
+- `[x]` Stats dashboard and private Year in Review at `/stats` (#9): all-time
+  and yearly counts, runtime estimates, ratings, genres, decades, streaks,
+  cached TMDB details, and a ≥10-log top-10 recap.

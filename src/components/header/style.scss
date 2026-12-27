@@ -91,6 +91,9 @@
             align-items: center;
             margin: 0 10px;
             @include lg {
+                margin: 0 9px;
+            }
+            @include xl {
                 margin: 0 15px;
             }
             color: white;
@@ -118,6 +121,14 @@
                         height: 2px;
                         background: var(--pink);
                     }
+                }
+            }
+            &.statsNavItem {
+                @include md {
+                    display: none;
+                }
+                @include lg {
+                    display: flex;
                 }
             }
         }
