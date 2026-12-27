@@ -47,8 +47,8 @@ agent or entrypoint starts the work.
 ## Project snapshot
 
 - Product: personal movie and TV tracker with ratings, reviews, comments,
-  watchlist, diary, where-to-watch, shares, and public `isPublic` data
-  (curated lists and a public profile viewer are in the data/rules layer, not UI).
+  watchlist, diary, where-to-watch, curated lists, shares, and public `isPublic`
+  profile/library/diary viewing at `/u/:uid`.
 - Live site: https://entertainmentnow.netlify.app
 - Repo: https://github.com/adarshkumbar/Entertainment-Now
 - Frontend: React 18, Vite 4, JavaScript/JSX, SCSS, Redux Toolkit, dayjs.
@@ -56,8 +56,8 @@ agent or entrypoint starts the work.
   proxying.
 - Firebase project: `entertainmentnow-588ee`; Firestore database `(default)`.
 - Netlify site: `entertainmentnow` (CLI-deployed, not Git-linked by default).
-- Auth: email/password, Google, and GitHub. Users also get a public share page;
-  `isPublic` profile/library/diary reads exist in rules without a profile viewer UI.
+- Auth: email/password, Google, and GitHub. Users also get a public share page
+  and a public profile viewer; `MOCK_AUTH` is local-dev only.
 - Package manager: npm. Shell: Windows PowerShell.
 
 ## Commands
@@ -82,7 +82,7 @@ src/pages/*                 route-level pages
 src/components/*            UI components grouped by feature
 src/services/*              all Firestore reads/writes and domain logic
 src/context/AuthContext.jsx auth state, user profile, migrations
-src/context/WatchRegionContext.jsx region and "my services" state
+src/context/WatchRegionContext.jsx region and "my services" state, reset on sign-out
 src/hooks/*                 small reusable hooks
 src/utils/api.js            client for /api/tmdb
 src/utils/authErrors.js     Firebase auth error copy
@@ -94,8 +94,9 @@ firestore.indexes.json      composite indexes
 rules-tests/run.mjs         emulator security tests
 ```
 
-Routes are declared in `src/App.jsx`; global navigation is
-`src/components/header/Header.jsx`. Check both before adding a page.
+Routes are declared in `src/App.jsx` (including explicit `/movie/:id` and
+`/tv/:id`); global navigation is `src/components/header/Header.jsx`. Check both
+before adding a page.
 
 The `/reviews` feed is public. Signed-in users can vote and comment; signed-out
 users are prompted to sign in.
@@ -108,13 +109,17 @@ users are prompted to sign in.
 | `users/{uid}/library/{mediaKey}` | owner or public profile owner | owner | Per-title watch state, rating, favorite, note, tags |
 | `users/{uid}/diary/{entryId}` | owner or public profile owner | owner | Dated watch entries and review drafts |
 | `reviews/{reviewId}` | public | author only | Review documents and denormalized vote counts |
-| `reviews/{reviewId}/comments/{commentId}` | public | author only | Comments on a review |
-| `reviews/{reviewId}/votes/{uid}` | owner only | owner through parent flow | Per-user vote, value `1` or `-1` |
+| `reviews/{reviewId}/comments/{commentId}` | public | comment author, or review author on cascade | Comments on a review |
+| `reviews/{reviewId}/votes/{uid}` | owner only | voter, or review author on cascade | Per-user vote, value `1` or `-1` |
 | `media/{mediaKey}` | public | deny client writes | Reserved aggregate/media docs |
 | `media/{mediaKey}/comments/{commentId}` | public | author only | Title-level discussion threads |
 | `lists/{listId}` | owner or `isPublic == true` | owner | Curated lists |
 | `lists/{listId}/items/{mediaKey}` | follows list access | owner | Ordered list entries |
 | `shares/{shareId}` | public | owner | Public top-10 snapshot, max 10 items |
+
+Watch history (`watchedAt`, `lastWatchedAt`, `rewatchCount`) is derived from
+diary entries, never set by `setRating` or `setStatus`. Public shares use the
+deterministic id `share_${uid}` with `rank` on each item.
 
 Canonical media identity uses `mediaKey`: `movie_<tmdbId>` or `tv_<tmdbId>`
 (for example, `movie_550`). Use `src/services/media.js`; never invent IDs.
@@ -128,8 +133,11 @@ Canonical media identity uses `mediaKey`: `movie_<tmdbId>` or `tv_<tmdbId>`
 - Library and diary are owner-only, or readable when the profile is public.
 - Lists are owner-only, or readable when `isPublic == true`.
 - Reviews, review comments, media comments, and shares are public reads; writes
-  require auth and ownership. Votes are owner-only.
+  require auth and ownership. Votes are owner-only; a review author may delete
+  child votes/comments during cascade cleanup.
 - Ratings are 0.5 to 10 in 0.5 steps.
+- Profile `stats`, library/diary media identity, and diary `watchedOn`
+  timestamps are validated on writes.
 - Firestore clients must not write `media/{mediaKey}` aggregates.
 - Deploy and token rotation require explicit approval.
 

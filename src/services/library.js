@@ -3,7 +3,6 @@ import {
   deleteDoc,
   doc,
   getDoc,
-  increment,
   onSnapshot,
   orderBy,
   query,
@@ -174,19 +173,12 @@ export const setStatus = async (uid, mediaType, id, status, media) => {
 
   const ref = libraryRef(uid, mediaType, id);
   const snapshot = await getDoc(ref);
-  const data = snapshot.exists() ? snapshot.data() : null;
   const changes = snapshot.exists()
     ? {}
     : snapshotOnly(requireMedia(media));
 
   changes.status = status;
   changes.updatedAt = serverTimestamp();
-
-  if (status === "watched") {
-    if (!data?.watchedAt) changes.watchedAt = serverTimestamp();
-    changes.lastWatchedAt = serverTimestamp();
-    if (data?.status === "watched") changes.rewatchCount = increment(1);
-  }
 
   await setDoc(ref, changes, { merge: true });
   touchStats(uid);
@@ -208,13 +200,7 @@ export const setRating = async (uid, mediaType, id, rating, media) => {
   changes.ratedAt = rating == null ? null : serverTimestamp();
   changes.updatedAt = serverTimestamp();
 
-  if (rating != null) {
-    changes.status = "watched";
-    changes.lastWatchedAt = serverTimestamp();
-    if (!snapshot.exists() || !snapshot.data().watchedAt) {
-      changes.watchedAt = serverTimestamp();
-    }
-  } else if (!snapshot.exists()) {
+  if (rating == null && !snapshot.exists()) {
     changes.status = null;
   }
 

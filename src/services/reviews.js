@@ -85,6 +85,42 @@ const touchStats = (uid) => {
   refreshStats(uid).catch(() => {});
 };
 
+const DELETE_BATCH_LIMIT = 450;
+
+const reviewChildRefs = (reviewId) =>
+  Promise.all([
+    getDocs(collection(db, "reviews", reviewId, "votes")),
+    getDocs(collection(db, "reviews", reviewId, "comments")),
+  ]).then(([votes, comments]) => [
+    ...votes.docs.map((snap) => snap.ref),
+    ...comments.docs.map((snap) => snap.ref),
+  ]);
+
+const deleteReviewChildren = async (reviewId) => {
+  const refs = await reviewChildRefs(reviewId);
+  for (let i = 0; i < refs.length; i += DELETE_BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    refs.slice(i, i + DELETE_BATCH_LIMIT).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
+};
+
+const deleteReviewWithChildren = async (reviewId) => {
+  const refs = await reviewChildRefs(reviewId);
+  if (!refs.length) {
+    await deleteDoc(reviewRef(reviewId));
+    return;
+  }
+  for (let i = 0; i < refs.length; i += DELETE_BATCH_LIMIT) {
+    const batch = writeBatch(db);
+    refs.slice(i, i + DELETE_BATCH_LIMIT).forEach((ref) => batch.delete(ref));
+    if (i + DELETE_BATCH_LIMIT >= refs.length) {
+      batch.delete(reviewRef(reviewId));
+    }
+    await batch.commit();
+  }
+};
+
 /**
  * Log a watch (with optional rating and written review). A diary entry is
  * always created; a public review is created only when review text is present.
@@ -202,6 +238,16 @@ export const updateWatchEntry = async (
   }
 
   const entryRef = diaryRef(uid, entryId);
+  const existingEntry = await getDoc(entryRef);
+  if (!existingEntry.exists()) throw new Error("That watch entry was not found.");
+  const previous = existingEntry.data();
+  const previousBody =
+    updates.review !== undefined
+      ? cleanReview(updates.review)
+      : String(previous.review || "");
+  if (!previousBody && previous.hasReview) {
+    await deleteReviewChildren(entryId);
+  }
 
   await runTransaction(db, async (transaction) => {
     const entrySnapshot = await transaction.get(entryRef);
@@ -318,28 +364,30 @@ export const updateWatchEntry = async (
 export const deleteWatchEntry = async (uid, entryId) => {
   if (!uid) throw new Error("You must be signed in to delete a watch.");
   const entryRef = diaryRef(uid, entryId);
+  const entrySnapshot = await getDoc(entryRef);
+  if (!entrySnapshot.exists()) return;
+
+  const entry = entrySnapshot.data();
+  if (entry?.hasReview || entry?.reviewId === entryId) {
+    await deleteReviewWithChildren(entryId);
+  }
 
   const mediaKey = await runTransaction(db, async (transaction) => {
-    const entrySnapshot = await transaction.get(entryRef);
-    if (!entrySnapshot.exists()) return null;
-    const entry = entrySnapshot.data();
-    const key = entry?.mediaKey || itemKey(entry?.mediaType, entry?.tmdbId);
+    const snapshot = await transaction.get(entryRef);
+    if (!snapshot.exists()) return null;
+    const current = snapshot.data();
+    const key = current?.mediaKey || itemKey(current?.mediaType, current?.tmdbId);
 
     const diarySnapshot = key
       ? await transaction.get(
           query(diaryCol(uid), where("mediaKey", "==", key))
         )
       : null;
-    const reviewSnapshot =
-      entry?.hasReview || entry?.reviewId === entryId
-        ? await transaction.get(reviewRef(entryId))
-        : null;
     const libSnapshot = key
       ? await transaction.get(libraryRef(uid, key))
       : null;
 
     transaction.delete(entryRef);
-    if (reviewSnapshot?.exists()) transaction.delete(reviewRef(entryId));
 
     if (key && libSnapshot?.exists()) {
       const remaining = (diarySnapshot?.docs || [])

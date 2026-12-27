@@ -92,6 +92,18 @@ export const saveMyProviders = (ids) => {
   return normalized;
 };
 
+const resultsCache = new Map();
+
+export const clearWatchPreferences = () => {
+  resultsCache.clear();
+  try {
+    window.localStorage.removeItem(REGION_STORAGE_KEY);
+    window.localStorage.removeItem(SERVICES_STORAGE_KEY);
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+};
+
 const sortProviders = (providers) =>
   [...(providers || [])]
     .filter((provider) => provider?.provider_id != null)
@@ -152,28 +164,40 @@ export const providerLogoUrl = (logoPath, imageBase) => {
   return `${base}${logoPath.startsWith("/") ? logoPath : `/${logoPath}`}`;
 };
 
-const resultsCache = new Map();
-
 /** Fetch watch providers for a single title; cached for the current session. */
 export const fetchWatchProviders = async (mediaType, tmdbId) => {
   if (!mediaType || !tmdbId) return {};
   const key = `${mediaType}_${tmdbId}`;
   if (resultsCache.has(key)) return resultsCache.get(key);
 
-  const request = fetchDataFromApi(`/${mediaType}/${tmdbId}/watch/providers`)
-    .then((res) => res?.results || {})
-    .catch(() => null);
+  const request = fetchDataFromApi(`/${mediaType}/${tmdbId}/watch/providers`).then(
+    (res) => res?.results || {}
+  );
 
   resultsCache.set(key, request);
-  const results = await request;
-  if (!results) resultsCache.delete(key);
-  return results || {};
+  try {
+    return await request;
+  } catch (error) {
+    resultsCache.delete(key);
+    throw error;
+  }
 };
 
 /** Catalog of TMDB watch providers for the "my services" picker. */
 export const fetchProviderCatalog = async (mediaType = "movie") => {
   const res = await fetchDataFromApi(`/watch/providers/${mediaType}`);
-  return dedupeProviders(res?.results).slice(0, 60);
+  return dedupeProviders(res?.results);
+};
+
+export const fetchCombinedProviderCatalog = async () => {
+  const [movies, tv] = await Promise.all([
+    fetchDataFromApi("/watch/providers/movie"),
+    fetchDataFromApi("/watch/providers/tv"),
+  ]);
+  return dedupeProviders([
+    ...(movies?.results || []),
+    ...(tv?.results || []),
+  ]);
 };
 
 /**

@@ -59,6 +59,25 @@ service cloud.firestore {
       return data.mediaType in ['movie', 'tv'] && data.tmdbId is int;
     }
 
+    function validStats(data) {
+      return !('stats' in data)
+        || (data.stats is map
+            && data.stats.keys().hasAll(['watchlist', 'watched', 'favorites', 'ratings', 'reviews', 'lists'])
+            && data.stats.keys().hasOnly(['watchlist', 'watched', 'favorites', 'ratings', 'reviews', 'lists'])
+            && data.stats.watchlist is int
+            && data.stats.watched is int
+            && data.stats.favorites is int
+            && data.stats.ratings is int
+            && data.stats.reviews is int
+            && data.stats.lists is int);
+    }
+
+    function isReviewOwner(reviewId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/reviews/$(reviewId))
+        && get(/databases/$(database)/documents/reviews/$(reviewId)).data.uid == request.auth.uid;
+    }
+
     function validReviewBody(body) {
       return body is string && body.size() <= 20000;
     }
@@ -160,7 +179,8 @@ service cloud.firestore {
                            && (!('isPublic' in request.resource.data) || request.resource.data.isPublic is bool)
                            && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 2000))
                            && (!('displayName' in request.resource.data) || request.resource.data.displayName is string)
-                           && (!('photoURL' in request.resource.data) || request.resource.data.photoURL is string);
+                           && (!('photoURL' in request.resource.data) || request.resource.data.photoURL is string)
+                           && validStats(request.resource.data);
       allow delete: if false;
     }
 
@@ -184,6 +204,10 @@ service cloud.firestore {
                     && (!('note' in request.resource.data) || request.resource.data.note is string)
                     && (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 10));
       allow update: if isOwner(uid)
+                    && validMedia(request.resource.data)
+                    && request.resource.data.mediaType == resource.data.mediaType
+                    && request.resource.data.tmdbId == resource.data.tmdbId
+                    && (!('mediaKey' in resource.data) || request.resource.data.mediaKey == resource.data.mediaKey)
                     && (!('status' in request.resource.data) || validStatus(request.resource.data.status))
                     && (!('rating' in request.resource.data) || validRating(request.resource.data.rating))
                     && (!('favorite' in request.resource.data) || request.resource.data.favorite is bool)
@@ -199,11 +223,16 @@ service cloud.firestore {
       allow read: if canReadUserContent(uid);
       allow create: if isOwner(uid)
                     && validMedia(request.resource.data)
+                    && request.resource.data.watchedOn is timestamp
                     && (!('rating' in request.resource.data) || validRating(request.resource.data.rating))
                     && request.resource.data.review is string
                     && request.resource.data.review.size() <= 20000
                     && (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 10));
       allow update: if isOwner(uid)
+                    && validMedia(request.resource.data)
+                    && request.resource.data.mediaType == resource.data.mediaType
+                    && request.resource.data.tmdbId == resource.data.tmdbId
+                    && (!('watchedOn' in request.resource.data) || request.resource.data.watchedOn is timestamp)
                     && (!('rating' in request.resource.data) || validRating(request.resource.data.rating))
                     && (!('review' in request.resource.data) || validReviewBody(request.resource.data.review))
                     && (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 10));
@@ -251,7 +280,8 @@ service cloud.firestore {
                     && request.resource.data.value is number
                     && (request.resource.data.value == 1 || request.resource.data.value == -1)
                     && exists(/databases/$(database)/documents/reviews/$(reviewId));
-      allow delete: if signedIn() && request.auth.uid == voteUid;
+      allow delete: if signedIn()
+                    && (request.auth.uid == voteUid || isReviewOwner(reviewId));
     }
 
     // Comments on a review (top-level comments and one-level replies).
@@ -269,7 +299,8 @@ service cloud.firestore {
                     && commentContentChangedOnly()
                     && (!('body' in request.resource.data) || validCommentBody(request.resource.data.body))
                     && (!('containsSpoilers' in request.resource.data) || request.resource.data.containsSpoilers is bool);
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow delete: if signedIn()
+                    && (resource.data.uid == request.auth.uid || isReviewOwner(reviewId));
     }
 
     // Community aggregate docs are readable but never client-writable.

@@ -26,13 +26,16 @@ const[videoId,setVideoId] = useState(null);
   const { url } = useSelector((state) => state.home); //it retrieves the value of url from the Redux store and assigns it to a local variable for use in the component.
 
   const __genres = data?.genres?.map((gen) => gen.id);
+  const releaseDate = data?.release_date || data?.first_air_date;
+  const year = releaseDate ? dayjs(releaseDate).format("YYYY") : "";
+  const runtime = data?.runtime || data?.episode_run_time?.[0];
 
   // creating Array of directors and writers
   const director = crew?.filter((c) => c.job === "Directing" || c.job === "Director"
   );
   const writer = crew?.filter(
     (c) =>
-      c.job === "ScreenPlay" ||
+      String(c.job || "").toLowerCase().includes("screenplay") ||
       c.job === "Story" ||
       c.job === "Writer" ||
       c.job === "Writing"
@@ -54,17 +57,19 @@ const[videoId,setVideoId] = useState(null);
         <>
           {!!data && (
             <>
-              <div className="backdrop-img">
-                <Img src={url.backdrop + data.backdrop_path} />
-              </div>
+              {data.backdrop_path && url?.backdrop && (
+                <div className="backdrop-img">
+                  <Img src={url.backdrop + data.backdrop_path} />
+                </div>
+              )}
               <div className="oacity-layer"></div>
               <ContentWrapper>
                 <div className="content">
                   <div className="left">
-                    {data.poster_path ? (
+                    {data.poster_path && url?.poster ? (
                       <Img
                         className="posterImg"
-                        src={url.backdrop + data.poster_path}
+                        src={url.poster + data.poster_path}
                       />
                     ) : (
                       <Img className="posterImg" src={PosterFallback} />
@@ -72,9 +77,7 @@ const[videoId,setVideoId] = useState(null);
                   </div>
                   <div className="right">
                     <div className="title">
-                      {`${data.name || data.title}(
-                            ${dayjs(data?.release_date).format("YYYY")}
-                        )`}
+                      {`${data.name || data.title}${year ? ` (${year})` : ""}`}
                     </div>
                     <div className="subtitle">{data.tagline}</div>
 
@@ -135,20 +138,24 @@ const[videoId,setVideoId] = useState(null);
                         </div>
                       )}
 
-                      {data.release_date && (
+                      {releaseDate && (
                         <div className="infoItem">
-                          <span className="text bold">Release Date: </span>
+                          <span className="text bold">
+                            {mediaType === "tv" ? "First Aired: " : "Release Date: "}
+                          </span>
                           <span className="text">
-                            {dayjs(data.release_date).format("MMM D, YYYY")}
+                            {dayjs(releaseDate).format("MMM D, YYYY")}
                           </span>
                         </div>
                       )}
 
-                      {data.runtime && (
+                      {runtime && (
                         <div className="infoItem">
-                          <span className="text bold">RunTime: </span>
+                          <span className="text bold">
+                            {mediaType === "tv" ? "Episode Runtime: " : "RunTime: "}
+                          </span>
                           <span className="text">
-                            {toHoursAndMinutes(data.runtime)}
+                            {toHoursAndMinutes(runtime)}
                           </span>
                         </div>
                       )}

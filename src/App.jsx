@@ -75,7 +75,8 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/:mediaType/:id" element={<Details />} />
+        <Route path="/movie/:id" element={<Details />} />
+        <Route path="/tv/:id" element={<Details />} />
         <Route path="/search/:query" element={<SearchResult />} />
         <Route path="/explore/:mediaType" element={<Explore />} />
         <Route path="/reviews" element={<Reviews />} />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import InfiniteScroll from "react-infinite-scroll-component";
 
@@ -18,9 +18,11 @@ function SearchResult() {
   const [pageNum, setPageNum] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const requestIdRef = useRef(0);
   const { query } = useParams();
 
   useEffect(() => {
+    const requestId = ++requestIdRef.current;
     let active = true;
     setData(null);
     setPageNum(1);
@@ -44,14 +46,18 @@ function SearchResult() {
 
     return () => {
       active = false;
+      if (requestId === requestIdRef.current) requestIdRef.current += 1;
     };
   }, [query]);
 
   const fetchNextPageData = () => {
+    const requestId = requestIdRef.current;
+    if (pageNum > 500) return;
     fetchDataFromApi(
       `/search/multi?query=${encodeURIComponent(query)}&page=${pageNum}`
     )
       .then((res) => {
+        if (requestId !== requestIdRef.current) return;
         setData((prev) =>
           prev
             ? {
@@ -62,7 +68,11 @@ function SearchResult() {
         );
         setPageNum((prev) => prev + 1);
       })
-      .catch(() => setError("Could not load more results."));
+      .catch(() => {
+        if (requestId === requestIdRef.current) {
+          setError("Could not load more results.");
+        }
+      });
   };
 
   return (
@@ -86,7 +96,7 @@ function SearchResult() {
                   className="content"
                   dataLength={data?.results?.length || 0}
                   next={fetchNextPageData}
-                  hasMore={pageNum <= data?.total_pages}
+                  hasMore={pageNum <= Math.min(data?.total_pages || 0, 500)}
                   loader={<Spinner />}
                 >
                   {data?.results?.map((item, index) => {

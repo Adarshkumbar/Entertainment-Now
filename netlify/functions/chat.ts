@@ -23,8 +23,10 @@ import {
 interface ChatBody {
   messages?: unknown;
   prompt?: unknown;
-  system?: unknown;
 }
+
+const MAX_MESSAGES = 20;
+const MAX_CONTENT_LENGTH = 4000;
 
 function toModelMessages(body: ChatBody): ModelMessage[] {
   const messages: ModelMessage[] = [];
@@ -36,17 +38,20 @@ function toModelMessages(body: ChatBody): ModelMessage[] {
         role?: unknown;
         content?: unknown;
       };
-      if (role !== "user" && role !== "assistant" && role !== "system") {
+      if (role !== "user" && role !== "assistant") {
         continue;
       }
       if (typeof content !== "string" || !content.trim()) continue;
-      messages.push({ role, content });
+      messages.push({ role, content: content.slice(0, MAX_CONTENT_LENGTH) });
     }
   } else if (typeof body.prompt === "string" && body.prompt.trim()) {
-    messages.push({ role: "user", content: body.prompt });
+    messages.push({
+      role: "user",
+      content: body.prompt.slice(0, MAX_CONTENT_LENGTH),
+    });
   }
 
-  return messages;
+  return messages.slice(-MAX_MESSAGES);
 }
 
 function lastUserPrompt(messages: ModelMessage[]): string {
@@ -94,13 +99,8 @@ export default async function handler(
     return textResponse(200, mockChatReply(lastUserPrompt(messages)));
   }
 
-  const system =
-    typeof body.system === "string" && body.system.trim()
-      ? body.system
-      : CHAT_SYSTEM_PROMPT;
-
   try {
-    const result = streamText({ model, system, messages });
+    const result = streamText({ model, system: CHAT_SYSTEM_PROMPT, messages });
     return createTextStreamResponse({
       stream: result.textStream,
       headers: {

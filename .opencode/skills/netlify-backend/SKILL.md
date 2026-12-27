@@ -32,7 +32,7 @@ Server helpers live in `netlify/lib/`. Netlify bundles the functions during depl
 | `OPENAI_MODEL` | server only | Defaults to `gpt-4o-mini`. |
 | `FIREBASE_PROJECT_ID` | server | Falls back to `VITE_FIREBASE_PROJECT_ID`. |
 | `VITE_FIREBASE_*` | client | Firebase web config; public by design. |
-| `MOCK_AUTH` | server | Test-only auth bypass. Never enable in production. |
+| `MOCK_AUTH` | server | Local-dev auth bypass; ignored outside `NETLIFY_DEV`/`CONTEXT=dev`. |
 | `AI_MOCK` | server | Test-only deterministic AI responses. |
 
 Never print values from `.env` or the Netlify dashboard. Use names only.
@@ -61,7 +61,11 @@ Never print values from `.env` or the Netlify dashboard. Use names only.
 - Secrets stay in Netlify environment variables and must never be committed.
 - `VITE_*` values are embedded in the browser bundle; do not put secrets there.
 - The client calls `/api/tmdb`; it must not call TMDB directly with a token.
-- Function errors should return JSON with a useful status, never leak env values.
+- Function errors should return JSON with a useful status (`no-store`), never
+  leak env values, and never be cached.
+- `tmdb.ts` enforces exact endpoint path patterns and a bounded query-key
+  allow-list; `chat.ts` ignores caller `system` roles/`body.system` and uses
+  `CHAT_SYSTEM_PROMPT`.
 - Changing environment variables requires a redeploy to take effect.
 - Rotating a leaked token requires revoking it at the provider, not only
   replacing the Netlify value.
@@ -72,6 +76,8 @@ Never print values from `.env` or the Netlify dashboard. Use names only.
   redeploy.
 - `401` from TMDB: the token was revoked, mistyped, or belongs to another
   account.
+- `400`/`403` from the proxy: check the endpoint path and query keys against
+  the allow-lists in `netlify/functions/tmdb.ts`.
 - `404` from the proxy: check the `endpoint` query string and TMDB path.
 - Function works locally but not in production: verify context scoping and
   redeploy after env changes.

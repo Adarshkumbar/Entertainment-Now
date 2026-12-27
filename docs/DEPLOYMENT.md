@@ -42,7 +42,7 @@ Server-only variables:
 - `OPENAI_BASE_URL` (optional)
 - `OPENAI_MODEL` (optional, default `gpt-4o-mini`)
 - `FIREBASE_PROJECT_ID` (falls back to `VITE_FIREBASE_PROJECT_ID`)
-- `MOCK_AUTH` (test only)
+- `MOCK_AUTH` (local dev only; ignored outside `NETLIFY_DEV`/`CONTEXT=dev`)
 - `AI_MOCK` (test only)
 
 Never add a `VITE_` prefix to a secret. Changing any Netlify environment variable
@@ -58,7 +58,9 @@ npm run deploy:rules
 ```
 
 Run `npm run test:rules` first whenever rules, indexes, services, votes,
-comments, or access control changed. The emulator requires Java.
+comments, or access control changed. The emulator requires Java. The review
+cascade-delete and profile/media validation rules from G6/G14 require a rules
+deploy after merge before they take effect in production.
 
 ## Production build and deploy
 
@@ -124,6 +126,7 @@ Old TMDB tokens must stay revoked. The current TMDB token is the only valid one.
 | New query returns `failed-precondition` | Missing composite index; add and deploy it. |
 | Env change has no effect | Netlify context scoping; redeploy after changing. |
 | AI endpoint returns mock data | `OPENAI_API_KEY` unset or `AI_MOCK=true`. |
+| `MOCK_AUTH` accepted in production | Impossible with current `env.ts` gating; check for redeploy drift. |
 | Rules tests print a connection warning | Check the exit code; `0` means pass. Remove `firestore-debug.log`. |
 | Netlify deploy did not happen after push | The site is CLI-deployed; push is not enough. |
 

@@ -8,6 +8,12 @@ const useFetch = (url) => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (!url) {
+      setLoading(false);
+      setData(null);
+      setError(null);
+      return undefined;
+    }
     let active = true;
     setLoading("loading...");
     setData(null);

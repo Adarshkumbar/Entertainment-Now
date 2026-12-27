@@ -16,8 +16,8 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
 
 ## Page recipe
 
-1. Check `src/App.jsx` for routes and `src/components/header/Header.jsx` for
-   navigation.
+1. Check `src/App.jsx` for routes (`/movie/:id` and `/tv/:id` are explicit) and
+   `src/components/header/Header.jsx` for navigation/active state.
 2. Create the page in `src/pages/` and feature components in the matching
    `src/components/<feature>/` folder.
 3. Put Firestore access in `src/services/*`, not in components.
@@ -46,9 +46,13 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
 - A signed-out user can read the feed but is prompted to sign in to vote or
   comment.
 - Popular depends on the denormalized `score` field and its composite index.
-- Known UI gaps G7, G8, and G12 in `docs/BACKLOG.md` cover provider
-  catalog/lookup errors, Details metadata/error states, and header navigation
-  polish.
+- `Details` validates `mediaType`, skips null URLs (`useFetch` supports null),
+  and renders an error state before child sections. `DetailsBanner` uses
+  `first_air_date` for TV, guards backdrop/poster URLs, and matches
+  `"Screenplay"` case-insensitively.
+- My List applies the "my services" filter to all library tabs except Diary and
+  shows a Retryable error when provider lookups fail; destructive deletes and
+  share revocation are confirmed.
 
 ## Curated lists
 
@@ -91,8 +95,9 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
 
 1. `npm run lint`.
 2. `npm run build`.
-3. Manual smoke test in the browser at desktop and mobile widths.
-4. Confirm the signed-out and empty states.
+3. Manual smoke test in the browser at desktop and mobile widths. On PowerShell,
+   SPA route checks with `Invoke-WebRequest` need `-Headers @{Accept="text/html"}`.
+4. Confirm the signed-out, empty, error, and loading states.
 5. Update `docs/BACKLOG.md` and relevant docs if behavior changed.
 
 ## Do not

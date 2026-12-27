@@ -41,7 +41,7 @@ Profile, visibility, and denormalized stats.
 | `photoURL` | string | Cached avatar. |
 | `bio` | string | Public profile bio. |
 | `isPublic` | boolean | Gates public profile/library/diary reads. |
-| `stats` | map | `watchlist`, `watched`, `favorites`, `ratings`, `reviews`, `lists`. |
+| `stats` | map | `watchlist`, `watched`, `favorites`, `ratings`, `reviews`, `lists`; validated int fields on owner writes. |
 | `migrations` | map | Example: `{ listToLibrary: true }`. |
 | `createdAt` | timestamp | Creation time. |
 | `updatedAt` | timestamp | Last profile or stats update. |
@@ -61,9 +61,9 @@ Per-title watch state. The document id is the `mediaKey`.
 | `liked` | boolean | Like flag. |
 | `rating` | number/null | 0.5-10 half steps. |
 | `ratedAt` | timestamp/null | Last rating time. |
-| `watchedAt` | timestamp/null | First watch time. |
-| `lastWatchedAt` | timestamp/null | Most recent watch time. |
-| `rewatchCount` | number | Incremented on rewatch. |
+| `watchedAt` | timestamp/null | First diary watch time; never set by rating/status changes. |
+| `lastWatchedAt` | timestamp/null | Most recent diary watch time. |
+| `rewatchCount` | number | Derived from diary entries with `rewatch == true`. |
 | `note` | string | Private note, truncated to 2000 chars in `library.js`. |
 | `tags` | array | Up to 10 strings. |
 | `addedAt` | timestamp | First added to library. |
@@ -78,7 +78,7 @@ Dated watch entry. A review uses the same id as its diary entry.
 | Field | Type | Notes |
 | --- | --- | --- |
 | media snapshot | fields | Canonical snapshot plus `mediaKey`. |
-| `watchedOn` | timestamp | User-selected watch date. |
+| `watchedOn` | timestamp | User-selected watch date; required timestamp on create/update. |
 | `rewatch` | boolean | Whether this was a rewatch. |
 | `rating` | number/null | 0.5-10 half steps. |
 | `review` | string | Review draft/body, max 20000 chars. |
@@ -124,8 +124,9 @@ One vote per user per review.
 | `createdAt` | timestamp | First vote time. |
 | `updatedAt` | timestamp | Last change. |
 
-Read: voter only. Create/update/delete: voter only, with parent review counters
-changed by the exact vote delta in the same transaction.
+Read: voter only. Create/update/delete: voter only (or review author deleting
+during cascade cleanup), with parent review counters changed by the exact vote
+delta in the same transaction.
 
 ### `reviews/{reviewId}/comments/{commentId}`
 
@@ -141,7 +142,8 @@ Review comments and one-level replies.
 | `createdAt` | timestamp | Creation time. |
 | `updatedAt` | timestamp | Last change. |
 
-Read: public. Create: signed-in author. Update/delete: author only.
+Read: public. Create: signed-in author. Update/delete: comment author only, or
+the parent review author deleting during cascade cleanup.
 
 ### `media/{mediaKey}` and `media/{mediaKey}/comments/{commentId}`
 
@@ -184,13 +186,16 @@ Read: follows list access. Write: list owner only.
 
 ### `shares/{shareId}`
 
-Public top-10 snapshot. Items are embedded, not a subcollection.
+Public top-10 snapshot. Items are embedded, not a subcollection. The share id is
+deterministic (`share_${uid}`), so updates keep the same link and delete revokes
+it.
 
 | Field | Type | Notes |
 | --- | --- | --- |
 | `ownerUid` | string | Owner uid. |
-| `items` | array | Up to 10 media snapshots. |
+| `items` | array | Up to 10 media snapshots, each with `rank` (1-10). |
 | `createdAt` | timestamp | Creation time. |
+| `updatedAt` | timestamp | Last publish time. |
 
 Read: public. Create/update/delete: owner only.
 
@@ -237,20 +242,19 @@ Current composite indexes in `firestore.indexes.json`:
 - There is no trusted server-side admin path. Use owner-scoped client
   migrations or a temporary reviewed script.
 
-## Known consistency gaps
+## Consistency behavior
 
-See "Existing-feature gaps" in `docs/BACKLOG.md` before changing these flows:
+All existing-feature gaps G1-G14 in `docs/BACKLOG.md` are fixed:
 
 - `addWatchEntry`, `updateWatchEntry`, and `deleteWatchEntry` reconcile
   `watchedAt`, `lastWatchedAt`, and `rewatchCount` on
   `users/{uid}/library/{mediaKey}` from remaining diary entries in a transaction,
   clear `status: "watched"` when no entries remain, and call `refreshStats`.
-- Deleting `reviews/{reviewId}` must also clean up its `comments` and `votes`
-  subcollections, which remain publicly readable today.
-- `users/{uid}.stats` is owner-writable and not rules-validated; treat it as a
-  denormalized cache that can be recomputed from library/diary data.
-- `setRating` and `setStatus("watched")` can set watched state without a diary
-  entry and can double-count rewatches.
+  `setRating` and `setStatus` never set watch-history fields directly.
+- Deleting `reviews/{reviewId}` or clearing its body first deletes its `comments`
+  and `votes` subcollections in chunks of 450 while the parent review exists.
+- `users/{uid}.stats` is validated on owner writes; treat it as a denormalized
+  cache recomputable from library/diary data via `refreshStats`.
 
 ## Security rules
 
@@ -263,6 +267,10 @@ Key checks:
 - Public profile: `get(users/{uid}).data.isPublic == true`.
 - Public list: `resource.data.isPublic == true`.
 - Ratings: number, 0.5-10, half steps.
-- Media: `mediaType` is `movie` or `tv`; `tmdbId` is an integer.
-- Votes: owner-only docs with `value` of `1` or `-1`; review counter deltas are
-  validated with `get()`, `getAfter()`, `exists()`, and `existsAfter()`.
+- Media: `mediaType` is `movie` or `tv`; `tmdbId` is an integer; library/diary
+  updates preserve media identity.
+- Diary: `watchedOn` is a timestamp; `rewatch` is a boolean.
+- Profile: `stats` is a map of six integer counters.
+- Votes: owner-only docs with `value` of `1` or `-1`, deletable by the parent
+  review author during cascade cleanup; review counter deltas are validated with
+  `get()`, `getAfter()`, `exists()`, and `existsAfter()`.

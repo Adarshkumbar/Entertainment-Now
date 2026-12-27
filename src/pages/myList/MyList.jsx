@@ -34,7 +34,7 @@ import ProfileFormModal from "../../components/profile/ProfileFormModal";
 import WatchLogModal from "../../components/watchLog/WatchLogModal";
 import { firebaseAuth } from "../../utils/firebaseConfig";
 import { useAuth } from "../../context/AuthContext";
-import { createShare } from "../../services/myList";
+import { deleteShare, publishShare } from "../../services/myList";
 import {
   deleteLibraryEntry,
   removeFromWatchlist,
@@ -54,6 +54,7 @@ import { useWatchRegion } from "../../context/WatchRegionContext";
 import MyServicesPicker from "../../components/watchProviders/MyServicesPicker";
 
 const TABS = [
+  { key: "all", label: "All" },
   { key: "watchlist", label: "Watchlist" },
   { key: "watching", label: "Watching" },
   { key: "watched", label: "Watched" },
@@ -64,6 +65,7 @@ const TABS = [
 ];
 
 const EMPTY_COPY = {
+  all: "Your library is empty. Save a title to get started.",
   watchlist: "Your watchlist is empty. Save titles with the bookmark button.",
   watching: "Nothing marked as watching yet. Pick a status on any title page.",
   watched: "Nothing marked as watched yet. Log a watch from any title page.",
@@ -262,13 +264,13 @@ export default function MyList() {
   const [copied, setCopied] = useState(false);
   const [onlyMyServices, setOnlyMyServices] = useState(false);
   const [showServices, setShowServices] = useState(false);
-  const [filteredWatchlist, setFilteredWatchlist] = useState([]);
+  const [filteredTitles, setFilteredTitles] = useState([]);
   const [serviceFilterLoading, setServiceFilterLoading] = useState(false);
   const [serviceFilterError, setServiceFilterError] = useState("");
   const [editingNote, setEditingNote] = useState(null);
   const [editingEntry, setEditingEntry] = useState(null);
   const [showProfileForm, setShowProfileForm] = useState(false);
-  const { region, myProviders } = useWatchRegion();
+  const { region, myProviders, resetWatchRegion } = useWatchRegion();
 
   useEffect(() => {
     if (!user) return undefined;
@@ -325,14 +327,37 @@ export default function MyList() {
   );
 
   const servicesActive = onlyMyServices && myProviders.length > 0;
+  const baseItemsByTab = useMemo(
+    () => ({
+      all: library,
+      watchlist,
+      watching,
+      watched,
+      dropped,
+      favorites,
+      rated,
+    }),
+    [library, watchlist, watching, watched, dropped, favorites, rated]
+  );
+  const filterSource = useMemo(
+    () =>
+      servicesActive && tab !== "diary" ? baseItemsByTab[tab] || [] : null,
+    [servicesActive, tab, baseItemsByTab]
+  );
+
   useEffect(() => {
-    if (!servicesActive || tab !== "watchlist") return undefined;
+    if (!filterSource) {
+      setServiceFilterLoading(false);
+      setServiceFilterError("");
+      setFilteredTitles([]);
+      return undefined;
+    }
     let active = true;
     setServiceFilterLoading(true);
     setServiceFilterError("");
-    filterTitlesByMyServices(watchlist, region, myProviders)
+    filterTitlesByMyServices(filterSource, region, myProviders)
       .then((matched) => {
-        if (active) setFilteredWatchlist(matched);
+        if (active) setFilteredTitles(matched);
       })
       .catch(() => {
         if (active)
@@ -344,7 +369,7 @@ export default function MyList() {
     return () => {
       active = false;
     };
-  }, [servicesActive, watchlist, region, myProviders, tab]);
+  }, [filterSource, region, myProviders]);
 
   useEffect(() => {
     if (showServices && myProviders.length) {
@@ -362,17 +387,21 @@ export default function MyList() {
   };
 
   const itemsByTab = {
-    watchlist: servicesActive ? filteredWatchlist : watchlist,
-    watching,
-    watched,
-    dropped,
-    favorites,
-    rated,
+    ...baseItemsByTab,
+    ...(filterSource ? { [tab]: filteredTitles } : {}),
   };
   const items = itemsByTab[tab] || [];
   const count = tab === "diary" ? diary.length : items.length;
 
   const handleCardAction = async (item) => {
+    if (
+      (tab === "all" || tab === "rated") &&
+      !window.confirm(
+        `Remove "${item.title}" from your library? This clears its status, rating, favorite, note, and tags.`
+      )
+    ) {
+      return;
+    }
     setError("");
     try {
       if (tab === "watchlist") {
@@ -413,12 +442,38 @@ export default function MyList() {
     setSharing(true);
     setError("");
     try {
-      const shareId = await createShare(user.uid, watchlist);
+      const shareId = await publishShare(user.uid, watchlist);
       setShareUrl(`${window.location.origin}/list/${shareId}`);
     } catch (err) {
       setError(err?.message || "Could not create a share link.");
     } finally {
       setSharing(false);
+    }
+  };
+
+  const handleRevokeShare = async () => {
+    if (!window.confirm("Revoke your public share link?")) return;
+    setSharing(true);
+    setError("");
+    try {
+      await deleteShare(user.uid);
+      setShareUrl("");
+      setCopied(false);
+    } catch {
+      setError("Could not revoke your share link. Please try again.");
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    setError("");
+    try {
+      await signOut(firebaseAuth);
+      resetWatchRegion();
+      navigate("/");
+    } catch {
+      setError("Could not sign out. Please try again.");
     }
   };
 
@@ -499,12 +554,16 @@ export default function MyList() {
                 disabled={!watchlist.length || sharing}
               >
                 <FaShareAlt aria-hidden="true" />
-                {sharing ? "Creating..." : "Share Watchlist"}
+                {sharing
+                  ? "Saving..."
+                  : shareUrl
+                  ? "Update Shared Link"
+                  : "Share Watchlist"}
               </button>
               <button
                 type="button"
                 className="signOutBtn"
-                onClick={() => signOut(firebaseAuth)}
+                onClick={handleSignOut}
               >
                 <FaSignOutAlt aria-hidden="true" /> Sign out
               </button>
@@ -519,6 +578,9 @@ export default function MyList() {
               </a>
               <button type="button" onClick={copyShare}>
                 <FaCopy aria-hidden="true" /> {copied ? "Copied!" : "Copy"}
+              </button>
+              <button type="button" onClick={handleRevokeShare}>
+                <FaTrashAlt aria-hidden="true" /> Revoke
               </button>
             </div>
           )}
@@ -610,20 +672,20 @@ export default function MyList() {
           ) : (
             <div className="emptyState">
               <p>
-                {tab === "watchlist" && servicesActive
-                  ? "No matching titles in your watchlist."
+                {servicesActive && tab !== "diary"
+                  ? "No matching titles in this tab."
                   : tab === "diary"
                   ? "Your diary is empty."
                   : "Nothing here yet."}
               </p>
               <span>
-                {tab === "watchlist" && servicesActive
-                  ? `None of your watchlist titles are listed on your services in ${regionName(
+                {servicesActive && tab !== "diary"
+                  ? `None of these titles are listed on your services in ${regionName(
                       region
                     )}.`
                   : EMPTY_COPY[tab]}
               </span>
-              {tab === "watchlist" && servicesActive ? (
+              {servicesActive && tab !== "diary" ? (
                 <button type="button" onClick={() => setOnlyMyServices(false)}>
                   Clear filter
                 </button>

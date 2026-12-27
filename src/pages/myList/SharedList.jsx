@@ -28,7 +28,9 @@ export default function SharedList() {
       .then((data) => {
         if (!active) return;
         setShare(data);
-        if (!data) setError("This list link is invalid or was removed.");
+        if (!data || !Array.isArray(data.items)) {
+          setError("This list link is invalid or was removed.");
+        }
       })
       .catch(() => {
         if (active) setError("Could not load this shared list.");
@@ -41,6 +43,10 @@ export default function SharedList() {
       active = false;
     };
   }, [shareId]);
+
+  const items = Array.isArray(share?.items)
+    ? [...share.items].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
+    : [];
 
   return (
     <>
@@ -62,7 +68,7 @@ export default function SharedList() {
                 <div>
                   <h1>Shared Watchlist</h1>
                   <p className="account">
-                    Top {share.items.length} picks shared on Entertainment Now
+                    Top {items.length} picks shared on Entertainment Now
                   </p>
                 </div>
                 <button
@@ -75,7 +81,7 @@ export default function SharedList() {
               </div>
 
               <div className="mylistGrid">
-                {share.items.map((item, index) => {
+                {items.map((item, index) => {
                   const poster =
                     item.posterPath && url?.poster
                       ? url.poster + item.posterPath
