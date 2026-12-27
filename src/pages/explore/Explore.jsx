@@ -78,6 +78,7 @@ const Explore = () => {
 
   const fetchNextPageData = () => {
     const requestId = requestIdRef.current;
+    if (pageNum > 500) return;
     fetchDataFromApi(`/discover/${mediaType}`, {
       ...filtersRef.current,
       ...serviceParams,
@@ -210,7 +211,7 @@ const Explore = () => {
                   className="content"
                   dataLength={data?.results?.length || 0}
                   next={fetchNextPageData}
-                  hasMore={pageNum <= data?.total_pages}
+                  hasMore={pageNum <= Math.min(data?.total_pages || 0, 500)}
                   loader={<Spinner />}
                 >
                   {data?.results?.map((item, index) => {

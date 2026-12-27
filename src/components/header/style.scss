@@ -106,6 +106,55 @@
             &:hover {
                 color: var(--pink);
             }
+            &.isActive {
+                color: var(--pink);
+                @include md {
+                    &::after {
+                        content: "";
+                        position: absolute;
+                        bottom: 0;
+                        left: 10px;
+                        right: 10px;
+                        height: 2px;
+                        background: var(--pink);
+                    }
+                }
+            }
+        }
+    }
+
+    .accountEntry {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        max-width: 150px;
+        padding: 6px 10px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.06);
+        color: white;
+        font-size: 13px;
+        cursor: pointer;
+        svg {
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        span {
+            display: none;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            @include md {
+                display: inline;
+            }
+        }
+        &:hover,
+        &.isActive {
+            color: var(--pink);
+            border-color: var(--pink);
+        }
+        @include tiny {
+            padding: 4px 6px;
         }
     }
 

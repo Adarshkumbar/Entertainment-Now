@@ -28,7 +28,7 @@ Routes are declared in `src/App.jsx`.
 | Path | Page | Notes |
 | --- | --- | --- |
 | `/` | `Home` | Trending rows and hero content. |
-| `/:mediaType/:id` | `Details` | `movie` or `tv`; library/review actions. |
+| `/movie/:id`, `/tv/:id` | `Details` | Explicit `movie` or `tv` routes; library/review actions. |
 | `/search/:query` | `SearchResult` | TMDB search. |
 | `/explore/:mediaType` | `Explore` | Movie or TV discovery. |
 | `/reviews` | `Reviews` | Public Recent/Popular feed with votes and comments. |
@@ -36,7 +36,7 @@ Routes are declared in `src/App.jsx`.
 | `/lists/:listId` | `ListDetail` | Ordered items, notes, and owner reorder/remove. |
 | `/u/:uid` | `PublicProfile` | Public profile viewer with stats, Library, Diary, Reviews, and Lists tabs. |
 | `/contact` | `Contact` | Static contact page. |
-| `/mylist` | `MyList` | Protected: library/diary tabs, profile identity editor, `isPublic` toggle, share link. |
+| `/mylist` | `MyList` | Protected: All/library/diary tabs, profile identity editor, `isPublic` toggle, reusable/revocable share link. |
 | `/list/:shareId` | `SharedList` | Public share snapshot. |
 | `/login` | `Login` | Email/password, Google, and GitHub sign in. |
 | `/signup` | `SignUp` | Email/password, Google, and GitHub account creation. |
@@ -86,10 +86,12 @@ vote-field migrations. Profile documents expose `displayName`, `bio`,
 - `TitleActions` and `MyList` wire status, likes, private notes/tags, and
   Watching/Dropped tabs through `src/services/library.js`.
 - `refreshStats` recomputes denormalized counters on the profile after writes.
-- Diary create/edit/delete reconciles `watchedAt`, `lastWatchedAt`, and
-  `rewatchCount` on the library entry transactionally; known gaps G5 and G6 in
-  `docs/BACKLOG.md` cover rating/status double-counting and orphaned review
-  subcollections.
+- Status and rating writes are explicit; `watchedAt`, `lastWatchedAt`, and
+  `rewatchCount` are derived solely from diary entries to avoid double-counting.
+- Diary create/edit/delete reconciles those fields on the library entry
+  transactionally. Deleting a review or clearing its body first removes child
+  `votes/*` and `comments/*` in chunks while the parent exists, using
+  `isReviewOwner(reviewId)` in rules for the cascade.
 
 ### Lists and shares
 
@@ -97,24 +99,27 @@ vote-field migrations. Profile documents expose `displayName`, `bio`,
   `ListDetail`, `ListFormModal`, and `AddToListModal` wire create/edit/delete,
   ranked ordering, item notes, and entry points in Header, My List, and
   TitleActions.
-- `src/services/myList.js` creates the public top-10 share snapshot.
+- `src/services/myList.js` publishes a deterministic `share_${uid}` public
+  top-10 snapshot with `rank` fields and supports revoking it with `deleteShare`.
 - Public list access is controlled by `lists/{listId}.isPublic`; shares are
   public snapshots capped at 10 items.
 
 ### Where to watch
 
 - `src/services/watchProviders.js` fetches `/{mediaType}/{id}/watch/providers`
-  and `/watch/providers/{mediaType}` through `/api/tmdb`; the proxy allows the
-  `watch` root alongside `movie`/`tv`.
+  and `/watch/providers/{movie|tv}` through `/api/tmdb`; `fetchCombinedProviderCatalog`
+  dedupes the full movie + TV catalogs, and failed lookups throw so the UI can
+  show an error and retry.
 - `WatchRegionContext` persists the selected region and subscription provider
-  IDs in `localStorage` (no Firestore writes), so choices survive reloads.
+  IDs in `localStorage` (no Firestore writes) and clears them on sign-out or
+  account switch.
 - `WhereToWatch` renders provider badges on detail pages with region selection,
   "my services" highlights, external TMDB link, and empty/error/loading states.
 - Explore filters `/discover/{mediaType}` with `with_watch_providers` and
-  `watch_region`; My List filters the watchlist client-side with bounded,
-  session-cached provider lookups. Both use OR semantics (`|` for TMDB
-  `with_watch_providers`, `.some()` locally) across flatrate, free, rent, and
-  buy, and toggling services preserves genre/sort.
+  `watch_region`; My List filters all library tabs (except Diary) client-side
+  with bounded, session-cached provider lookups. Both use OR semantics (`|` for
+  TMDB `with_watch_providers`, `.some()` locally) across flatrate, free, rent,
+  and buy, and toggling services preserves genre/sort.
 
 ### Reviews feed
 
@@ -137,8 +142,10 @@ nonzero-counter reviews preserves counters and keeps them visible in Popular.
 
 Endpoints:
 
-- `GET /api/tmdb?endpoint=/movie/550&...` - allow-listed TMDB proxy.
-- `POST /api/chat` - authenticated AI chat/streaming endpoint.
+- `GET /api/tmdb?endpoint=/movie/550&...` - TMDB proxy with exact path-pattern
+  and bounded query-key allow-lists; errors are not cached.
+- `POST /api/chat` - authenticated AI chat/streaming endpoint; caller system
+  prompts are ignored and `MOCK_AUTH` is local-dev only.
 - `POST /api/recommend` - optional AI recommendations; deterministic mock mode
   when `OPENAI_API_KEY` is unset.
 
@@ -150,7 +157,10 @@ Endpoints:
 - A public profile unlocks read-only access to that user's library, diary,
   public reviews, and public lists via `/u/:uid`; private notes, tags, and
   emails are never shown.
-- Reviews, comments, media comments, and shares are publicly readable.
+- Reviews, comments, media comments, and shares are publicly readable; a
+  review author can delete its child votes/comments for cascade cleanup.
+- Profile `stats`, library/diary media identity, and diary `watchedOn`
+  timestamps are validated on writes; clients cannot forge stats or media IDs.
 - Lists are readable when public or owned.
 - Clients cannot write `media/{mediaKey}` aggregate documents.
 

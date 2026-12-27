@@ -227,9 +227,21 @@
   }
 
   .servicesPickerError {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
     font-size: 0.85rem;
     color: #ff6b6b;
     margin: 0;
+
+    button {
+      padding: 0.3rem 0.7rem;
+      border: 1px solid currentColor;
+      border-radius: 6px;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+    }
   }
 
   .servicesGrid {

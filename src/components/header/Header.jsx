@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { FaUserCircle } from "react-icons/fa";
 import { HiOutlineSearch } from "react-icons/hi"; //search icon
 import { SlMenu } from "react-icons/sl"; //hamberger icon
 import { VscChromeClose } from "react-icons/vsc"; //close icon
@@ -8,8 +9,10 @@ import "./style.scss";
 
 import logo from "../../assets/logo.svg";
 import ContentWrapper from "../contentWrapper/contentWrapper";
+import { useAuth } from "../../context/AuthContext";
 
 const Header = () => {
+  const { user } = useAuth();
   const [show, setShow] = useState("top"); // creating scrolling effect with this
   const lastScrollY = useRef(0);
   const [mobileMenu, setMobileMenu] = useState(false); // hamberger munu
@@ -45,14 +48,28 @@ useEffect(()=>{
    },[mobileMenu])
 
 
+  const isActive = (type) => {
+    const path = location.pathname;
+    if (type === "movie") {
+      return path.startsWith("/explore/movie") || path.startsWith("/movie/");
+    }
+    if (type === "tv") {
+      return path.startsWith("/explore/tv") || path.startsWith("/tv/");
+    }
+    if (type === "lists") {
+      return path.startsWith("/lists") || path.startsWith("/list/");
+    }
+    if (type === "mylist") {
+      return path.startsWith("/mylist") || path.startsWith("/u/");
+    }
+    return path.startsWith(`/${type}`);
+  };
+
   const searchQueryHandler = (event) => {
-    if (event.key === "Enter" && query.length > 0) {
-      navigate(`/search/${query}`); //means go to search page . cuz path-> /search/:query (params)
-      // console.log(`/search/${query}`);
-      setTimeout(() => {
-        //making search bar disable after one sec after search
-        setShowSearch(false);
-      }, 1000);
+    if (event.key === "Enter" && query.trim().length > 0) {
+      navigate(`/search/${encodeURIComponent(query.trim())}`);
+      setQuery("");
+      setShowSearch(false);
     }
   };
 
@@ -101,26 +118,59 @@ useEffect(()=>{
           </div>
           <ul className="menuItems">
             {/* onclick navigate to desired route/page */}
-            <li className="menuItem" onClick={() => navigationHandler("movie")}>
+            <li
+              className={`menuItem ${isActive("movie") ? "isActive" : ""}`}
+              onClick={() => navigationHandler("movie")}
+            >
               Movies
             </li>
-            <li className="menuItem" onClick={() => navigationHandler("tv")}>
+            <li
+              className={`menuItem ${isActive("tv") ? "isActive" : ""}`}
+              onClick={() => navigationHandler("tv")}
+            >
               Shows
             </li>
-            <li className="menuItem" onClick={() => navigationHandler("reviews")}>
+            <li
+              className={`menuItem ${isActive("reviews") ? "isActive" : ""}`}
+              onClick={() => navigationHandler("reviews")}
+            >
               Reviews
             </li>
-            <li className="menuItem" onClick={() => navigationHandler("lists")}>
+            <li
+              className={`menuItem ${isActive("lists") ? "isActive" : ""}`}
+              onClick={() => navigationHandler("lists")}
+            >
               Lists
             </li>
-            <li className="menuItem" onClick={()=>navigationHandler("mylist")}>MyList</li>
-            <li className="menuItem" onClick={() => navigationHandler("contact")}>
+            <li
+              className={`menuItem ${isActive("mylist") ? "isActive" : ""}`}
+              onClick={() => navigationHandler("mylist")}
+            >
+              MyList
+            </li>
+            <li
+              className={`menuItem ${isActive("contact") ? "isActive" : ""}`}
+              onClick={() => navigationHandler("contact")}
+            >
               Contact
             </li>
             <li className="menuItem">
               <HiOutlineSearch onClick={openSearch} />
             </li>
           </ul>
+
+          <button
+            type="button"
+            className={`accountEntry ${isActive("mylist") ? "isActive" : ""}`}
+            onClick={() => {
+              setMobileMenu(false);
+              navigate(user ? "/mylist" : "/login");
+            }}
+            aria-label={user ? "Open your account" : "Sign in"}
+          >
+            <FaUserCircle aria-hidden="true" />
+            <span>{user ? user.displayName || "Account" : "Sign in"}</span>
+          </button>
 
           <div className="mobileMenuItems">
             <HiOutlineSearch onClick={openSearch} />
@@ -141,7 +191,12 @@ useEffect(()=>{
                   onKeyUp={searchQueryHandler}
                   onChange={(e) => setQuery(e.target.value)}
                 />
-                <VscChromeClose onClick={() => setShowSearch(false)} />
+                <VscChromeClose
+                  onClick={() => {
+                    setQuery("");
+                    setShowSearch(false);
+                  }}
+                />
               </div>
             </ContentWrapper>
           </div>

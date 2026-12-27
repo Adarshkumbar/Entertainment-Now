@@ -1,24 +1,46 @@
 import type { Handler, HandlerEvent } from "@netlify/functions";
 import { env } from "../lib/env";
 
-// Serverless TMDB proxy for production (Netlify Functions).
-// The secret TMDB token lives in the Netlify environment (TMDB_TOKEN) and is
-// never shipped to the browser. Only a small allow-list of read endpoints is
-// exposed to prevent the function from becoming an open proxy.
-
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 
-const ALLOWED_ROOTS = new Set([
-  "configuration",
-  "genre",
-  "trending",
-  "movie",
-  "tv",
-  "discover",
-  "search",
-  "person",
-  "collection",
-  "watch",
+const ALLOWED_ENDPOINTS: RegExp[] = [
+  /^configuration$/,
+  /^genre\/(movie|tv)\/list$/,
+  /^trending\/(all|movie|tv)\/(day|week)$/,
+  /^(movie|tv)\/(popular|top_rated|upcoming|now_playing|on_the_air|airing_today)$/,
+  /^(movie|tv)\/[1-9]\d*$/,
+  /^(movie|tv)\/[1-9]\d*\/(videos|credits|similar|recommendations|watch\/providers)$/,
+  /^(person|collection)\/[1-9]\d*$/,
+  /^person\/[1-9]\d*\/(movie_credits|tv_credits)$/,
+  /^discover\/(movie|tv)$/,
+  /^search\/(multi|movie|tv|person)$/,
+  /^watch\/providers\/(movie|tv)$/,
+];
+
+const ALLOWED_PARAMS = new Set([
+  "language",
+  "region",
+  "page",
+  "include_adult",
+  "include_null_first_air_dates",
+  "query",
+  "year",
+  "primary_release_year",
+  "first_air_date_year",
+  "sort_by",
+  "with_genres",
+  "with_watch_providers",
+  "watch_region",
+  "with_watch_monetization_types",
+  "with_original_language",
+  "primary_release_date.gte",
+  "primary_release_date.lte",
+  "first_air_date.gte",
+  "first_air_date.lte",
+  "vote_average.gte",
+  "vote_average.lte",
+  "vote_count.gte",
+  "append_to_response",
 ]);
 
 interface JsonResult {
@@ -35,7 +57,8 @@ const json = (
   statusCode,
   headers: {
     "Content-Type": "application/json",
-    "Cache-Control": "public, max-age=60",
+    "Cache-Control":
+      statusCode >= 200 && statusCode < 300 ? "public, max-age=60" : "no-store",
     ...extraHeaders,
   },
   body: typeof payload === "string" ? payload : JSON.stringify(payload),
@@ -54,19 +77,25 @@ export const handler: Handler = async (event: HandlerEvent): Promise<JsonResult>
   const params = event.queryStringParameters ?? {};
   const rawEndpoint = params.endpoint ?? "";
   const endpoint = rawEndpoint.split("?")[0].trim();
-
-  // Normalize to "/resource/..." and validate against the allow-list.
   const normalized = endpoint.replace(/^\/+|\/+$/g, "");
-  const root = normalized.split("/")[0];
-  if (!normalized || !ALLOWED_ROOTS.has(root)) {
+
+  if (!ALLOWED_ENDPOINTS.some((pattern) => pattern.test(normalized))) {
     return json(400, { error: "Invalid or disallowed endpoint" });
   }
 
-  // Forward every query param except our internal `endpoint` marker.
+  const entries = Object.entries(params).filter(
+    ([key, value]) => key !== "endpoint" && value != null
+  );
+  if (entries.length > 20) {
+    return json(400, { error: "Too many query parameters" });
+  }
+
   const forwardParams = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (key === "endpoint" || value == null) continue;
-    forwardParams.set(key, value);
+  for (const [key, value] of entries) {
+    if (!ALLOWED_PARAMS.has(key) || String(value).length > 200) {
+      return json(400, { error: "Invalid or disallowed query parameter" });
+    }
+    forwardParams.set(key, String(value));
   }
   const query = forwardParams.toString();
   const targetUrl = `${TMDB_BASE_URL}/${normalized}${query ? `?${query}` : ""}`;
@@ -83,7 +112,7 @@ export const handler: Handler = async (event: HandlerEvent): Promise<JsonResult>
       statusCode: upstream.status,
       headers: {
         "Content-Type": "application/json",
-        "Cache-Control": "public, max-age=60",
+        "Cache-Control": upstream.ok ? "public, max-age=60" : "no-store",
       },
       body,
     };

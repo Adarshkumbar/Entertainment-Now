@@ -46,7 +46,7 @@ Reelgood:
 ## Existing-feature gaps (fix before new features)
 
 Cross-checked the shipped features against the code. Fix these data/UI
-inconsistencies first; G1-G4 are fixed, and G5-G14 remain Medium/Low severity.
+inconsistencies first; G1-G14 are fixed.
 
 ### G1. Where-to-watch filter semantics disagree (High) - Done
 
@@ -101,77 +101,101 @@ inconsistencies first; G1-G4 are fixed, and G5-G14 remain Medium/Low severity.
   My List (`Edit profile`, `View public profile`, display name) and ReviewCard
   author links. Granular per-section privacy remains in feature #2.
 
-### G5. Rating and status changes create inconsistent watch history (Medium)
+### G5. Rating and status changes create inconsistent watch history (Medium) - Done
 
 - Evidence: `src/services/library.js:185-189,211-216` auto-marks `watched` with
   `watchedAt` on rating and increments `rewatchCount` on repeated
   `setStatus("watched")`, duplicating `src/services/reviews.js:156-158` without a
   diary entry.
-- Fix: make status/rating transitions explicit and diary-consistent; avoid
-  double-counting rewatches.
+- Fix applied: `setStatus` only changes `status`/`updatedAt` and `setRating`
+  only changes `rating`/`ratedAt`/`updatedAt`; watch history (`watchedAt`,
+  `lastWatchedAt`, `rewatchCount`) is derived solely from diary entries by
+  `src/services/reviews.js`, eliminating phantom watches and rewatch
+  double-counting.
 
-### G6. Deletes leave orphans and destructive actions lack confirmation (Medium)
+### G6. Deletes leave orphans and destructive actions lack confirmation (Medium) - Done
 
 - Evidence: `src/services/reviews.js:253-255,273-289` deletes the review doc but
   leaves `reviews/{id}/comments/*` and `votes/*` readable per
   `firestore.rules:255-256`; `src/pages/myList/MyList.jsx:371-386` deletes the
   whole library doc from the Rated tab with no confirmation; `status: null` docs
   with only notes/tags appear in no tab.
-- Fix: clean up subcollections on review delete, confirm destructive actions,
-  and surface status-less library entries in an "All" tab.
+- Fix applied: `deleteReviewChildren`/`deleteReviewWithChildren` clean up
+  `votes/*` and `comments/*` in chunks of 450 before deleting the review;
+  `firestore.rules` adds `isReviewOwner(reviewId)` so the author can delete
+  child docs while the parent exists; emulator tests cover author cascade
+  deletion. My List adds an "All" tab for `status: null` entries and confirms
+  full library/diary deletions and share revocation.
 
-### G7. Provider catalog and lookup errors mislead users (Medium)
+### G7. Provider catalog and lookup errors mislead users (Medium) - Done
 
 - Evidence: `src/services/watchProviders.js:155-174,191-207` swallows proxy
   errors (reported as "not available") and truncates the catalog to 60 movie
   providers; `src/components/watchProviders/MyServicesPicker.jsx:23` never loads
   TV providers; `src/pages/myList/MyList.jsx:323-343` applies the active service
   filter only to the Watchlist tab.
-- Fix: surface errors, load full movie + TV catalogs, and apply the filter to
-  all relevant library tabs or disable it explicitly.
+- Fix applied: `fetchWatchProviders` throws and evicts failed cache entries;
+  `fetchProviderCatalog` no longer truncates; `fetchCombinedProviderCatalog`
+  dedupes full movie + TV catalogs with a Retry control; the "my services"
+  filter works on all library tabs and shows errors in My List and
+  `WhereToWatch`.
 
-### G8. Details page metadata and error states (Medium)
+### G8. Details page metadata and error states (Medium) - Done
 
 - Evidence: `src/pages/details/detailsBanner/DetailsBanner.jsx:31-39,58,67,75-78`
   uses `release_date` for TV (shows current year), filters TMDB job
   `"ScreenPlay"` instead of `"Screenplay"`, and builds `url.backdrop +
   data.backdrop_path` without a null check; `src/pages/details/Details.jsx:18-25,40-52`
   ignores fetch errors; `src/App.jsx:75` accepts any `:mediaType`.
-- Fix: use `first_air_date` for TV, correct job names, guard image URLs, show
-  error state, and validate `movie|tv`.
+- Fix applied: `DetailsBanner` uses `first_air_date` for TV years and dates,
+  matches `"Screenplay"` case-insensitively, guards backdrop/poster URLs, and
+  shows TV episode runtime; `Details` renders an error state and skips null
+  URLs; `useFetch` supports null URLs; `App.jsx` uses explicit `/movie/:id` and
+  `/tv/:id` routes.
 
-### G9. Share snapshots are permanent and unranked (Medium)
+### G9. Share snapshots are permanent and unranked (Medium) - Done
 
 - Evidence: `src/pages/myList/MyList.jsx:407-419`, `src/services/myList.js:7-36`,
   `src/pages/myList/SharedList.jsx:65` create a new random share on every click
   with no list/update/delete UI and no `share.items` guard.
-- Fix: reuse or revoke shares, allow ranked ordering, and guard missing items.
+- Fix applied: `publishShare` writes a deterministic `share_${uid}` snapshot
+  with `rank` on each of the top 10 items, `deleteShare` revokes it, My List
+  updates or revokes the same link, and `SharedList` sorts by rank and guards
+  missing `items`.
 
-### G10. Search/Explore stale pagination and TMDB page cap (Medium)
+### G10. Search/Explore stale pagination and TMDB page cap (Medium) - Done
 
 - Evidence: `src/pages/searchResult/SearchResult.jsx:50-66,89` appends results
   from cancelled queries; `SearchResult.jsx:89` and
   `src/pages/explore/Explore.jsx:210` ignore TMDB's 500-page cap.
-- Fix: cancellation guard and cap `pageNum <= Math.min(data.total_pages, 500)`.
+- Fix applied: `SearchResult` uses a request id to cancel stale initial and
+  pagination responses; both `SearchResult` and `Explore` cap pagination at
+  `Math.min(total_pages, 500)`.
 
-### G11. Netlify proxy and AI endpoint hardening (Medium)
+### G11. Netlify proxy and AI endpoint hardening (Medium) - Done
 
 - Evidence: `netlify/functions/tmdb.ts:11-22,38,58-72,86` forwards open-ended
   queries with no rate limit and caches 4xx/5xx for 60s;
   `netlify/functions/chat.ts:29-49,97-100` trusts caller `system` prompts;
   `netlify/lib/auth.ts:37-40` skips token verification when `MOCK_AUTH=true`.
-- Fix: tighten endpoint/query allow-list, do not cache errors, strip caller
-  system role, and guard mock auth outside local dev.
+- Fix applied: `tmdb.ts` enforces exact endpoint path patterns and a bounded
+  query-key allow-list, and sets `Cache-Control: no-store` on errors; `chat.ts`
+  ignores caller `system` messages/`body.system` and caps message count/length;
+  `env.ts` gates `MOCK_AUTH` to `NETLIFY_DEV`/`CONTEXT=dev` only.
 
-### G12-G14. Low-severity polish
+### G12-G14. Low-severity polish - Done
 
 - G12: header has no active-route highlight or account entry, and Enter-only
   search never clears `query` (`src/components/header/Header.jsx:48-57,99-117,132-137`).
 - G13: `signOut` has no error handling; region/providers persist across account
   switches (`src/pages/myList/MyList.jsx:480`, `src/context/WatchRegionContext.jsx:13-14`).
-- G14: `validMedia` is checked on library/diary create but not update, owners can
-  forge their own `stats`, and the rules test uses a string `watchedOn` fixture
-  (`firestore.rules:157-161,184-191,204-208`, `rules-tests/run.mjs:198-214`).
+- G12 fix: `Header` highlights the active route, adds an account entry, and
+  clears the search query on submit/close.
+- G13 fix: `MyList` handles `signOut` errors and calls `resetWatchRegion`, which
+  clears region/provider preferences on sign-out or account switch.
+- G14 fix: `validMedia`, immutable media identity, timestamp `watchedOn`, and
+  `validStats` are enforced on library/diary/profile updates; the emulator
+  fixture uses a timestamp and adds validation tests (52/52 pass).
 
 ## New features (after gaps)
 
@@ -192,7 +216,7 @@ inconsistencies first; G1-G4 are fixed, and G5-G14 remain Medium/Low severity.
 
 ### 2. Profile identity and granular privacy - Medium
 
-- Status: `[ ]`
+- Status: `[~]`
 - Why: `updateProfile` and rules already allow `displayName`, `photoURL`, and
   `bio`, but My List only shows email. Trakt's top roadmap item is granular
   sharing: public profile with private collection, watchlist, or history.
@@ -204,7 +228,7 @@ inconsistencies first; G1-G4 are fixed, and G5-G14 remain Medium/Low severity.
 
 ### 3. Public profile viewer and share polish - Medium
 
-- Status: `[ ]`
+- Status: `[x]`
 - Why: `isPublic` profile/library/diary reads and `/list/:shareId` exist, but
   there is no public profile route or author links from reviews.
 - Includes: `/u/:uid` profile view (stats, reviews, public library/diary/lists),
@@ -366,3 +390,9 @@ inconsistencies first; G1-G4 are fixed, and G5-G14 remain Medium/Low severity.
 - `[x]` Preserve nonzero legacy review vote counters and backfill missing
   `score` safely (G3).
 - `[x]` Profile identity editor and `/u/:uid` public profile viewer (G4).
+- `[x]` Existing-feature gaps G5-G14: diary-derived watch history and cascade
+  review deletion, provider error/catalog fixes and filters, details metadata
+  and error states, reusable/rankable/revocable shares, bounded pagination with
+  cancellation, hardened TMDB/AI functions and mock-auth gating, header
+  navigation polish, account-scoped watch preferences, and stricter Firestore
+  validation (52 emulator tests).

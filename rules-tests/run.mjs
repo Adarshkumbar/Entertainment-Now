@@ -203,8 +203,8 @@ await test("owner can create a valid diary entry", async () => {
       mediaType: "movie",
       tmdbId: 550,
       title: "Fight Club",
-      watchedOn: "2024-01-01",
-      isRewatch: false,
+      watchedOn: new Date("2024-01-01T12:00:00"),
+      rewatch: false,
       rating: 8.5,
       review: "Still great.",
       containsSpoilers: false,
@@ -714,7 +714,11 @@ await test("diary updates validate tags", async () => {
   await assertSucceeds(
     setDoc(
       doc(alice, "users/alice/diary/d1"),
-      libDoc({ review: "", hasReview: false })
+      libDoc({
+        review: "",
+        hasReview: false,
+        watchedOn: new Date("2024-01-01T12:00:00"),
+      })
     )
   );
   await assertFails(
@@ -745,6 +749,87 @@ await test("list and share updates validate payloads", async () => {
     updateDoc(doc(alice, "shares/s1"), {
       items: [{ tmdbId: 550, mediaType: "movie", title: "Fight Club" }],
     })
+  );
+});
+
+await test("review author can delete votes and comments with their review", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "reviews/cleanup"), reviewDoc())
+  );
+  await assertSucceeds(
+    setDoc(doc(bob, "reviews/cleanup/votes/bob"), {
+      uid: "bob",
+      value: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+  );
+  await assertSucceeds(
+    setDoc(doc(bob, "reviews/cleanup/comments/bc1"), commentDoc({ uid: "bob" }))
+  );
+  await assertFails(deleteDoc(doc(bob, "reviews/cleanup")));
+  await assertSucceeds(deleteDoc(doc(alice, "reviews/cleanup/votes/bob")));
+  await assertSucceeds(deleteDoc(doc(alice, "reviews/cleanup/comments/bc1")));
+  await assertSucceeds(deleteDoc(doc(alice, "reviews/cleanup")));
+});
+
+await test("profile stats are validated on writes", async () => {
+  const validStats = {
+    watchlist: 1,
+    watched: 2,
+    favorites: 3,
+    ratings: 4,
+    reviews: 5,
+    lists: 6,
+  };
+  await assertSucceeds(
+    setDoc(doc(alice, "users/alice"), { isPublic: false, stats: validStats })
+  );
+  await assertFails(
+    updateDoc(doc(alice, "users/alice"), { stats: { ...validStats, extra: 1 } })
+  );
+  await assertFails(
+    updateDoc(doc(alice, "users/alice"), {
+      stats: { ...validStats, watchlist: "1" },
+    })
+  );
+  await assertFails(
+    updateDoc(doc(alice, "users/alice"), {
+      stats: { watchlist: 1 },
+    })
+  );
+});
+
+await test("library and diary updates protect media identity and timestamp", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "users/alice/library/libUpdate"), libDoc())
+  );
+  await assertFails(
+    updateDoc(doc(alice, "users/alice/library/libUpdate"), { tmdbId: 10 })
+  );
+  await assertFails(
+    updateDoc(doc(alice, "users/alice/library/libUpdate"), { mediaType: "tv" })
+  );
+  await assertSucceeds(
+    updateDoc(doc(alice, "users/alice/library/libUpdate"), { status: "watched" })
+  );
+
+  await assertSucceeds(
+    setDoc(doc(alice, "users/alice/diary/dUpdate"), {
+      ...libDoc({ review: "", hasReview: false }),
+      watchedOn: new Date("2024-01-01T12:00:00"),
+    })
+  );
+  await assertFails(
+    updateDoc(doc(alice, "users/alice/diary/dUpdate"), {
+      watchedOn: "2024-01-01",
+    })
+  );
+  await assertFails(
+    updateDoc(doc(alice, "users/alice/diary/dUpdate"), { tmdbId: 10 })
+  );
+  await assertSucceeds(
+    updateDoc(doc(alice, "users/alice/diary/dUpdate"), { tags: ["watched"] })
   );
 });
 

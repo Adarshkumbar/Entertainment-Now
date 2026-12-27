@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 
 import { useWatchRegion } from "../../context/WatchRegionContext";
 import {
-  fetchProviderCatalog,
+  fetchCombinedProviderCatalog,
   providerLogoUrl,
 } from "../../services/watchProviders";
 import Img from "../lazyLoadImage/Img";
@@ -16,11 +16,11 @@ function MyServicesPicker({ onDone }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let active = true;
     setLoading(true);
     setError("");
-    fetchProviderCatalog()
+    fetchCombinedProviderCatalog()
       .then((providers) => {
         if (active) setCatalog(providers);
       })
@@ -34,6 +34,8 @@ function MyServicesPicker({ onDone }) {
       active = false;
     };
   }, []);
+
+  useEffect(() => load(), [load]);
 
   return (
     <div className="servicesPicker">
@@ -54,9 +56,12 @@ function MyServicesPicker({ onDone }) {
         </div>
       )}
       {!loading && error && (
-        <p className="servicesPickerError" role="alert">
-          {error}
-        </p>
+        <div className="servicesPickerError" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={load}>
+            Retry
+          </button>
+        </div>
       )}
       {!loading && !error && (
         <div className="servicesGrid">

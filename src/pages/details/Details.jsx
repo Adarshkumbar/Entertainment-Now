@@ -14,13 +14,42 @@ import TitleComments from "../../components/comments/TitleComments";
 import WhereToWatch from "../../components/watchProviders/WhereToWatch";
 
 function Details() {
-  // Below useStates are used for Api calls to get videos, cast
   const { mediaType, id } = useParams();
-  const { data: media, loading: mediaLoading } = useFetch(`/${mediaType}/${id}`);
-  const { data, loading } = useFetch(`/${mediaType}/${id}/videos`); // api call for videos
+  const validType = mediaType === "movie" || mediaType === "tv";
+  const { data: media, loading: mediaLoading, error: mediaError } = useFetch(
+    validType ? `/${mediaType}/${id}` : null
+  );
+  const { data, loading } = useFetch(
+    validType ? `/${mediaType}/${id}/videos` : null
+  );
   const { data: credits, loading: creditsLoading } = useFetch(
-    `/${mediaType}/${id}/credits`
-  ); // api call for credits i.e caste and director
+    validType ? `/${mediaType}/${id}/credits` : null
+  );
+
+  if (!validType || mediaError || (!mediaLoading && !media)) {
+    return (
+      <>
+        <Header />
+        <div className="myListPage">
+          <ContentWrapper>
+            <div className="emptyState">
+              <p>
+                {mediaError
+                  ? "Could not load this title."
+                  : "We couldn't find that page."}
+              </p>
+              <span>
+                {mediaError
+                  ? "The TMDB service may be unavailable. Please try again later."
+                  : "Check the link or browse titles instead."}
+              </span>
+            </div>
+          </ContentWrapper>
+        </div>
+        <Footer />
+      </>
+    );
+  }
 
   const mediaKey = `${mediaType}_${id}`;
   const mediaSnapshot = {

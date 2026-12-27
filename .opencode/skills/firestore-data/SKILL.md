@@ -5,7 +5,8 @@ description: >-
   composite indexes, src/services, auth profiles, library/watchlist, diary,
   reviews, review votes, comments, lists, shares, public visibility, or
   migrations. Triggers: firestore.rules, firestore.indexes.json, rules-tests,
-  mediaKey, review vote, upvote, downvote, comment, library, diary, backfill.
+   mediaKey, review vote, upvote, downvote, comment, library, diary, backfill,
+   cascade, share, validStats, watchedOn.
 ---
 
 # Firestore Data Workflow
@@ -17,12 +18,18 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
 - Canonical media identity is `movie_<tmdbId>` or `tv_<tmdbId>` via
   `src/services/media.js` (`itemKey`). Never invent a different id.
 - Ratings are `0.5` to `10` in `0.5` steps.
+- Watch history (`watchedAt`, `lastWatchedAt`, `rewatchCount`) is derived from
+  diary entries, never set directly by `setRating` or `setStatus`.
 - `users/{uid}.isPublic == true` is the only way another user can read a
   profile, library, or diary.
 - Writes to library, diary, lists, shares, and votes are owner-only; reads are
   owner-only or public where allowed (`isPublic` profiles, public lists, shares).
 - Reviews, review comments, and media comments are publicly readable; writes
-  require auth and ownership.
+  require auth and ownership. A review author can delete child votes/comments
+  during cascade cleanup while the parent still exists.
+- Profile `stats`, library/diary media identity, and diary `watchedOn` timestamps
+  are validated on writes. Public shares use deterministic `share_${uid}` with
+  `rank` on each item.
 - Clients never write `media/{mediaKey}` aggregate documents.
 - Keep all reads/writes in `src/services/*`; components call services only.
 
@@ -72,7 +79,7 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
 
 ## Emulator test notes
 
-- Baseline is 49 passing tests (47 before G3 nonzero legacy counter coverage).
+- Baseline is 52 passing tests (49 before G6/G14 cascade and validation coverage).
 - Use `assertSucceeds` and `assertFails` for each access path.
 - Cover anonymous reads, owner reads/writes, other-user reads/writes, invalid
   ratings, invalid vote values, and bad counter deltas.
@@ -89,13 +96,14 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
   `users/{uid}.isPublic` value in the rule.
 - Backfill gaps: old documents may lack newly introduced fields. Query with a
   fallback or migrate before relying on ordering.
-- Legacy vote migration: `migrateReviewVoteFields` currently derives counters
-  from legacy fields only and can hit `permission-denied` when `score` is missing
-  but counters are nonzero (gap G3 in `docs/BACKLOG.md`).
-- Cross-collection consistency: diary writes now reconcile
+- Legacy vote migration: `migrateReviewVoteFields` backfills the signed-in
+  owner's reviews; rules derive `oldScore()` from counters when `score` is
+  missing so non-author votes on legacy nonzero-counter reviews work.
+- Cross-collection consistency: diary writes reconcile
   `users/{uid}/library/{mediaKey}` in a transaction (`addWatchEntry`,
-  `updateWatchEntry`, `deleteWatchEntry`); review `comments`/`votes` orphaning
-  remains gap G6 in `docs/BACKLOG.md`.
+  `updateWatchEntry`, `deleteWatchEntry`). Deleting a review or clearing its body
+  calls `deleteReviewChildren`/`deleteReviewWithChildren` to remove `votes/*`
+  and `comments/*` in chunks of 450 while the parent exists.
 
 ## Do not
 

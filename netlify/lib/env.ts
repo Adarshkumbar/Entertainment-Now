@@ -23,8 +23,10 @@ export const env = {
     clean(process.env.FIREBASE_PROJECT_ID) ??
     clean(process.env.VITE_FIREBASE_PROJECT_ID),
 
-  // Local/testing toggles
-  mockAuth: process.env.MOCK_AUTH === "true",
+  // Local/testing toggles (auth bypass is never allowed outside local dev)
+  mockAuth:
+    (process.env.NETLIFY_DEV === "true" || process.env.CONTEXT === "dev") &&
+    process.env.MOCK_AUTH === "true",
   aiMock: process.env.AI_MOCK === "true",
 } as const;
 
