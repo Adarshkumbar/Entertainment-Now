@@ -19,6 +19,7 @@ import Lists from "./pages/lists/Lists";
 import ListDetail from "./pages/lists/ListDetail";
 import PublicProfile from "./pages/profile/PublicProfile";
 import Reviews from "./pages/reviews/Reviews";
+import Stats from "./pages/stats/Stats";
 import LoadingReact from "./components/spinner/LoadingReact";
 import ProtectedRoute from "./components/protectedRoute/ProtectedRoute";
 import { WatchRegionProvider } from "./context/WatchRegionContext";
@@ -89,6 +90,14 @@ function App() {
           element={
             <ProtectedRoute>
               <MyList />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/stats"
+          element={
+            <ProtectedRoute>
+              <Stats />
             </ProtectedRoute>
           }
         />

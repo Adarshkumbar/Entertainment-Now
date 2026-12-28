@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import useFetch from "../../hooks/useFetch";
 
 import DetailsBanner from "./detailsBanner/DetailsBanner";
@@ -14,7 +14,9 @@ import TitleComments from "../../components/comments/TitleComments";
 import WhereToWatch from "../../components/watchProviders/WhereToWatch";
 
 function Details() {
-  const { mediaType, id } = useParams();
+  const { id } = useParams();
+  const { pathname } = useLocation();
+  const mediaType = pathname.split("/")[1];
   const validType = mediaType === "movie" || mediaType === "tv";
   const { data: media, loading: mediaLoading, error: mediaError } = useFetch(
     validType ? `/${mediaType}/${id}` : null
@@ -71,6 +73,7 @@ function Details() {
           crew={credits?.crew}
           data={media}
           loading={mediaLoading}
+          mediaType={mediaType}
         />
         <Cast data={credits?.cast} loading={creditsLoading} />
         <VideosSection data={data} loading={loading} />

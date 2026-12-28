@@ -4,6 +4,7 @@ import { signOut } from "firebase/auth";
 import { useSelector } from "react-redux";
 import dayjs from "dayjs";
 import {
+  FaChartBar,
   FaCopy,
   FaEdit,
   FaGlobe,
@@ -529,6 +530,13 @@ export default function MyList() {
                 onClick={() => navigate("/lists")}
               >
                 <FaList aria-hidden="true" /> My lists
+              </button>
+              <button
+                type="button"
+                className="visibilityBtn"
+                onClick={() => navigate("/stats")}
+              >
+                <FaChartBar aria-hidden="true" /> Stats
               </button>
               <button
                 type="button"

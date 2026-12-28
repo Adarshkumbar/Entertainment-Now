@@ -62,6 +62,9 @@ useEffect(()=>{
     if (type === "mylist") {
       return path.startsWith("/mylist") || path.startsWith("/u/");
     }
+    if (type === "stats") {
+      return path.startsWith("/stats");
+    }
     return path.startsWith(`/${type}`);
   };
 
@@ -102,6 +105,9 @@ useEffect(()=>{
     else if (type === "lists") {
       navigate("/lists");
     }
+    else if (type === "stats") {
+      navigate("/stats");
+    }
     setMobileMenu(false);
   };
 
@@ -141,6 +147,14 @@ useEffect(()=>{
               onClick={() => navigationHandler("lists")}
             >
               Lists
+            </li>
+            <li
+              className={`menuItem statsNavItem ${
+                isActive("stats") ? "isActive" : ""
+              }`}
+              onClick={() => navigationHandler("stats")}
+            >
+              Stats
             </li>
             <li
               className={`menuItem ${isActive("mylist") ? "isActive" : ""}`}

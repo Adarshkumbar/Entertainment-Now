@@ -1,0 +1,454 @@
+@import "../../mixin.scss";
+
+.statsPage {
+  .statsYears {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .tabBtn {
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(4, 21, 45, 0.7);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+
+      &.isActive {
+        background: var(--gradient);
+        border-color: transparent;
+      }
+    }
+  }
+
+  .statsEnriching {
+    margin-bottom: 16px;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 13px;
+  }
+
+  .metricsGrid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 28px;
+
+    @include sm {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    @include md {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    @include xl {
+      grid-template-columns: repeat(6, 1fr);
+    }
+
+    .metricCard {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 18px;
+      border-radius: 14px;
+      background: rgba(4, 21, 45, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+
+      .metricIcon {
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background: rgba(218, 47, 104, 0.16);
+        color: var(--pink);
+        font-size: 17px;
+      }
+
+      .metricBody {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+
+      .metricValue {
+        font-size: 26px;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1.1;
+      }
+
+      .metricLabel {
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.75);
+      }
+
+      .metricNote {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.45);
+      }
+    }
+  }
+
+  .privateTag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(218, 47, 104, 0.16);
+    color: var(--pink);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .reviewCallout,
+  .yearReview {
+    margin-bottom: 28px;
+    padding: 24px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: linear-gradient(
+      135deg,
+      rgba(28, 75, 145, 0.32),
+      rgba(4, 21, 45, 0.85)
+    );
+
+    h2 {
+      color: #fff;
+      font-size: 24px;
+      margin-bottom: 8px;
+      @include md {
+        font-size: 30px;
+      }
+    }
+
+    p {
+      color: rgba(255, 255, 255, 0.68);
+      font-size: 14px;
+      max-width: 620px;
+      line-height: 1.6;
+    }
+  }
+
+  .reviewCallout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+
+    .reviewYearPills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+
+      button {
+        min-height: 44px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 8px 16px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(4, 21, 45, 0.7);
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+
+        span {
+          font-size: 11px;
+          font-weight: 500;
+          color: rgba(255, 255, 255, 0.55);
+        }
+
+        &:hover {
+          border-color: var(--pink);
+          color: var(--pink);
+        }
+      }
+    }
+  }
+
+  .yearReviewHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .reviewLocked {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 24px 12px;
+    text-align: center;
+    color: #fff;
+
+    svg {
+      font-size: 28px;
+      color: var(--pink);
+    }
+
+    p {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .unlockTrack {
+      width: min(360px, 100%);
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+
+      .unlockFill {
+        height: 100%;
+        background: var(--gradient);
+        border-radius: 999px;
+      }
+    }
+  }
+
+  .reviewHighlights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 22px;
+
+    span {
+      padding: 9px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 13px;
+
+      strong {
+        color: #fff;
+      }
+    }
+  }
+
+  .topTitles {
+    h3 {
+      color: #fff;
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+
+    .topTitlesGrid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+
+      @include sm {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      @include md {
+        grid-template-columns: repeat(5, 1fr);
+      }
+
+      .topTitleCard {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 8px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(4, 21, 45, 0.75);
+        color: #fff;
+        text-align: left;
+        cursor: pointer;
+        transition: transform 0.2s ease, border-color 0.2s ease;
+
+        &:hover {
+          transform: translateY(-3px);
+          border-color: var(--pink);
+        }
+
+        img {
+          width: 100%;
+          aspect-ratio: 2 / 3;
+          object-fit: cover;
+          border-radius: 8px;
+        }
+
+        .topRank {
+          position: absolute;
+          top: 14px;
+          left: 14px;
+          width: 28px;
+          height: 28px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 8px;
+          background: var(--gradient);
+          font-weight: 800;
+          font-size: 14px;
+        }
+
+        .topInfo {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          padding: 0 2px 2px;
+
+          strong {
+            font-size: 13px;
+            @include ellipsis(2);
+          }
+
+          span {
+            font-size: 12px;
+            color: var(--pink);
+            font-weight: 700;
+          }
+        }
+      }
+    }
+  }
+
+  .statsPanels {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-bottom: 28px;
+
+    @include lg {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .statsPanel {
+      padding: 20px;
+      border-radius: 14px;
+      background: rgba(4, 21, 45, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+
+      h3 {
+        color: #fff;
+        font-size: 17px;
+        margin-bottom: 16px;
+      }
+    }
+  }
+
+  .statsMuted {
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .barList {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    .barMeta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 13px;
+    }
+
+    .barTrack {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+
+      .barFill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--gradient);
+      }
+    }
+  }
+
+  .monthChart {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 170px;
+
+    .monthBar {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+
+      .monthTrack {
+        width: 100%;
+        flex: 1;
+        display: flex;
+        align-items: flex-end;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.06);
+        overflow: hidden;
+      }
+
+      .monthFill {
+        width: 100%;
+        background: var(--gradient);
+        border-radius: 6px 6px 0 0;
+      }
+
+      .monthCount {
+        font-size: 11px;
+        color: #fff;
+        height: 14px;
+      }
+
+      .monthLabel {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.6);
+      }
+    }
+  }
+
+  .librarySummary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 14px;
+    background: rgba(28, 75, 145, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+
+    h3 {
+      color: #fff;
+      font-size: 17px;
+      width: 100%;
+    }
+
+    .libraryChips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+
+      span {
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 13px;
+      }
+    }
+  }
+}
