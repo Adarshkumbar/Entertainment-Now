@@ -4,6 +4,8 @@ import { useDispatch } from "react-redux";
 
 import { fetchDataFromApi } from "./utils/api";
 import { getApiConfiguration, getGenres } from "./store/homeSlice";
+import type { Genre } from "./store/homeSlice";
+import type { AppDispatch } from "./store/store";
 
 import Home from "./pages/home/Home";
 import Details from "./pages/details/Details";
@@ -23,15 +25,27 @@ import LoadingReact from "./components/spinner/LoadingReact";
 import ProtectedRoute from "./components/protectedRoute/ProtectedRoute";
 import { WatchRegionProvider } from "./context/WatchRegionContext";
 
+type TmdbConfigurationResponse = {
+  images?: {
+    secure_base_url?: string;
+  };
+};
+
+type GenreListResponse = {
+  genres?: Genre[] | null;
+};
+
 function App() {
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
 
   useEffect(() => {
     let active = true;
 
     const fetchApiConfig = async () => {
       try {
-        const res = await fetchDataFromApi("/configuration");
+        const res = await fetchDataFromApi<TmdbConfigurationResponse>(
+          "/configuration"
+        );
         const imageBase = res?.images?.secure_base_url;
         if (!active || !imageBase) return;
         dispatch(
@@ -49,10 +63,10 @@ function App() {
     const genresCall = async () => {
       try {
         const [tv, movie] = await Promise.all([
-          fetchDataFromApi("/genre/tv/list"),
-          fetchDataFromApi("/genre/movie/list"),
+          fetchDataFromApi<GenreListResponse>("/genre/tv/list"),
+          fetchDataFromApi<GenreListResponse>("/genre/movie/list"),
         ]);
-        const allGenres = {};
+        const allGenres: Record<string, Genre> = {};
         [...(tv?.genres || []), ...(movie?.genres || [])].forEach((genre) => {
           allGenres[genre.id] = genre;
         });

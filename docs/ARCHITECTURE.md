@@ -23,7 +23,7 @@ Browser
 
 ## Routes
 
-Routes are declared in `src/App.jsx`.
+Routes are declared in `src/App.tsx`.
 
 | Path | Page | Notes |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ through `src/services/firestoreUtils.ts`.
 
 ### TMDB content
 
-`App.jsx` loads image configuration and genres through `src/utils/api.ts`. The
+`App.tsx` loads image configuration and genres through `src/utils/api.ts`. The
 API client calls `/api/tmdb`; the Netlify function adds `TMDB_TOKEN` and forwards
 to `https://api.themoviedb.org/3`.
 
