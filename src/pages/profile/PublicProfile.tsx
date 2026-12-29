@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import dayjs from "dayjs";
+import type { Timestamp } from "firebase/firestore";
 import { FaGlobe, FaLock, FaPen, FaShieldAlt } from "react-icons/fa";
 
 import "../myList/mylist.scss";
@@ -31,60 +32,76 @@ import {
   sectionEnabled,
   subscribeProfile,
 } from "../../services/users";
+import type { RootState } from "../../store/store";
+import type {
+  CuratedList,
+  DiaryEntry,
+  LibraryEntry,
+  ProfileSection,
+  ProfileStats,
+  Review,
+  UserProfileWithId,
+  WatchStatus,
+} from "../../types/domain";
 
-const TABS = [
+type ProfileTab = {
+  key: ProfileSection;
+  label: string;
+};
+
+type ProfileStatus = "loading" | "ready" | "unavailable" | "error";
+
+const TABS: ProfileTab[] = [
   { key: "library", label: "Library" },
   { key: "diary", label: "Diary" },
   { key: "reviews", label: "Reviews" },
   { key: "lists", label: "Lists" },
 ];
 
-const STATUS_LABELS = {
+const STATUS_LABELS: Record<WatchStatus, string> = {
   watchlist: "Watchlist",
   watching: "Watching",
   watched: "Watched",
   dropped: "Dropped",
 };
 
-const EMPTY_LOADED = {
+const EMPTY_LOADED: Record<ProfileSection, boolean> = {
   library: false,
   diary: false,
   reviews: false,
   lists: false,
 };
 
-const EMPTY_ERRORS = {
+const EMPTY_ERRORS: Record<ProfileSection, string> = {
   library: "",
   diary: "",
   reviews: "",
   lists: "",
 };
 
-const formatDate = (value) =>
-  value?.toDate
-    ? dayjs(value.toDate()).format("MMM D, YYYY")
-    : value
-    ? dayjs(value).format("MMM D, YYYY")
-    : "";
+const formatDate = (value: Timestamp | null | undefined) =>
+  value ? dayjs(value.toDate()).format("MMM D, YYYY") : "";
 
-const mediaPath = (item) =>
+const mediaPath = (item: { mediaType: string; tmdbId: number | string }) =>
   `/${item.mediaType === "tv" ? "tv" : "movie"}/${item.tmdbId}`;
 
 export default function PublicProfile() {
-  const { uid } = useParams();
+  const { uid } = useParams<{ uid: string }>();
   const { user } = useAuth();
-  const { url } = useSelector((state) => state.home);
+  const { url } = useSelector((state: RootState) => state.home);
   const navigate = useNavigate();
 
-  const [profile, setProfile] = useState(null);
-  const [profileStatus, setProfileStatus] = useState("loading");
-  const [tab, setTab] = useState("library");
-  const [library, setLibrary] = useState([]);
-  const [diary, setDiary] = useState([]);
-  const [reviews, setReviews] = useState([]);
-  const [lists, setLists] = useState([]);
-  const [loadedSections, setLoadedSections] = useState(EMPTY_LOADED);
-  const [sectionErrors, setSectionErrors] = useState(EMPTY_ERRORS);
+  const [profile, setProfile] = useState<UserProfileWithId | null>(null);
+  const [profileStatus, setProfileStatus] = useState<ProfileStatus>("loading");
+  const [tab, setTab] = useState<ProfileSection>("library");
+  const [library, setLibrary] = useState<LibraryEntry[]>([]);
+  const [diary, setDiary] = useState<DiaryEntry[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [lists, setLists] = useState<CuratedList[]>([]);
+  const [loadedSections, setLoadedSections] =
+    useState<Record<ProfileSection, boolean>>(EMPTY_LOADED);
+  const [sectionErrors, setSectionErrors] =
+    useState<Record<ProfileSection, string>>(EMPTY_ERRORS);
   const [showEdit, setShowEdit] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -211,7 +228,7 @@ export default function PublicProfile() {
       setLists([]);
       return undefined;
     }
-    const handleData = (data) => {
+    const handleData = (data: CuratedList[]) => {
       setLists(isOwner ? data : data.filter((item) => item.isPublic === true));
       setLoadedSections((prev) => ({ ...prev, lists: true }));
       setSectionErrors((prev) => ({ ...prev, lists: "" }));
@@ -228,17 +245,19 @@ export default function PublicProfile() {
     return subscribePublicUserLists(uid, handleData, handleError);
   }, [uid, canReadLists, isOwner]);
 
-  const posterFor = (item) =>
+  const posterFor = (item: { posterPath: string }) =>
     item.posterPath && url?.poster
       ? url.poster + item.posterPath
       : PosterFallback;
 
-  const stats = profile?.stats || {};
+  const stats: Partial<ProfileStats> = profile?.stats || {};
   const name = profile?.displayName || "Member";
-  const visibleTabs = canView
+  const visibleTabs: ProfileTab[] = canView
     ? TABS.filter((item) => isOwner || sectionEnabled(profile, item.key))
     : [];
-  const activeTab = visibleTabs.some((item) => item.key === tab)
+  const activeTab: ProfileSection | null = visibleTabs.some(
+    (item) => item.key === tab
+  )
     ? tab
     : visibleTabs[0]?.key || null;
   const hiddenLabels = TABS.filter(
@@ -304,7 +323,7 @@ export default function PublicProfile() {
             <div className="sectionLoading">
               <Spinner />
             </div>
-          ) : !canView ? (
+          ) : !canView || !profile ? (
             renderUnavailable()
           ) : (
             <>
@@ -518,9 +537,9 @@ export default function PublicProfile() {
                             <Img src={posterFor(item)} />
                             <strong>{item.title || "Untitled"}</strong>
                             <span className="listItemMeta">
-                              {STATUS_LABELS[item.status] ||
-                                item.status ||
-                                "Untracked"}
+                              {item.status
+                                ? STATUS_LABELS[item.status]
+                                : "Untracked"}
                               {item.rating != null
                                 ? ` - ${Number(item.rating).toFixed(1)}/10`
                                 : ""}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import dayjs from "dayjs";
@@ -31,16 +32,36 @@ import {
   subscribeStatsData,
   uniqueMediaKeys,
 } from "../../services/stats";
+import type { StatsData, TitleDetails } from "../../services/stats";
+import type { ApiConfigurationUrls } from "../../store/homeSlice";
+import type { RootState } from "../../store/store";
 
-const formatDate = (value) =>
+type BarListItem = {
+  label?: string;
+  name?: string;
+  count: number;
+  percent?: number;
+};
+
+const formatDate = (value: number | null | undefined) =>
   value ? dayjs(value).format("MMM D, YYYY") : "";
 
-const posterFor = (item, url) =>
+const posterFor = (
+  item: { posterPath: string },
+  url: ApiConfigurationUrls | undefined
+) =>
   item.posterPath && url?.poster
     ? url.poster + item.posterPath
     : PosterFallback;
 
-const MetricCard = ({ icon, label, value, note }) => (
+type MetricCardProps = {
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+  note?: string | null;
+};
+
+const MetricCard = ({ icon, label, value, note }: MetricCardProps) => (
   <div className="metricCard">
     <div className="metricIcon">{icon}</div>
     <div className="metricBody">
@@ -51,7 +72,13 @@ const MetricCard = ({ icon, label, value, note }) => (
   </div>
 );
 
-const BarList = ({ title, items, emptyText }) => {
+type BarListProps = {
+  title: string;
+  items: BarListItem[];
+  emptyText: string;
+};
+
+const BarList = ({ title, items, emptyText }: BarListProps) => {
   const max = Math.max(1, ...items.map((item) => item.count));
   return (
     <div className="statsPanel">
@@ -85,15 +112,15 @@ const BarList = ({ title, items, emptyText }) => {
 
 export default function Stats() {
   const { user } = useAuth();
-  const { url } = useSelector((state) => state.home);
+  const { url } = useSelector((state: RootState) => state.home);
   const navigate = useNavigate();
 
-  const [data, setData] = useState({ library: [], diary: [] });
-  const [details, setDetails] = useState({});
+  const [data, setData] = useState<StatsData>({ library: [], diary: [] });
+  const [details, setDetails] = useState<Record<string, TitleDetails>>({});
   const [loading, setLoading] = useState(true);
   const [enriching, setEnriching] = useState(false);
   const [error, setError] = useState("");
-  const [year, setYear] = useState(null);
+  const [year, setYear] = useState<number | null>(null);
 
   useEffect(() => {
     if (!user?.uid) return undefined;
@@ -128,7 +155,7 @@ export default function Stats() {
     fetchTitleDetailsMap(mediaItems)
       .then((cache) => {
         if (!active) return;
-        const selected = {};
+        const selected: Record<string, TitleDetails> = {};
         mediaItems.forEach((item) => {
           const key = itemKey(item.mediaType, item.tmdbId);
           const value = cache.get(key);
@@ -161,8 +188,8 @@ export default function Stats() {
     [data.library, data.diary, details, year]
   );
 
-  const yearLogCounts = useMemo(() => {
-    const counts = {};
+  const yearLogCounts = useMemo<Record<number, number>>(() => {
+    const counts: Record<number, number> = {};
     data.diary.forEach((entry) => {
       const watched = entry?.watchedOn?.toMillis?.();
       if (!watched) return;
