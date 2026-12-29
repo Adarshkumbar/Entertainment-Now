@@ -11,7 +11,7 @@ import {
 import "./style.scss";
 
 /**
- * Toggle a title in the signed-in user's My List.
+ * Toggle a title in the signed-in user's watchlist.
  *
  * `media` accepts a raw TMDB object:
  *   { id, mediaType, title|name, poster_path, vote_average, release_date|first_air_date }
@@ -73,14 +73,14 @@ function AddToListButton({ media, className = "", showLabel = true }) {
         setAdded(true);
       }
     } catch (err) {
-      setError(err?.message || "Could not update your list.");
+      setError(err?.message || "Could not update your watchlist.");
     } finally {
       setBusy(false);
     }
   };
 
   const Icon = added ? FaBookmark : FaRegBookmark;
-  const label = added ? "In My List" : "Add to My List";
+  const label = added ? "In Watchlist" : "Add to Watchlist";
 
   return (
     <button

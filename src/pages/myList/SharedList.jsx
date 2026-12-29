@@ -88,7 +88,10 @@ export default function SharedList() {
                     Try again
                   </button>
                 )}
-                <button type="button" onClick={() => navigate("/lists")}>
+                <button
+                  type="button"
+                  onClick={() => navigate("/lists?tab=discover")}
+                >
                   Browse lists
                 </button>
                 <button type="button" onClick={() => navigate("/explore/movie")}>

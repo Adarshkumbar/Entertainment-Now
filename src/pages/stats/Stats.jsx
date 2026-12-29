@@ -525,7 +525,7 @@ export default function Stats() {
                   <button
                     type="button"
                     className="visibilityBtn"
-                    onClick={() => navigate("/mylist")}
+                    onClick={() => navigate("/lists?tab=library")}
                   >
                     Open My Library
                   </button>

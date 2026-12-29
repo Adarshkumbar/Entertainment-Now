@@ -56,11 +56,13 @@ useEffect(()=>{
     if (type === "tv") {
       return path.startsWith("/explore/tv") || path.startsWith("/tv/");
     }
-    if (type === "lists") {
-      return path.startsWith("/lists") || path.startsWith("/list/");
-    }
-    if (type === "mylist") {
-      return path.startsWith("/mylist") || path.startsWith("/u/");
+    if (type === "library") {
+      return (
+        path.startsWith("/lists") ||
+        path.startsWith("/list/") ||
+        path.startsWith("/mylist") ||
+        path.startsWith("/u/")
+      );
     }
     if (type === "stats") {
       return path.startsWith("/stats");
@@ -95,14 +97,10 @@ useEffect(()=>{
     else if (type === "contact") {
       navigate("/contact");
     }
-    else if ( type == "mylist")
-    {
-       navigate("/mylist")
-    }
     else if (type === "reviews") {
       navigate("/reviews");
     }
-    else if (type === "lists") {
+    else if (type === "library") {
       navigate("/lists");
     }
     else if (type === "stats") {
@@ -143,10 +141,10 @@ useEffect(()=>{
               Reviews
             </li>
             <li
-              className={`menuItem ${isActive("lists") ? "isActive" : ""}`}
-              onClick={() => navigationHandler("lists")}
+              className={`menuItem ${isActive("library") ? "isActive" : ""}`}
+              onClick={() => navigationHandler("library")}
             >
-              Lists
+              Library
             </li>
             <li
               className={`menuItem statsNavItem ${
@@ -155,12 +153,6 @@ useEffect(()=>{
               onClick={() => navigationHandler("stats")}
             >
               Stats
-            </li>
-            <li
-              className={`menuItem ${isActive("mylist") ? "isActive" : ""}`}
-              onClick={() => navigationHandler("mylist")}
-            >
-              MyList
             </li>
             <li
               className={`menuItem ${isActive("contact") ? "isActive" : ""}`}
@@ -175,10 +167,10 @@ useEffect(()=>{
 
           <button
             type="button"
-            className={`accountEntry ${isActive("mylist") ? "isActive" : ""}`}
+            className={`accountEntry ${isActive("library") ? "isActive" : ""}`}
             onClick={() => {
               setMobileMenu(false);
-              navigate(user ? "/mylist" : "/login");
+              navigate(user ? "/lists?tab=library" : "/login");
             }}
             aria-label={user ? "Open your account" : "Sign in"}
           >

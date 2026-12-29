@@ -20,7 +20,7 @@ function SignUp() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from || "/mylist";
+  const redirectTo = location.state?.from || "/lists?tab=library";
 
   const [formValues, setFormValues] = useState({
     email: "",

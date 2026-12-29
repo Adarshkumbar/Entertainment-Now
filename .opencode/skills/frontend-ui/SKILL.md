@@ -50,17 +50,37 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
   and renders an error state before child sections. `DetailsBanner` uses
   `first_air_date` for TV, guards backdrop/poster URLs, and matches
   `"Screenplay"` case-insensitively.
-- My List applies the "my services" filter to all library tabs except Diary and
+- The Library tab applies the "my services" filter to all library tabs and
   shows a Retryable error when provider lookups fail; destructive deletes and
   share revocation are confirmed.
 
+## Library hub
+
+- Routes: `/lists` renders the unified `Library` hub (`src/pages/library/Library.jsx`);
+  `/mylist` is a protected redirect to `/lists?tab=library`; `/lists/:listId`
+  remains `ListDetail`.
+- Tabs use `?tab=library|diary|lists|discover`. Signed-in users default to
+  Library; signed-out visitors default to Discover and are sent to `/login`
+  when choosing a personal tab.
+- `LibraryPanel` (`src/pages/myList/MyList.jsx`, section `library` or `diary`)
+  renders library filters/cards and diary cards; `ListsPanel`
+  (`src/pages/lists/Lists.jsx`, view `mine` or `discover`) renders list grids.
+  Neither panel owns the Header/Footer/ContentWrapper.
+- Header exposes one `Library` destination. Profile edit, privacy settings,
+  public preview, profile visibility, and sign out live in the Library account
+  menu; the watchlist share button and link panel live in the Library toolbar.
+- Keep the `/mylist` redirect and old links working when changing either panel.
+
 ## Curated lists
 
-- Routes: `/lists` (`Lists`) and `/lists/:listId` (`ListDetail`) in `src/App.jsx`.
-- Components: `ListFormModal` and `AddToListModal` in `src/components/lists/`.
+- Routes: `/lists` (`Library` hub) and `/lists/:listId` (`ListDetail`) in
+  `src/App.jsx`.
+- Components: `ListsPanel`, `ListFormModal`, and `AddToListModal` in
+  `src/components/lists/`.
 - All reads/writes go through `src/services/lists.js`; visibility follows
   `lists/{listId}.isPublic` (signed-out users see Discover only).
-- Entry points: Header `Lists`, My List `My lists`, and TitleActions `Add to list`.
+- Entry points: Header `Library`, Library hub `My Lists`/`Discover` tabs, and
+  TitleActions `Add to list`.
 - Ranked ordering uses `order` ascending; item notes and reorder/remove are
   owner-only. Owner labels link to `/u/:uid`; tabs wrap and action buttons are
   40px on mobile.
@@ -69,12 +89,12 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
 
 - `src/components/profile/ProfileFormModal.jsx` edits `displayName`, `bio`, and
   `photoURL` via `updateProfile` in `src/services/users.js`; entry point is
-  `Edit profile` in My List.
+  `Edit profile` in the Library account menu and on `/u/:uid`.
 - `src/components/profile/PrivacySettingsModal.jsx` edits `isPublic` and the
   `visibility` map (`library`, `diary`, `reviews`, `lists`) via `updateProfile`;
-  entry points are `Privacy` in My List and on `/u/:uid` (owner only). Note that
-  reviews/lists visibility only hides the profile tab because those collections
-  are public.
+  entry points are `Privacy settings` in the Library account menu and on
+  `/u/:uid` (owner only). Note that reviews/lists visibility only hides the
+  profile tab because those collections are public.
 - `/u/:uid` renders `src/pages/profile/PublicProfile.jsx` with
   `subscribeProfile`, loading/error (retry)/private/empty states, stats, and
   visibility-aware Library, Diary, Reviews, and Lists tabs. Owners preview all

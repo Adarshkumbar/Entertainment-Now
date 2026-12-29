@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useDispatch } from "react-redux";
 
 import { fetchDataFromApi } from "./utils/api";
@@ -11,11 +11,10 @@ import SearchResult from "./pages/searchResult/SearchResult";
 import Explore from "./pages/explore/Explore";
 import PageNotFound from "./pages/404/pageNotFound";
 import Contact from "./pages/contact/Contact";
-import MyList from "./pages/myList/MyList";
 import Login from "./pages/myList/Login";
 import SignUp from "./pages/myList/SignUp";
 import SharedList from "./pages/myList/SharedList";
-import Lists from "./pages/lists/Lists";
+import Library from "./pages/library/Library";
 import ListDetail from "./pages/lists/ListDetail";
 import PublicProfile from "./pages/profile/PublicProfile";
 import Reviews from "./pages/reviews/Reviews";
@@ -81,7 +80,7 @@ function App() {
         <Route path="/search/:query" element={<SearchResult />} />
         <Route path="/explore/:mediaType" element={<Explore />} />
         <Route path="/reviews" element={<Reviews />} />
-        <Route path="/lists" element={<Lists />} />
+        <Route path="/lists" element={<Library />} />
         <Route path="/lists/:listId" element={<ListDetail />} />
         <Route path="/u/:uid" element={<PublicProfile />} />
         <Route path="/contact" element={<Contact />} />
@@ -89,7 +88,7 @@ function App() {
           path="/mylist"
           element={
             <ProtectedRoute>
-              <MyList />
+              <Navigate to="/lists?tab=library" replace />
             </ProtectedRoute>
           }
         />
