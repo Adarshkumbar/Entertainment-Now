@@ -11,15 +11,23 @@ import Img from "../../components/lazyLoadImage/Img";
 import Spinner from "../../components/spinner/Spinner";
 import PosterFallback from "../../assets/no-poster.png";
 import { getShare } from "../../services/myList";
+import type { RootState } from "../../store/store";
+import type { ShareItem, ShareSnapshot } from "../../types/domain";
+
+type ShareError = {
+  title: string;
+  detail: string;
+  retry: boolean;
+};
 
 export default function SharedList() {
-  const { shareId } = useParams();
+  const { shareId } = useParams<{ shareId: string }>();
   const navigate = useNavigate();
-  const { url } = useSelector((state) => state.home);
+  const { url } = useSelector((state: RootState) => state.home);
 
-  const [share, setShare] = useState(null);
+  const [share, setShare] = useState<ShareSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<ShareError | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -27,6 +35,17 @@ export default function SharedList() {
     setLoading(true);
     setError(null);
     setShare(null);
+
+    if (!shareId) {
+      setError({
+        title: "This list link is invalid or was removed.",
+        detail:
+          "The owner may have revoked this link. Discover public lists or explore titles instead.",
+        retry: false,
+      });
+      setLoading(false);
+      return undefined;
+    }
 
     getShare(shareId)
       .then((data) => {
@@ -63,9 +82,10 @@ export default function SharedList() {
     };
   }, [shareId, reloadKey]);
 
-  const items = Array.isArray(share?.items)
-    ? [...share.items].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
-    : [];
+  const items: ShareItem[] =
+    share && Array.isArray(share.items)
+      ? [...share.items].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
+      : [];
 
   return (
     <>

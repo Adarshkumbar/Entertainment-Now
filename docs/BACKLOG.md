@@ -457,7 +457,10 @@ inconsistencies were fixed first; G1-G16 are fixed.
   - `[x]` Increment 11: converted the public and auth pages (`PageNotFound`,
     `Contact`, `SearchResult`, `Reviews`, `Login`, `SignUp`) from `.jsx` to
     `.tsx` and added the `typewriter-effect` `pauseFor` option augmentation.
-  - `[ ]` Increment 12+: remaining pages.
+  - `[x]` Increment 12: converted the explore and lists pages (`Explore`,
+    `Lists`, `ListDetail`, `SharedList`) from `.jsx` to `.tsx` with typed
+    TMDB responses, list/share domain state, and react-select handlers.
+  - `[ ]` Increment 13+: remaining pages.
   - `[ ]` Final cleanup: convert remaining JS/JSX and remove `allowJs`.
 
 ## Done
