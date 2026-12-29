@@ -73,7 +73,8 @@ services or data models change, and `netlify-backend` for server code.
   `useSelector((state: RootState) => state.home)`.
 - Store config: `url: ApiConfigurationUrls`, `genres: Record<string, Genre>`.
 - TMDB list items: reuse `TmdbMedia` from `src/types/tmdb.ts` in shared
-  cards/carousels.
+  cards/carousels; title pages use `TmdbMediaDetails`, `TmdbCredits`, and
+  `TmdbVideoResults` from the same module.
 - Firestore snapshots: `withId<Doc>(snapshot)` and `listWithIds<Doc>(snapshot.docs)`
   from `src/services/firestoreUtils.ts`.
 

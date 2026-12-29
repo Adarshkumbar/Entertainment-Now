@@ -451,7 +451,10 @@ inconsistencies were fixed first; G1-G16 are fixed.
     `Home`, `HeroBanner`, `Upcoming`, `Popular`, `TopRated`, `Trending`,
     `OnTheAir`) from `.jsx` to `.tsx`, updated entry imports, and made
     `ProtectedRoute` return a fragment for TSX compatibility.
-  - `[ ]` Increment 10+: remaining pages.
+  - `[x]` Increment 10: converted the details page group (`Details`,
+    `DetailsBanner`, `Cast`, `Playbtn`, `VideoSection`, `Similar`,
+    `Recommendation`) and added shared TMDB detail, credits, and video types.
+  - `[ ]` Increment 11+: remaining pages.
   - `[ ]` Final cleanup: convert remaining JS/JSX and remove `allowJs`.
 
 ## Done

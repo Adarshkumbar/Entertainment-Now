@@ -1,4 +1,3 @@
-import React from "react";
 import { useSelector } from "react-redux";
 
 import "./style.scss";
@@ -6,9 +5,16 @@ import "./style.scss";
 import ContentWrapper from "../../../components/contentWrapper/contentWrapper";
 import Img from "../../../components/lazyLoadImage/Img";
 import avatar from "../../../assets/avatar.png";
+import type { RootState } from "../../../store/store";
+import type { TmdbCastMember } from "../../../types/tmdb";
 
-const Cast = ({ data, loading }) => {
-  const { url } = useSelector((state) => state.home);
+type CastProps = {
+  data?: TmdbCastMember[] | null;
+  loading?: boolean;
+};
+
+const Cast = ({ data, loading }: CastProps) => {
+  const { url } = useSelector((state: RootState) => state.home);
 
   const skeleton = () => {
     return (
@@ -26,8 +32,8 @@ const Cast = ({ data, loading }) => {
         {!loading ? (
           <div className="listItems">
             {data?.map((item) => {
-              let imgUrl = item.profile_path
-                ? url.profile + item.profile_path
+              const imgUrl = item.profile_path
+                ? `${String(url.profile)}${item.profile_path}`
                 : avatar;
               return (
                 <div key={item.id} className="listItem">

@@ -6,9 +6,16 @@ import ContentWrapper from "../../../components/contentWrapper/contentWrapper";
 import VideoPopup from "../../../components/videoPopup/VideoPopup";
 import Img from "../../../components/lazyLoadImage/Img";
 import { PlayIcon } from "../Playbtn";
-const VideosSection = ({ data, loading }) => {
+import type { TmdbVideoResults } from "../../../types/tmdb";
+
+type VideoSectionProps = {
+  data?: TmdbVideoResults | null;
+  loading?: boolean;
+};
+
+const VideosSection = ({ data, loading }: VideoSectionProps) => {
   const [show, setShow] = useState(false);
-  const [videoId, setVideoId] = useState(null);
+  const [videoId, setVideoId] = useState<string | null>(null);
 
   const loadingSkeleton = () => {
     return (
