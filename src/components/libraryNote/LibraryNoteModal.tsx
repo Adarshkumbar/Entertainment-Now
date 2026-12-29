@@ -1,15 +1,35 @@
 import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { FaTimes } from "react-icons/fa";
 
+import type { MediaInput, MediaType } from "../../types/domain";
 import { setNote, setTags } from "../../services/library";
+import { getErrorMessage } from "../../utils/errors";
 import "./style.scss";
+
+type LibraryNoteModalProps = {
+  show: boolean;
+  onClose?: () => void;
+  uid?: string | null;
+  mediaType?: MediaType | null;
+  id?: number | string | null;
+  media?: MediaInput | null;
+  initialNote?: string | null;
+  initialTags?: string[] | null;
+};
 
 const MAX_NOTE = 2000;
 const MAX_TAGS = 10;
 
-const cleanTags = (value) =>
-  [...new Set(String(value || "").split(",").map((tag) => tag.trim()).filter(Boolean))]
-    .slice(0, MAX_TAGS);
+const cleanTags = (value: string | null | undefined): string[] =>
+  [
+    ...new Set(
+      String(value || "")
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+    ),
+  ].slice(0, MAX_TAGS);
 
 export default function LibraryNoteModal({
   show,
@@ -20,21 +40,22 @@ export default function LibraryNoteModal({
   media,
   initialNote = "",
   initialTags = [],
-}) {
+}: LibraryNoteModalProps) {
   const [note, setNoteValue] = useState("");
   const [tags, setTagsValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const fieldRef = useRef(null);
-  const restoreRef = useRef(null);
-  const closeRef = useRef(onClose);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
+  const closeRef = useRef<(() => void) | undefined>(onClose);
   const initialRef = useRef({ initialNote, initialTags });
   closeRef.current = onClose;
   initialRef.current = { initialNote, initialTags };
 
   useEffect(() => {
     if (!show) return undefined;
-    restoreRef.current = document.activeElement;
+    const active = document.activeElement;
+    restoreRef.current = active instanceof HTMLElement ? active : null;
     setNoteValue(String(initialRef.current.initialNote || ""));
     setTagsValue(
       Array.isArray(initialRef.current.initialTags)
@@ -45,13 +66,13 @@ export default function LibraryNoteModal({
     setError("");
     fieldRef.current?.focus();
 
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeRef.current?.();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      restoreRef.current?.focus?.();
+      restoreRef.current?.focus();
     };
   }, [show]);
 
@@ -59,7 +80,7 @@ export default function LibraryNoteModal({
 
   const parsedTags = cleanTags(tags);
 
-  const submit = async (event) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
     setError("");
@@ -70,7 +91,7 @@ export default function LibraryNoteModal({
       ]);
       onClose?.();
     } catch (err) {
-      setError(err?.message || "Could not save your note and tags.");
+      setError(getErrorMessage(err, "Could not save your note and tags."));
     } finally {
       setBusy(false);
     }
@@ -90,9 +111,10 @@ export default function LibraryNoteModal({
         aria-labelledby="libraryNoteTitle"
         onKeyDown={(event) => {
           if (event.key !== "Tab") return;
-          const focusable = event.currentTarget.querySelectorAll(
-            'button, textarea, input:not([type="hidden"])'
-          );
+          const focusable =
+            event.currentTarget.querySelectorAll<HTMLElement>(
+              'button, textarea, input:not([type="hidden"])'
+            );
           if (!focusable.length) return;
           const first = focusable[0];
           const last = focusable[focusable.length - 1];

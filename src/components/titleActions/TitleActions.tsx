@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   FaHeart,
@@ -10,6 +11,12 @@ import {
   FaThumbsUp,
 } from "react-icons/fa";
 
+import type {
+  LibraryEntry,
+  MediaInput,
+  MediaType,
+  WatchStatus,
+} from "../../types/domain";
 import { useAuth } from "../../context/AuthContext";
 import {
   setRating,
@@ -19,13 +26,18 @@ import {
   toggleFavorite,
   toggleLiked,
 } from "../../services/library";
+import { getErrorMessage } from "../../utils/errors";
 import AddToListModal from "../lists/AddToListModal";
 import LibraryNoteModal from "../libraryNote/LibraryNoteModal";
 import RatingStars from "../rating/RatingStars";
 import WatchLogModal from "../watchLog/WatchLogModal";
 import "./style.scss";
 
-const toMedia = (media) => ({
+type TitleActionsProps = {
+  media?: MediaInput | null;
+};
+
+const toMedia = (media?: MediaInput | null): MediaInput => ({
   id: media?.id ?? media?.tmdbId,
   mediaType: media?.mediaType || media?.media_type,
   title: media?.title || media?.name,
@@ -35,27 +47,33 @@ const toMedia = (media) => ({
   first_air_date: media?.first_air_date,
 });
 
-export default function TitleActions({ media }) {
+const asMediaType = (value: MediaInput["mediaType"]): MediaType | null =>
+  value === "movie" || value === "tv" ? value : null;
+
+const asWatchStatus = (value: string): WatchStatus | null =>
+  STATUSES.find((status) => status === value) ?? null;
+
+export default function TitleActions({ media }: TitleActionsProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [entry, setEntry] = useState(null);
-  const [draft, setDraft] = useState(null);
+  const [entry, setEntry] = useState<LibraryEntry | null>(null);
+  const [draft, setDraft] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showLog, setShowLog] = useState(false);
   const [showNote, setShowNote] = useState(false);
   const [showAddToList, setShowAddToList] = useState(false);
-  const timer = useRef(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const mediaType = media?.mediaType || media?.media_type;
+  const mediaType = asMediaType(media?.mediaType || media?.media_type);
   const id = media?.id ?? media?.tmdbId;
   const snapshot = toMedia(media);
   const mediaKey = mediaType && id ? `${mediaType}_${id}` : null;
 
   useEffect(() => {
-    if (!user || !mediaKey) {
+    if (!user || !mediaKey || !mediaType || id == null) {
       setEntry(null);
       setDraft(null);
       return undefined;
@@ -99,22 +117,22 @@ export default function TitleActions({ media }) {
     );
   }
 
-  if (!mediaKey) return null;
+  if (!mediaKey || !mediaType || id == null) return null;
 
-  const commitRating = async (rating) => {
+  const commitRating = async (rating: number | null) => {
     setBusy(true);
     setError("");
     try {
       await setRating(user.uid, mediaType, id, rating, media);
     } catch (err) {
-      setError(err?.message || "Could not save your rating.");
+      setError(getErrorMessage(err, "Could not save your rating."));
       setDraft(entry?.rating ?? null);
     } finally {
       setBusy(false);
     }
   };
 
-  const slideRating = (event) => {
+  const slideRating = (event: ChangeEvent<HTMLInputElement>) => {
     const value = Number(event.target.value);
     setDraft(value);
     if (timer.current) clearTimeout(timer.current);
@@ -136,7 +154,7 @@ export default function TitleActions({ media }) {
     try {
       await toggleFavorite(user.uid, mediaType, id, media);
     } catch (err) {
-      setError(err?.message || "Could not update your favorites.");
+      setError(getErrorMessage(err, "Could not update your favorites."));
     } finally {
       setBusy(false);
     }
@@ -148,20 +166,20 @@ export default function TitleActions({ media }) {
     try {
       await toggleLiked(user.uid, mediaType, id, media);
     } catch (err) {
-      setError(err?.message || "Could not update your likes.");
+      setError(getErrorMessage(err, "Could not update your likes."));
     } finally {
       setBusy(false);
     }
   };
 
-  const changeStatus = async (event) => {
-    const status = event.target.value || null;
+  const changeStatus = async (event: ChangeEvent<HTMLSelectElement>) => {
+    const status = asWatchStatus(event.target.value);
     setBusy(true);
     setError("");
     try {
       await setStatus(user.uid, mediaType, id, status, media);
     } catch (err) {
-      setError(err?.message || "Could not update your watch status.");
+      setError(getErrorMessage(err, "Could not update your watch status."));
     } finally {
       setBusy(false);
     }

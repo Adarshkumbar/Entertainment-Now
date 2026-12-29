@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import dayjs from "dayjs";
 import {
@@ -10,17 +11,32 @@ import {
 
 import "./style.scss";
 
+type DatePickerProps = {
+  id?: string;
+  value?: string | null;
+  onChange?: (value: string) => void;
+  max?: string | null;
+  min?: string | null;
+  ariaLabel?: string;
+};
+
+type PopoverPosition = {
+  top: number;
+  left: number;
+  width: number;
+};
+
 const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const POPOVER_HEIGHT = 356;
 const MARGIN = 8;
 
-const pad = (value) => String(value).padStart(2, "0");
+const pad = (value: number): string => String(value).padStart(2, "0");
 
-const toISO = (date) =>
+const toISO = (date: Date): string =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
-const fromISO = (value) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return null;
+const fromISO = (value?: string | null): Date | null => {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const [year, month, day] = value.split("-").map(Number);
   const date = new Date(year, month - 1, day, 12);
   if (
@@ -33,16 +49,17 @@ const fromISO = (value) => {
   return date;
 };
 
-const startOfMonth = (date) =>
+const startOfMonth = (date: Date): Date =>
   new Date(date.getFullYear(), date.getMonth(), 1, 12);
 
-const addDays = (date, days) =>
+const addDays = (date: Date, days: number): Date =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate() + days, 12);
 
-const addMonths = (date, months) =>
+const addMonths = (date: Date, months: number): Date =>
   new Date(date.getFullYear(), date.getMonth() + months, 1, 12);
 
-const monthKey = (date) => date.getFullYear() * 12 + date.getMonth();
+const monthKey = (date: Date): number =>
+  date.getFullYear() * 12 + date.getMonth();
 
 export default function DatePicker({
   id,
@@ -51,20 +68,20 @@ export default function DatePicker({
   max,
   min,
   ariaLabel = "Choose a date",
-}) {
+}: DatePickerProps) {
   const today = new Date();
   const todayISO = toISO(today);
   const maxISO = max || todayISO;
   const selectedDate = fromISO(value);
   const baseDate = selectedDate || today;
 
-  const triggerRef = useRef(null);
-  const popoverRef = useRef(null);
-  const pendingFocus = useRef(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const pendingFocus = useRef<string | null>(null);
 
   const [open, setOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState(startOfMonth(baseDate));
-  const [position, setPosition] = useState(null);
+  const [position, setPosition] = useState<PopoverPosition | null>(null);
 
   useEffect(() => {
     const next = fromISO(value);
@@ -76,7 +93,7 @@ export default function DatePicker({
     const target = pendingFocus.current;
     pendingFocus.current = null;
     popoverRef.current
-      ?.querySelector(`[data-date="${target}"]`)
+      ?.querySelector<HTMLElement>(`[data-date="${target}"]`)
       ?.focus();
   }, [open, viewMonth]);
 
@@ -118,17 +135,19 @@ export default function DatePicker({
       setPosition({ top, left, width });
     };
 
-    const closeOnOutside = (event) => {
+    const closeOnOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
       if (
-        triggerRef.current?.contains(event.target) ||
-        popoverRef.current?.contains(event.target)
+        triggerRef.current?.contains(target) ||
+        popoverRef.current?.contains(target)
       ) {
         return;
       }
       setOpen(false);
     };
 
-    const closeOnEscape = (event) => {
+    const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
@@ -160,13 +179,13 @@ export default function DatePicker({
   const canGoPrev = !minDate || monthKey(viewMonth) > monthKey(minDate);
   const canGoNext = !maxDate || monthKey(viewMonth) < monthKey(maxDate);
 
-  const shiftMonth = (delta) => {
+  const shiftMonth = (delta: number) => {
     if (delta < 0 && !canGoPrev) return;
     if (delta > 0 && !canGoNext) return;
     setViewMonth((current) => addMonths(current, delta));
   };
 
-  const pick = (date) => {
+  const pick = (date: Date) => {
     onChange?.(toISO(date));
     setOpen(false);
     triggerRef.current?.focus();
@@ -182,14 +201,14 @@ export default function DatePicker({
     setOpen(true);
   };
 
-  const clampToRange = (date) => {
+  const clampToRange = (date: Date): Date => {
     const iso = toISO(date);
     if (min && iso < min) return fromISO(min) || date;
     if (maxISO && iso > maxISO) return fromISO(maxISO) || date;
     return date;
   };
 
-  const focusDate = (date) => {
+  const focusDate = (date: Date) => {
     const target = clampToRange(date);
     const iso = toISO(target);
     if (monthKey(target) !== monthKey(viewMonth)) {
@@ -198,12 +217,20 @@ export default function DatePicker({
       return;
     }
     requestAnimationFrame(() => {
-      popoverRef.current?.querySelector(`[data-date="${iso}"]`)?.focus();
+      popoverRef.current
+        ?.querySelector<HTMLElement>(`[data-date="${iso}"]`)
+        ?.focus();
     });
   };
 
-  const moveFocus = (days, months = 0, edge = "") => {
-    const active = fromISO(document.activeElement?.dataset?.date);
+  const moveFocus = (
+    days: number,
+    months = 0,
+    edge: "start" | "end" | "" = ""
+  ) => {
+    const focused = document.activeElement;
+    const active =
+      focused instanceof HTMLElement ? fromISO(focused.dataset.date) : null;
     let base = active || selectedDate || today;
 
     if (edge === "start" || edge === "end") {
@@ -214,7 +241,7 @@ export default function DatePicker({
     focusDate(addDays(addMonths(base, months), days));
   };
 
-  const onGridKeyDown = (event) => {
+  const onGridKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const key = event.key;
     if (
       key !== "ArrowLeft" &&

@@ -1,16 +1,37 @@
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import dayjs from "dayjs";
 import { FaTimes } from "react-icons/fa";
 
+import type { DiaryEntry, MediaInput, TimeInput } from "../../types/domain";
 import { useAuth } from "../../context/AuthContext";
 import { addWatchEntry, updateWatchEntry } from "../../services/reviews";
+import { getErrorMessage } from "../../utils/errors";
 import DatePicker from "../datePicker/DatePicker";
 import RatingStars from "../rating/RatingStars";
 import "./style.scss";
 
+type WatchLogModalProps = {
+  show: boolean;
+  onClose?: () => void;
+  media?: MediaInput | null;
+  entry?: DiaryEntry | null;
+  initialRating?: number | null;
+  onSaved?: (entryId: string) => void;
+};
+
 const today = () => dayjs().format("YYYY-MM-DD");
-const dateOf = (value) =>
-  value?.toDate ? dayjs(value.toDate()).format("YYYY-MM-DD") : today();
+const dateOf = (value?: TimeInput): string => {
+  if (
+    value &&
+    typeof value === "object" &&
+    "toDate" in value &&
+    typeof value.toDate === "function"
+  ) {
+    return dayjs(value.toDate()).format("YYYY-MM-DD");
+  }
+  return today();
+};
 
 export default function WatchLogModal({
   show,
@@ -19,12 +40,12 @@ export default function WatchLogModal({
   entry = null,
   initialRating = null,
   onSaved,
-}) {
+}: WatchLogModalProps) {
   const { user } = useAuth();
 
   const [watchedOn, setWatchedOn] = useState(today());
   const [rewatch, setRewatch] = useState(false);
-  const [rating, setRating] = useState(initialRating);
+  const [rating, setRating] = useState<number | null>(initialRating);
   const [review, setReview] = useState("");
   const [containsSpoilers, setContainsSpoilers] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -43,7 +64,7 @@ export default function WatchLogModal({
 
   useEffect(() => {
     if (!show) return undefined;
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose?.();
     };
     window.addEventListener("keydown", onKeyDown);
@@ -52,7 +73,7 @@ export default function WatchLogModal({
 
   if (!show || !media) return null;
 
-  const submit = async (event) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!user) {
       setError("You must be signed in to log a watch.");
@@ -78,7 +99,9 @@ export default function WatchLogModal({
       }
       onClose?.();
     } catch (err) {
-      setError(err?.message || "Could not save this watch. Please try again.");
+      setError(
+        getErrorMessage(err, "Could not save this watch. Please try again.")
+      );
     } finally {
       setBusy(false);
     }

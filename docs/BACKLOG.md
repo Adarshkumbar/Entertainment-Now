@@ -436,7 +436,10 @@ inconsistencies were fixed first; G1-G16 are fixed.
     components (`ReviewCard`, `VotePill`, `TitleReviews`, `CommentThread`,
     `TitleComments`), plus the shared `getErrorMessage` helper in
     `src/utils/errors.ts`.
-  - `[ ]` Increment 5+: remaining feature components and pages.
+  - `[x]` Increment 5: converted watch-log, date-picker, library-note, and
+    title-action components (`WatchLogModal`, `DatePicker`, `LibraryNoteModal`,
+    `TitleActions`) and removed the temporary `onSaved` no-op in `TitleReviews`.
+  - `[ ]` Increment 6+: remaining feature components and pages.
   - `[ ]` Final cleanup: convert remaining JS/JSX and remove `allowJs`.
 
 ## Done
