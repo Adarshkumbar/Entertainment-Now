@@ -2,13 +2,19 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FaPen } from "react-icons/fa";
 
+import type { MediaInput, Review } from "../../types/domain";
 import { useAuth } from "../../context/AuthContext";
 import { subscribeMediaReviews } from "../../services/reviews";
 import ReviewCard from "./ReviewCard";
 import WatchLogModal from "../watchLog/WatchLogModal";
 import "./style.scss";
 
-const toMedia = (media) => ({
+type TitleReviewsProps = {
+  mediaKey?: string | null;
+  media?: MediaInput | null;
+};
+
+const toMedia = (media?: MediaInput | null): MediaInput => ({
   id: media?.id ?? media?.tmdbId,
   mediaType: media?.mediaType || media?.media_type,
   title: media?.title || media?.name,
@@ -18,12 +24,12 @@ const toMedia = (media) => ({
   first_air_date: media?.first_air_date,
 });
 
-export default function TitleReviews({ mediaKey, media }) {
+export default function TitleReviews({ mediaKey, media }: TitleReviewsProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [reviews, setReviews] = useState([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showLog, setShowLog] = useState(false);
@@ -100,6 +106,7 @@ export default function TitleReviews({ mediaKey, media }) {
         onClose={() => setShowLog(false)}
         media={toMedia(media)}
         initialRating={null}
+        onSaved={() => undefined}
       />
     </section>
   );

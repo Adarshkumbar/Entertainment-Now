@@ -3,7 +3,11 @@ import { FaComments } from "react-icons/fa";
 import CommentThread from "./CommentThread";
 import "../reviews/style.scss";
 
-export default function TitleComments({ mediaKey }) {
+type TitleCommentsProps = {
+  mediaKey?: string | null;
+};
+
+export default function TitleComments({ mediaKey }: TitleCommentsProps) {
   if (!mediaKey) return null;
 
   return (

@@ -4,8 +4,11 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { FaRegComment, FaTrashAlt } from "react-icons/fa";
 
+import type { RootState } from "../../store/store";
+import type { Review } from "../../types/domain";
 import { useAuth } from "../../context/AuthContext";
 import { deleteWatchEntry } from "../../services/reviews";
+import { getErrorMessage } from "../../utils/errors";
 import Img from "../lazyLoadImage/Img";
 import PosterFallback from "../../assets/no-poster.png";
 import RatingStars from "../rating/RatingStars";
@@ -13,9 +16,20 @@ import CommentThread from "../comments/CommentThread";
 import VotePill from "./VotePill";
 import "./style.scss";
 
-export default function ReviewCard({ review, showMedia = false }) {
+type ReviewCardProps = {
+  review: Review & {
+    mediaTitle?: string | null;
+    name?: string | null;
+  };
+  showMedia?: boolean;
+};
+
+export default function ReviewCard({
+  review,
+  showMedia = false,
+}: ReviewCardProps) {
   const { user } = useAuth();
-  const { url } = useSelector((state) => state.home);
+  const { url } = useSelector((state: RootState) => state.home);
   const navigate = useNavigate();
   const [revealed, setRevealed] = useState(false);
   const [showComments, setShowComments] = useState(false);
@@ -24,9 +38,10 @@ export default function ReviewCard({ review, showMedia = false }) {
 
   const mine = user?.uid === review.uid;
   const name = review.author?.displayName || "Anonymous";
-  const createdAt = review.createdAt?.toDate
-    ? dayjs(review.createdAt.toDate()).format("MMM D, YYYY")
-    : "just now";
+  const createdAt =
+    review.createdAt && "toDate" in review.createdAt
+      ? dayjs(review.createdAt.toDate()).format("MMM D, YYYY")
+      : "just now";
   const mediaTitle =
     review.mediaTitle || review.title || review.name || "Untitled";
   const mediaKind = review.mediaType === "tv" ? "TV show" : "Movie";
@@ -49,7 +64,7 @@ export default function ReviewCard({ review, showMedia = false }) {
     try {
       await deleteWatchEntry(user.uid, review.entryId || review.id);
     } catch (err) {
-      setError(err?.message || "Could not delete this review.");
+      setError(getErrorMessage(err, "Could not delete this review."));
     } finally {
       setBusy(false);
     }

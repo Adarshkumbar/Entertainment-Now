@@ -67,6 +67,8 @@ services or data models change, and `netlify-backend` for server code.
   `ApiParams` values (`string | number | boolean | undefined`).
 - Hooks: `useFetch<T>(url)` returns `{ data: T | null, loading, error }`.
 - Auth errors: `getAuthErrorMessage(error: unknown): string`.
+- Error messages: `getErrorMessage(error: unknown, fallback: string)` from
+  `src/utils/errors.ts` when catching unknown errors in TS components.
 - Redux: pass `RootState` from `src/store/store.ts` to
   `useSelector((state: RootState) => state.home)`.
 - Store config: `url: ApiConfigurationUrls`, `genres: Record<string, Genre>`.

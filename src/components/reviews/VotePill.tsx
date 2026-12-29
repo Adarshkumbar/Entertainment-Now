@@ -2,20 +2,26 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FaArrowDown, FaArrowUp } from "react-icons/fa";
 
+import type { Review } from "../../types/domain";
 import { useAuth } from "../../context/AuthContext";
 import {
   castVote,
   removeVote,
   subscribeMyVote,
 } from "../../services/reviews";
+import { getErrorMessage } from "../../utils/errors";
 
-export default function VotePill({ review }) {
+type VotePillProps = {
+  review: Review;
+};
+
+export default function VotePill({ review }: VotePillProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [myVote, setMyVote] = useState(0);
-  const [optimisticVote, setOptimisticVote] = useState(null);
+  const [optimisticVote, setOptimisticVote] = useState<number | null>(null);
   const [error, setError] = useState("");
   const pendingRef = useRef(false);
 
@@ -43,7 +49,7 @@ export default function VotePill({ review }) {
     (Number(review.upvoteCount || 0) - Number(review.downvoteCount || 0));
   const score = baseScore + (displayVote - myVote);
 
-  const vote = async (value) => {
+  const vote = async (value: number) => {
     if (!user) {
       navigate("/login", {
         state: { from: `${location.pathname}${location.search}` },
@@ -65,7 +71,7 @@ export default function VotePill({ review }) {
       }
     } catch (err) {
       setOptimisticVote(previous);
-      setError(err?.message || "Could not save your vote.");
+      setError(getErrorMessage(err, "Could not save your vote."));
     } finally {
       pendingRef.current = false;
     }

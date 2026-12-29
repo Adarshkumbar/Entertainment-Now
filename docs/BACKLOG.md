@@ -432,7 +432,11 @@ inconsistencies were fixed first; G1-G16 are fixed.
     `ContentWrapper`, `Footer`, `Genres`, `CircleRating`, `RatingStars`,
     `SwitchTabs`, `VideoPopup`, `Spinner`, `LoadingReact`, `ProtectedRoute`,
     `backgroundImage`) from `.jsx` to `.tsx`.
-  - `[ ]` Increment 4+: feature components and pages by domain.
+  - `[x]` Increment 4: converted `AuthContext` and review/comment feature
+    components (`ReviewCard`, `VotePill`, `TitleReviews`, `CommentThread`,
+    `TitleComments`), plus the shared `getErrorMessage` helper in
+    `src/utils/errors.ts`.
+  - `[ ]` Increment 5+: remaining feature components and pages.
   - `[ ]` Final cleanup: convert remaining JS/JSX and remove `allowJs`.
 
 ## Done
