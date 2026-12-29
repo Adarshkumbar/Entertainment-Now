@@ -1,5 +1,4 @@
 
-// CSS
 @import "../../../mixin.scss";
 .castSection {
     position: relative;
@@ -12,6 +11,7 @@
     .listItems {
         display: flex;
         gap: 20px;
+        overflow-x: auto;
         overflow-y: hidden;
         margin-right: -20px;
         margin-left: -20px;
@@ -23,20 +23,17 @@
         .listItem {
             text-align: center;
             color: white;
+            width: 125px;
+            flex: 0 0 auto;
             .profileImg {
                 width: 125px;
                 height: 125px;
                 border-radius: 50%;
                 overflow: hidden;
                 margin-bottom: 15px;
-                // @include md {
-                //     width: 175px;
-                //     height: 175px;
-                //     margin-bottom: 25px;
-                // }
                 img {
                     width: 100%;
-                    height: 1000%;
+                    height: 100%;
                     object-fit: cover;
                     object-position: center top;
                     display: block;
@@ -66,6 +63,7 @@
     .castSkeleton {
         display: flex;
         gap: 20px;
+        overflow-x: auto;
         overflow-y: hidden;
         margin-right: -20px;
         margin-left: -20px;
@@ -75,16 +73,13 @@
             padding: 0;
         }
         .skItem {
+            width: 125px;
+            flex: 0 0 auto;
             .circle {
                 width: 125px;
                 height: 125px;
                 border-radius: 50%;
                 margin-bottom: 15px;
-                @include md {
-                    width: 175px;
-                    height: 175px;
-                    margin-bottom: 25px;
-                }
             }
             .row {
                 width: 100%;
