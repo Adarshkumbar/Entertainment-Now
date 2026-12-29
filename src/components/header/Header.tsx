@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import type { KeyboardEvent } from "react";
 import { FaUserCircle } from "react-icons/fa";
 import { HiOutlineSearch } from "react-icons/hi"; //search icon
 import { SlMenu } from "react-icons/sl"; //hamberger icon
@@ -11,13 +12,16 @@ import logo from "../../assets/logo.svg";
 import ContentWrapper from "../contentWrapper/contentWrapper";
 import { useAuth } from "../../context/AuthContext";
 
+type HeaderScrollState = "top" | "show" | "hide";
+type NavType = "movie" | "tv" | "reviews" | "library" | "stats" | "contact";
+
 const Header = () => {
   const { user } = useAuth();
-  const [show, setShow] = useState("top"); // creating scrolling effect with this
+  const [show, setShow] = useState<HeaderScrollState>("top"); // creating scrolling effect with this
   const lastScrollY = useRef(0);
   const [mobileMenu, setMobileMenu] = useState(false); // hamberger munu
   const [query, setQuery] = useState(""); //for search
-  const [showSearch, setShowSearch] = useState(""); //search bar opening/closing with this
+  const [showSearch, setShowSearch] = useState(false); //search bar opening/closing with this
   const navigate = useNavigate(); //use navigate to navigate to those pages
   const location = useLocation();//Basically it shows current location of page i.e home,movies,login etc
 
@@ -48,7 +52,7 @@ useEffect(()=>{
    },[mobileMenu])
 
 
-  const isActive = (type) => {
+  const isActive = (type: NavType) => {
     const path = location.pathname;
     if (type === "movie") {
       return path.startsWith("/explore/movie") || path.startsWith("/movie/");
@@ -70,7 +74,7 @@ useEffect(()=>{
     return path.startsWith(`/${type}`);
   };
 
-  const searchQueryHandler = (event) => {
+  const searchQueryHandler = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter" && query.trim().length > 0) {
       navigate(`/search/${encodeURIComponent(query.trim())}`);
       setQuery("");
@@ -88,7 +92,7 @@ useEffect(()=>{
     setShowSearch(false);
   };
 
-  const navigationHandler = (type) => {
+  const navigationHandler = (type: NavType) => {
     if (type === "movie") {
       navigate("/explore/movie");
     } else if (type === "tv") {

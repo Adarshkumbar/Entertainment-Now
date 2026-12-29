@@ -444,7 +444,10 @@ inconsistencies were fixed first; G1-G16 are fixed.
     `.tsx`.
   - `[x]` Increment 7: converted profile settings components
     (`ProfileFormModal`, `PrivacySettingsModal`) from `.jsx` to `.tsx`.
-  - `[ ]` Increment 8+: remaining feature components and pages.
+  - `[x]` Increment 8: converted watch-region context, watch-provider components,
+    and header navigation (`WatchRegionContext`, `MyServicesPicker`,
+    `WhereToWatch`, `Header`) from `.jsx` to `.tsx`.
+  - `[ ]` Increment 9+: remaining `App.jsx` shell and pages.
   - `[ ]` Final cleanup: convert remaining JS/JSX and remove `allowJs`.
 
 ## Done
