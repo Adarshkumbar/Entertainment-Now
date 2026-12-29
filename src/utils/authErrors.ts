@@ -1,5 +1,5 @@
 // Maps Firebase Auth error codes to friendly, user-facing messages.
-const MESSAGES = {
+const MESSAGES: Record<string, string> = {
   "auth/invalid-email": "That email address doesn't look right.",
   "auth/user-not-found": "No account found for that email.",
   "auth/wrong-password": "Incorrect password. Please try again.",
@@ -24,7 +24,16 @@ const MESSAGES = {
     "This domain is not authorized for sign-in. Add it in Firebase Authentication settings.",
 };
 
-export const getAuthErrorMessage = (error) =>
-  MESSAGES[error?.code] ||
-  error?.message ||
-  "Something went wrong. Please try again.";
+type AuthErrorLike = {
+  code?: unknown;
+  message?: unknown;
+};
+
+export const getAuthErrorMessage = (error: unknown): string => {
+  const candidate = error as AuthErrorLike | null | undefined;
+  const code = typeof candidate?.code === "string" ? candidate.code : "";
+  if (code && MESSAGES[code]) return MESSAGES[code];
+  const message =
+    typeof candidate?.message === "string" ? candidate.message : "";
+  return message || "Something went wrong. Please try again.";
+};

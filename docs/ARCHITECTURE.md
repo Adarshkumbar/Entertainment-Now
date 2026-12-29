@@ -12,7 +12,7 @@ Browser
   Redux Toolkit (TMDB home state)
   AuthContext (Firebase auth + profile)
   src/services/* (Firestore domain layer)
-  src/utils/api.js (fetch /api/tmdb)
+  src/utils/api.ts (fetch /api/tmdb)
         |
         +--> Firebase Auth
         +--> Firestore
@@ -53,9 +53,18 @@ Routes are declared in `src/App.jsx`.
 | Services | `src/services/*` | All Firestore reads/writes and domain rules. |
 | Auth | `src/context/AuthContext.jsx` | Auth state, profile bootstrap, migrations. |
 | Watch providers | `src/services/watchProviders.js`, `src/context/WatchRegionContext.jsx`, `src/components/watchProviders/*` | TMDB provider data, region/my-services preferences, badges and filters. |
-| Store | `src/store/*` | Home/explore TMDB state only. |
+| Store | `src/store/*` | Home/explore TMDB state only (incrementally typed). |
 | Utilities | `src/utils/*` | API client, auth errors, Firebase config. |
+| Types | `src/types/*` | Shared frontend types and local declarations for untyped dependencies. |
 | Styles | Co-located `style.scss` files | Feature styling and shared CSS variables. |
+
+The frontend is migrating from JS/JSX to TS/TSX incrementally. `tsconfig.json`
+checks `src` with `strict: true`, `allowJs: true`, `checkJs: false`, and the
+React JSX runtime; `tsconfig.server.json` checks `netlify/**/*.ts` and
+`vite.config.ts`. `npm run typecheck` runs both configs, and ESLint covers
+`.js`, `.jsx`, `.ts`, and `.tsx`. New frontend files use TypeScript; convert
+existing files in scoped increments (see
+`.opencode/skills/typescript-migration/SKILL.md`).
 
 Keep components presentational where possible. A component may subscribe to a
 service, but it must not construct Firestore queries itself.
@@ -64,7 +73,7 @@ service, but it must not construct Firestore queries itself.
 
 ### TMDB content
 
-`App.jsx` loads image configuration and genres through `src/utils/api.js`. The
+`App.jsx` loads image configuration and genres through `src/utils/api.ts`. The
 API client calls `/api/tmdb`; the Netlify function adds `TMDB_TOKEN` and forwards
 to `https://api.themoviedb.org/3`.
 

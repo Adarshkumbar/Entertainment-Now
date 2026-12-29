@@ -10,7 +10,7 @@ module.exports = {
   settings: { react: { version: "18.2" } },
   plugins: ["react-refresh"],
   rules: {
-    // This project is plain JS and does not use PropTypes.
+    // This project does not use PropTypes.
     "react/prop-types": "off",
     // Allow apostrophes/emoji in JSX copy.
     "react/no-unescaped-entities": "off",
@@ -22,4 +22,22 @@ module.exports = {
       { varsIgnorePattern: "^React$", argsIgnorePattern: "^_" },
     ],
   },
+  overrides: [
+    {
+      files: ["**/*.ts", "**/*.tsx"],
+      parser: "@typescript-eslint/parser",
+      parserOptions: {
+        ecmaFeatures: { jsx: true },
+      },
+      plugins: ["@typescript-eslint"],
+      extends: ["plugin:@typescript-eslint/recommended"],
+      rules: {
+        "no-unused-vars": "off",
+        "@typescript-eslint/no-unused-vars": [
+          "error",
+          { varsIgnorePattern: "^React$", argsIgnorePattern: "^_" },
+        ],
+      },
+    },
+  ],
 };

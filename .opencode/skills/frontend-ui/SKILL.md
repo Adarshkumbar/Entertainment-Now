@@ -14,6 +14,14 @@ description: >-
 Read `AGENTS.md` and inspect nearby components before changing UI. Load
 `firestore-data` if the UI needs new Firestore reads or writes.
 
+## TypeScript
+
+- New frontend files should be `.ts`/`.tsx`. Load `typescript-migration` when
+  converting existing JS/JSX or adding shared types.
+- Components type props explicitly instead of using PropTypes; service and
+  domain types belong in `src/services/*`, `src/types/*`, or the owning module.
+- Keep mixed JS/TS imports working while the migration is in progress.
+
 ## Page recipe
 
 1. Check `src/App.jsx` for routes (`/movie/:id` and `/tv/:id` are explicit) and
