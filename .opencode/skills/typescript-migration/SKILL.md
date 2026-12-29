@@ -1,52 +1,41 @@
 ---
 name: typescript-migration
 description: >-
-  Use when converting Entertainment Now frontend files from JavaScript/JSX to
-  TypeScript/TSX or adding typed frontend code. Triggers: TypeScript migration,
-  .jsx to .tsx, tsconfig.json, @typescript-eslint, strict typing, shared types,
-  component props, service types.
+  Use when adding or changing typed Entertainment Now frontend code, shared
+  types, component props, service contracts, tsconfig.json, or
+  @typescript-eslint. Triggers: TypeScript, .tsx, strict typing, shared types,
+  component props, service types, tsconfig.
 ---
 
-# TypeScript Migration Workflow
+# TypeScript Workflow
 
 Read `AGENTS.md` first. Load `frontend-ui` for UI work, `firestore-data` when
 services or data models change, and `netlify-backend` for server code.
 
 ## Current setup
 
-- `tsconfig.json` checks `src` with `strict: true`, `allowJs: true`,
-  `checkJs: false`, `jsx: "react-jsx"`, and `noEmit: true`.
+- All frontend files under `src/` are `.ts`/`.tsx`; do not add `.js`/`.jsx`.
+- `tsconfig.json` checks `src` with `strict: true`, `jsx: "react-jsx"`,
+  `noEmit: true`, and no `allowJs`.
 - `tsconfig.server.json` checks `netlify/**/*.ts` and `vite.config.ts`.
 - `npm run typecheck` runs both configs; `npm run build` includes typecheck.
-- ESLint 8.57 uses `@typescript-eslint` 8.79 for `.ts`/`.tsx` and lints
-  `.js`, `.jsx`, `.ts`, and `.tsx` in `src`.
+- ESLint 8.57 uses `@typescript-eslint` 8.79.
 - TypeScript 6.x is pinned because `@typescript-eslint` 8.79 requires classic
   TypeScript's JS compiler API; TypeScript 7's native compiler is not supported.
 - `src/vite-env.d.ts` types `import.meta.env`; narrow local declarations for
   untyped dependencies live in `src/types/`.
 
-## Increment rules
+## Typing rules
 
-1. Convert one PR-sized slice at a time: tooling/docs, then entry/shared
-   modules, then services + shared types, then shared components, then feature
-   components by domain, then pages by group, then final strict cleanup.
-2. Keep runtime behavior and exported APIs unchanged. Do not mix feature work
-   into a migration slice.
-3. Keep changes small and scoped. Do not convert unrelated files.
-4. Leave `allowJs: true` and `checkJs: false` until the final slice removes all
-   remaining JS/JSX from `src`.
-
-## Conversion recipe
-
-1. Rename `.js` to `.ts` and `.jsx` to `.tsx`. Update explicit extension imports
-   and `index.html` when the entry point changes.
+1. Keep typing changes scoped. Do not mix feature work or unrelated refactors
+   into them, and preserve runtime behavior and exported APIs.
 2. Type exported functions, hooks, and components. Derive types from Firebase,
    TMDB, and existing domain shapes instead of inventing parallel models.
 3. Avoid `any`. Use `unknown` and narrow at I/O boundaries, or add a precise
    generic such as `fetchDataFromApi<T>()`.
 4. For React components, type props explicitly and use `ReactNode` for children.
    The automatic JSX runtime means `import React` is only needed for `React.*`
-   APIs. Do not reintroduce PropTypes.
+   APIs. Do not use PropTypes.
 5. Put shared domain types in the owning module or `src/types/*` only when they
    are reused across features. Existing shared helpers include `ApiParams` in
    `src/utils/api.ts` and store types in `src/store/`.
@@ -90,7 +79,8 @@ services or data models change, and `netlify-backend` for server code.
 
 ## Do not
 
-- Do not add feature changes or unrelated refactors to a migration slice.
+- Do not add `.js`/`.jsx` files under `src/`.
+- Do not add feature changes or unrelated refactors to a typing change.
 - Do not add `any` or broad casts to silence errors; model or narrow the type.
 - Do not add a new state library, UI library, or heavy dependency.
 - Do not upgrade TypeScript to 7 native while `@typescript-eslint` still needs

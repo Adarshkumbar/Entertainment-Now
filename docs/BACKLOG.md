@@ -406,9 +406,9 @@ inconsistencies were fixed first; G1-G16 are fixed.
   secrets are exposed to previews.
 - Note: requires explicit approval because it changes deployment behavior.
 
-### 16. Incremental TypeScript migration (Medium)
+### 16. Incremental TypeScript migration (Medium) - Done
 
-- Status: `[~]`
+- Status: `[x]`
 - Why: frontend JS/JSX modules have no compile-time checking of props, service
   payloads, or shared domain shapes; Netlify functions are already TS.
 - Includes: convert frontend `src` from JS/JSX to TS/TSX in scoped increments,
@@ -466,8 +466,8 @@ inconsistencies were fixed first; G1-G16 are fixed.
   - `[x]` Increment 14: converted the profile and stats pages (`PublicProfile`,
     `Stats`) from `.jsx` to `.tsx` with typed profile visibility, section
     subscriptions, stats data/details state, and metric components.
-  - `[ ]` Final cleanup: remove `allowJs` and `checkJs`; no JS/JSX remains under
-    `src`.
+  - `[x]` Final cleanup: removed `allowJs` and `checkJs` from `tsconfig.json`;
+    no JS/JSX remains under `src`.
 
 ## Done
 

@@ -39,7 +39,7 @@ agent or entrypoint starts the work.
 | Implementation, bug fix, or refactor | The required workflow above plus the task-specific skill/docs |
 | Firestore data, rules, indexes, votes, comments, lists, shares | `.opencode/skills/firestore-data/SKILL.md` and `docs/DATA_MODEL.md` |
 | UI, pages, components, SCSS, reviews feed, date picker | `.opencode/skills/frontend-ui/SKILL.md`; inspect nearby components and `docs/ARCHITECTURE.md` |
-| TypeScript migration, converting JSX/JS, frontend types, tsconfig | `.opencode/skills/typescript-migration/SKILL.md` and `docs/ARCHITECTURE.md` |
+| TypeScript conventions, frontend types, tsconfig, ESLint | `.opencode/skills/typescript-migration/SKILL.md` and `docs/ARCHITECTURE.md` |
 | Netlify Functions, TMDB proxy, environment variables, deploy | `.opencode/skills/netlify-backend/SKILL.md` and `docs/DEPLOYMENT.md` |
 | Architecture or data-flow questions | `docs/ARCHITECTURE.md` |
 | What to build next | `docs/BACKLOG.md`, then `/next-task` |
@@ -52,8 +52,7 @@ agent or entrypoint starts the work.
   profile/library/diary viewing at `/u/:uid`.
 - Live site: https://entertainmentnow.netlify.app
 - Repo: https://github.com/adarshkumbar/Entertainment-Now
-- Frontend: React 18, Vite 4, TypeScript 6 plus incrementally migrated
-  JS/JSX, SCSS, Redux Toolkit, dayjs.
+- Frontend: React 18, Vite 4, TypeScript 6, SCSS, Redux Toolkit, dayjs.
 - Backend: Firebase Auth and Firestore; Netlify Functions for TMDB and AI
   proxying.
 - Firebase project: `entertainmentnow-588ee`; Firestore database `(default)`.
@@ -68,7 +67,7 @@ agent or entrypoint starts the work.
 | --- | --- |
 | `npm run dev` | Vite dev server. |
 | `npm run build` | Typecheck frontend + server and production frontend build. |
-| `npm run lint` | ESLint on `src/` only (`.js`, `.jsx`, `.ts`, `.tsx`). |
+| `npm run lint` | ESLint on `src/` only (TypeScript/TSX). |
 | `npm run test:rules` | Firestore rules tests against the emulator (needs Java). |
 | `npm run deploy:rules` | Deploy `firestore.rules` and `firestore.indexes.json`. |
 | `npx netlify-cli@latest dev --site entertainmentnow` | Local app plus functions. |
@@ -84,14 +83,14 @@ src/pages/*                 route-level pages
 src/components/*            UI components grouped by feature
 src/components/profile/*    profile identity and section privacy modals
 src/services/*              all Firestore reads/writes and domain logic
-src/context/AuthContext.jsx auth state, user profile, migrations
-src/context/WatchRegionContext.jsx region and "my services" state, reset on sign-out
+src/context/AuthContext.tsx auth state, user profile, migrations
+src/context/WatchRegionContext.tsx region and "my services" state, reset on sign-out
 src/hooks/*                 small reusable hooks
 src/utils/api.ts            client for /api/tmdb
 src/utils/authErrors.ts     Firebase auth error copy
 src/utils/firebaseConfig.ts Firebase app/auth/Firestore initialization
 src/types/*                 shared frontend types and module declarations
-tsconfig.json               frontend TypeScript config (mixed JS/JSX and TS/TSX)
+tsconfig.json               frontend TypeScript config
 tsconfig.server.json        server TypeScript config
 netlify/functions/*         server endpoints
 netlify/lib/*               server helpers
@@ -100,8 +99,8 @@ firestore.indexes.json      composite indexes
 rules-tests/run.mjs         emulator security tests
 ```
 
-Routes are declared in `src/App.jsx` (including explicit `/movie/:id` and
-`/tv/:id`); global navigation is `src/components/header/Header.jsx`. Check both
+Routes are declared in `src/App.tsx` (including explicit `/movie/:id` and
+`/tv/:id`); global navigation is `src/components/header/Header.tsx`. Check both
 before adding a page.
 
 The `/reviews` feed is public. Signed-in users can vote and comment; signed-out
@@ -164,9 +163,9 @@ Canonical media identity uses `mediaKey`: `movie_<tmdbId>` or `tv_<tmdbId>`
   `ReviewCard` and `MyList`.
 - Use `mediaKey` and `itemKey`/`normalizeMedia` from `src/services/media.ts` for
   TMDB/library identity.
-- New frontend files should be `.ts`/`.tsx`; existing `.js`/`.jsx` files
-  convert in scoped increments per `.opencode/skills/typescript-migration/SKILL.md`.
-  Netlify Functions are TypeScript.
+- Frontend and Netlify Functions are TypeScript. Follow
+  `.opencode/skills/typescript-migration/SKILL.md` for typing conventions; do
+  not add `.js`/`.jsx` files under `src/`.
 - Keep changes small and scoped. Do not refactor unrelated code.
 - Do not add dependencies without approval.
 - Do not add comments unless the surrounding code uses them.
@@ -192,8 +191,8 @@ Canonical media identity uses `mediaKey`: `movie_<tmdbId>` or `tv_<tmdbId>`
 - TypeScript 6 is pinned for frontend/server because `@typescript-eslint` 8.x
   needs classic TypeScript's JS API; do not upgrade to TypeScript 7 native until
   ESLint support lands.
-- `tsconfig.json` keeps `allowJs: true` and `checkJs: false` during the frontend
-  migration; remove them only after all JS/JSX is converted.
+- `tsconfig.json` checks all of `src` with `strict: true` and no `allowJs`;
+  `tsconfig.server.json` checks server code and `vite.config.ts`.
 - `VITE_*` values are baked into the bundle. Changing them requires a redeploy.
 - Netlify environment variable changes also require a redeploy.
 - Firestore composite indexes must exist before queries run; a missing index

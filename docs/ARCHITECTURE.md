@@ -53,18 +53,16 @@ Routes are declared in `src/App.tsx`.
 | Services | `src/services/*` | All Firestore reads/writes and domain rules. |
 | Auth | `src/context/AuthContext.tsx` | Auth state, profile bootstrap, migrations. |
 | Watch providers | `src/services/watchProviders.ts`, `src/context/WatchRegionContext.tsx`, `src/components/watchProviders/*` | TMDB provider data, region/my-services preferences, badges and filters. |
-| Store | `src/store/*` | Home/explore TMDB state only (incrementally typed). |
+| Store | `src/store/*` | Home/explore TMDB state only. |
 | Utilities | `src/utils/*` | API client, auth errors, Firebase config. |
 | Types | `src/types/*` | Shared domain models (`domain.ts`), TMDB metadata types (`tmdb.ts`), and local declarations/augmentations for dependencies. |
 | Styles | Co-located `style.scss` files | Feature styling and shared CSS variables. |
 
-The frontend is migrating from JS/JSX to TS/TSX incrementally. `tsconfig.json`
-checks `src` with `strict: true`, `allowJs: true`, `checkJs: false`, and the
-React JSX runtime; `tsconfig.server.json` checks `netlify/**/*.ts` and
-`vite.config.ts`. `npm run typecheck` runs both configs, and ESLint covers
-`.js`, `.jsx`, `.ts`, and `.tsx`. New frontend files use TypeScript; convert
-existing files in scoped increments (see
-`.opencode/skills/typescript-migration/SKILL.md`).
+The frontend is written in TS/TSX. `tsconfig.json` checks `src` with
+`strict: true`, the React JSX runtime, and no `allowJs`; `tsconfig.server.json`
+checks `netlify/**/*.ts` and `vite.config.ts`. `npm run typecheck` runs both
+configs, and ESLint lints TypeScript across `src`. Shared typing conventions live
+in `.opencode/skills/typescript-migration/SKILL.md`.
 
 Keep components presentational where possible. A component may subscribe to a
 service, but it must not construct Firestore queries itself. Services share
@@ -148,7 +146,7 @@ profiles.
 
 ### Reviews feed
 
-`src/pages/reviews/Reviews.jsx` reads `reviews` ordered by `createdAt` for Recent
+`src/pages/reviews/Reviews.tsx` reads `reviews` ordered by `createdAt` for Recent
 and by `score` then `createdAt` for Popular. Votes live at
 `reviews/{reviewId}/votes/{uid}`; `castVote` and `removeVote` transactionally
 update the denormalized counters. `migrateReviewVoteFields` backfills missing
