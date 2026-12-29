@@ -108,6 +108,23 @@ export const subscribeUserLists = (uid, onData, onError) => {
   );
 };
 
+export const subscribePublicUserLists = (uid, onData, onError) => {
+  if (!uid) return () => {};
+  const q = query(
+    listsCol(),
+    where("uid", "==", uid),
+    where("isPublic", "==", true),
+    orderBy("updatedAt", "desc")
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      onData(snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() })));
+    },
+    (error) => onError?.(error)
+  );
+};
+
 export const subscribePublicLists = (onData, onError, limitCount = 24) => {
   const q = query(
     listsCol(),

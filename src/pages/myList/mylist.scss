@@ -40,7 +40,9 @@
   .sharePanel button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
+    min-height: 40px;
     padding: 9px 16px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.25);
@@ -61,7 +63,8 @@
     }
   }
 
-  .shareBtn {
+  .shareBtn,
+  .emptyState .primaryStateBtn {
     background: var(--gradient);
     border-color: transparent;
 
@@ -123,6 +126,12 @@
 
   .mylistCard {
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--pink);
+      outline-offset: 4px;
+      border-radius: 12px;
+    }
 
     .posterBlock {
       position: relative;
@@ -328,6 +337,7 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    min-height: 40px;
     padding: 9px 15px;
     border-radius: 999px;
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -435,8 +445,8 @@
 
   .diaryDelete,
   .diaryEdit {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
@@ -510,15 +520,47 @@
       font-size: 22px;
       font-weight: 700;
       margin-bottom: 8px;
+      overflow-wrap: anywhere;
     }
 
     span {
+      display: block;
+      max-width: 520px;
+      margin: 0 auto;
+      line-height: 1.5;
       color: rgba(255, 255, 255, 0.6);
       font-size: 14px;
+      overflow-wrap: anywhere;
     }
 
     button {
       margin-top: 20px;
+    }
+
+    .emptyStateActions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+
+      button {
+        margin-top: 0;
+      }
+    }
+  }
+
+  @media (max-width: 600px) {
+    .emptyState {
+      padding: 48px 12px;
+
+      p {
+        font-size: 19px;
+      }
+
+      .emptyStateActions button {
+        flex: 1 1 auto;
+      }
     }
   }
 }

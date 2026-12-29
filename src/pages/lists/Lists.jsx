@@ -240,7 +240,21 @@ export default function Lists() {
                           {list.isPublic ? " Public" : " Private"}
                         </span>
                         {list.isRanked && <span>Ranked</span>}
-                        <span>by {list.owner?.displayName || "Member"}</span>
+                        {list.uid ? (
+                          <button
+                            type="button"
+                            className="ownerLink"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              navigate(`/u/${list.uid}`);
+                            }}
+                            onKeyDown={(event) => event.stopPropagation()}
+                          >
+                            by {list.owner?.displayName || "Member"}
+                          </button>
+                        ) : (
+                          <span>by {list.owner?.displayName || "Member"}</span>
+                        )}
                       </div>
                     </div>
                   </div>

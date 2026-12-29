@@ -9,6 +9,7 @@
   align-items: center;
   gap: 18px;
   min-width: 0;
+  flex: 1;
 
   h1 {
     margin-bottom: 6px;
@@ -19,6 +20,19 @@
     margin-bottom: 10px;
     line-height: 1.5;
   }
+}
+
+.profileIdentityText {
+  min-width: 0;
+
+  h1,
+  .account {
+    overflow-wrap: anywhere;
+  }
+}
+
+.profileStats {
+  margin-top: 4px;
 }
 
 .profileAvatar {
@@ -40,6 +54,101 @@
   }
 }
 
+.profileNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  margin-bottom: 22px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(28, 75, 145, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 3px solid var(--pink);
+  color: #fff;
+
+  > svg {
+    color: var(--pink);
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  > div {
+    flex: 1;
+    min-width: 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  strong {
+    font-size: 14px;
+  }
+
+  span {
+    font-size: 13px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.68);
+  }
+
+  button {
+    min-height: 40px;
+    padding: 9px 16px;
+    border: none;
+    border-radius: 999px;
+    background: var(--gradient);
+    color: #fff;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+  }
+}
+
+.profileTabs {
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .isHiddenSection:not(.isActive) {
+    border-style: dashed;
+    opacity: 0.8;
+  }
+}
+
+.hiddenTabBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.isActive .hiddenTabBadge {
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+}
+
+.profileDiaryMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.diaryReviewFlag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+}
+
 .profileGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -51,6 +160,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
@@ -65,6 +175,12 @@
   &:hover {
     transform: translateY(-2px);
     border-color: var(--pink);
+  }
+
+  .lazy-load-image-background {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    display: block;
   }
 
   img {
@@ -94,9 +210,36 @@
   padding-bottom: 40px;
 }
 
+.sectionLoading {
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profilePrivateState {
+  .stateIcon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--pink);
+    font-size: 22px;
+  }
+}
+
 @media (max-width: 600px) {
   .profileIdentity {
     align-items: flex-start;
+    gap: 12px;
+  }
+
+  .profileIdentityText h1 {
+    font-size: 22px;
   }
 
   .profileAvatar {
@@ -108,5 +251,18 @@
   .profileGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+
+  .profileNotice {
+    padding: 12px;
+
+    > div {
+      min-width: 0;
+    }
+
+    button {
+      width: 100%;
+      justify-content: center;
+    }
   }
 }

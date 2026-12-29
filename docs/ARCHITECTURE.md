@@ -34,7 +34,7 @@ Routes are declared in `src/App.jsx`.
 | `/reviews` | `Reviews` | Public Recent/Popular feed with votes and comments. |
 | `/lists` | `Lists` | My lists and public Discover lists; create/edit/delete. |
 | `/lists/:listId` | `ListDetail` | Ordered items, notes, and owner reorder/remove. |
-| `/u/:uid` | `PublicProfile` | Public profile viewer with stats, Library, Diary, Reviews, and Lists tabs. |
+| `/u/:uid` | `PublicProfile` | Visibility-aware public profile with stats and Library, Diary, Reviews, and Lists tabs; owners get preview, edit, and privacy actions. |
 | `/contact` | `Contact` | Static contact page. |
 | `/mylist` | `MyList` | Protected: All/library/diary tabs, profile identity editor, `isPublic` toggle, reusable/revocable share link. |
 | `/list/:shareId` | `SharedList` | Public share snapshot. |
@@ -49,6 +49,7 @@ Routes are declared in `src/App.jsx`.
 | --- | --- | --- |
 | Pages | `src/pages/*` | Route-level composition and data subscriptions. |
 | Components | `src/components/*` | Feature UI grouped by domain. |
+| Profile | `src/components/profile/*` | Profile identity and per-section privacy modals. |
 | Services | `src/services/*` | All Firestore reads/writes and domain rules. |
 | Auth | `src/context/AuthContext.jsx` | Auth state, profile bootstrap, migrations. |
 | Watch providers | `src/services/watchProviders.js`, `src/context/WatchRegionContext.jsx`, `src/components/watchProviders/*` | TMDB provider data, region/my-services preferences, badges and filters. |
@@ -72,8 +73,18 @@ to `https://api.themoviedb.org/3`.
 `AuthContext` listens to Firebase Auth and calls `ensureProfile` in
 `src/services/users.js`. It also runs the owner-scoped legacy list and review
 vote-field migrations. Profile documents expose `displayName`, `bio`,
-`photoURL`, and `isPublic`, which gates public reads of library and diary data;
-`ProfileFormModal` edits identity fields and `/u/:uid` renders the public view.
+`photoURL`, `isPublic`, and a `visibility` map (`library`, `diary`, `reviews`,
+`lists`; missing keys default visible) that `ensureProfile` backfills for legacy
+profiles.
+
+- `ProfileFormModal` edits identity fields; `PrivacySettingsModal` edits
+  `isPublic` and section switches. Both are reachable from My List, and owners
+  also get Edit profile / Privacy actions on `/u/:uid`.
+- `/u/:uid` renders only sections allowed by `visibility` for visitors; owners
+  preview all tabs with Hidden badges and private/banner notice states.
+- Firestore `canReadSection` requires `isPublic == true` plus the matching
+  `visibility` flag for library and diary reads. Reviews and public lists stay
+  publicly readable; their visibility flags only hide the profile tabs.
 
 ### Library and diary
 
@@ -154,9 +165,11 @@ Endpoints:
 - Firebase web config is public by design and lives in `VITE_FIREBASE_*`.
 - `TMDB_TOKEN`, `OPENAI_API_KEY`, and other secrets are server-only.
 - Firestore rules enforce ownership and public/private visibility.
-- A public profile unlocks read-only access to that user's library, diary,
-  public reviews, and public lists via `/u/:uid`; private notes, tags, and
-  emails are never shown.
+- A public profile unlocks read-only access to that user's library and diary
+  only when the matching `visibility` section is enabled, plus public reviews
+  and public lists via `/u/:uid`; private notes, tags, and emails are never
+  shown. Reviews and individually public lists remain readable outside the
+  profile even when their profile tab is hidden.
 - Reviews, comments, media comments, and shares are publicly readable; a
   review author can delete its child votes/comments for cascade cleanup.
 - Profile `stats`, library/diary media identity, and diary `watchedOn`

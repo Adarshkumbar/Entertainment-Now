@@ -80,6 +80,7 @@ user approval.
 ```text
 src/pages/*                 route-level pages
 src/components/*            UI components grouped by feature
+src/components/profile/*    profile identity and section privacy modals
 src/services/*              all Firestore reads/writes and domain logic
 src/context/AuthContext.jsx auth state, user profile, migrations
 src/context/WatchRegionContext.jsx region and "my services" state, reset on sign-out
@@ -105,9 +106,9 @@ users are prompted to sign in.
 
 | Collection | Read access | Write access | Purpose |
 | --- | --- | --- | --- |
-| `users/{uid}` | owner or `isPublic == true` | owner | Profile, bio, visibility, stats, migrations |
-| `users/{uid}/library/{mediaKey}` | owner or public profile owner | owner | Per-title watch state, rating, favorite, note, tags |
-| `users/{uid}/diary/{entryId}` | owner or public profile owner | owner | Dated watch entries and review drafts |
+| `users/{uid}` | owner or `isPublic == true` | owner | Profile, bio, per-section `visibility`, stats, migrations |
+| `users/{uid}/library/{mediaKey}` | owner, or public profile when `visibility.library != false` | owner | Per-title watch state, rating, favorite, note, tags |
+| `users/{uid}/diary/{entryId}` | owner, or public profile when `visibility.diary != false` | owner | Dated watch entries and review drafts |
 | `reviews/{reviewId}` | public | author only | Review documents and denormalized vote counts |
 | `reviews/{reviewId}/comments/{commentId}` | public | comment author, or review author on cascade | Comments on a review |
 | `reviews/{reviewId}/votes/{uid}` | owner only | voter, or review author on cascade | Per-user vote, value `1` or `-1` |
@@ -130,7 +131,10 @@ Canonical media identity uses `mediaKey`: `movie_<tmdbId>` or `tv_<tmdbId>`
   any client bundle.
 - Never print, log, or commit `.env` values, tokens, cookies, or API keys.
 - Public profile reads are allowed only when `users/{uid}.isPublic == true`.
-- Library and diary are owner-only, or readable when the profile is public.
+- Library and diary are owner-only, or readable when the profile is public and
+  the matching `users/{uid}.visibility` section is not `false` (missing keys
+  default visible). Section flags hide profile tabs; reviews and public lists
+  remain publicly readable.
 - Lists are owner-only, or readable when `isPublic == true`.
 - Reviews, review comments, media comments, and shares are public reads; writes
   require auth and ownership. Votes are owner-only; a review author may delete

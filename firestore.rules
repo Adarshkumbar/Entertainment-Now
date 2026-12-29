@@ -39,6 +39,13 @@ service cloud.firestore {
       return isOwner(uid) || isPublicProfile(uid);
     }
 
+    function canReadSection(uid, section) {
+      return isOwner(uid)
+        || (exists(/databases/$(database)/documents/users/$(uid))
+            && get(/databases/$(database)/documents/users/$(uid)).data.isPublic == true
+            && get(/databases/$(database)/documents/users/$(uid)).data.get('visibility', {}).get(section, true) != false);
+    }
+
     function validStatus(status) {
       return status == null
         || status == 'watchlist'
@@ -70,6 +77,16 @@ service cloud.firestore {
             && data.stats.ratings is int
             && data.stats.reviews is int
             && data.stats.lists is int);
+    }
+
+    function validVisibility(data) {
+      return !('visibility' in data)
+        || (data.visibility is map
+            && data.visibility.keys().hasOnly(['library', 'diary', 'reviews', 'lists'])
+            && (!('library' in data.visibility) || data.visibility.library is bool)
+            && (!('diary' in data.visibility) || data.visibility.diary is bool)
+            && (!('reviews' in data.visibility) || data.visibility.reviews is bool)
+            && (!('lists' in data.visibility) || data.visibility.lists is bool));
     }
 
     function isReviewOwner(reviewId) {
@@ -177,6 +194,7 @@ service cloud.firestore {
       allow read: if canReadUserContent(uid);
       allow create, update: if isOwner(uid)
                            && (!('isPublic' in request.resource.data) || request.resource.data.isPublic is bool)
+                           && validVisibility(request.resource.data)
                            && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 2000))
                            && (!('displayName' in request.resource.data) || request.resource.data.displayName is string)
                            && (!('photoURL' in request.resource.data) || request.resource.data.photoURL is string)
@@ -191,9 +209,9 @@ service cloud.firestore {
       allow create, update: if false;
     }
 
-    // Private per-title library (publicly readable when the profile is public).
+    // Per-title library: owner, or public profile when library section is visible.
     match /users/{uid}/library/{mediaKey} {
-      allow read: if canReadUserContent(uid);
+      allow read: if canReadSection(uid, 'library');
       allow create: if isOwner(uid)
                     && validMedia(request.resource.data)
                     && (!('status' in request.resource.data) || validStatus(request.resource.data.status))
@@ -218,9 +236,9 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
     }
 
-    // Watch history / diary. Contains the private note and review draft.
+    // Watch history / diary: owner, or public profile when diary section is visible.
     match /users/{uid}/diary/{entryId} {
-      allow read: if canReadUserContent(uid);
+      allow read: if canReadSection(uid, 'diary');
       allow create: if isOwner(uid)
                     && validMedia(request.resource.data)
                     && request.resource.data.watchedOn is timestamp

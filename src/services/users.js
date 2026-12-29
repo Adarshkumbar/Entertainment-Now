@@ -17,6 +17,28 @@ import { authorSnapshot, itemKey, RATING_MIN } from "./media";
 
 export const profileRef = (uid) => doc(db, "users", uid);
 
+export const PROFILE_SECTIONS = ["library", "diary", "reviews", "lists"];
+
+export const defaultVisibility = () => ({
+  library: true,
+  diary: true,
+  reviews: true,
+  lists: true,
+});
+
+export const normalizeVisibility = (value) => {
+  const visibility = defaultVisibility();
+  if (value && typeof value === "object") {
+    PROFILE_SECTIONS.forEach((key) => {
+      if (typeof value[key] === "boolean") visibility[key] = value[key];
+    });
+  }
+  return visibility;
+};
+
+export const sectionEnabled = (profile, section) =>
+  profile?.visibility?.[section] !== false;
+
 const emptyStats = () => ({
   watchlist: 0,
   watched: 0,
@@ -45,6 +67,12 @@ export const ensureProfile = async (user) => {
     if (data.photoURL === undefined) patch.photoURL = user.photoURL || "";
     if (data.bio === undefined) patch.bio = "";
     if (data.isPublic === undefined) patch.isPublic = false;
+    if (
+      !data.visibility ||
+      PROFILE_SECTIONS.some((key) => data.visibility[key] === undefined)
+    ) {
+      patch.visibility = normalizeVisibility(data.visibility);
+    }
     if (data.stats === undefined) patch.stats = emptyStats();
     if (Object.keys(patch).length) {
       patch.updatedAt = serverTimestamp();
@@ -59,6 +87,7 @@ export const ensureProfile = async (user) => {
     photoURL: user.photoURL || "",
     bio: "",
     isPublic: false,
+    visibility: defaultVisibility(),
     stats: emptyStats(),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -94,6 +123,34 @@ export const updateProfile = async (uid, patch) => {
   PROFILE_FIELDS.forEach((field) => {
     if (patch[field] !== undefined) changes[field] = patch[field];
   });
+  if (
+    changes.isPublic !== undefined &&
+    typeof changes.isPublic !== "boolean"
+  ) {
+    throw new Error("Profile visibility must be true or false.");
+  }
+  if (patch.visibility !== undefined) {
+    if (
+      !patch.visibility ||
+      typeof patch.visibility !== "object" ||
+      Array.isArray(patch.visibility)
+    ) {
+      throw new Error("Section visibility must be a set of true/false values.");
+    }
+    const keys = Object.keys(patch.visibility);
+    if (
+      keys.some(
+        (key) =>
+          !PROFILE_SECTIONS.includes(key) ||
+          typeof patch.visibility[key] !== "boolean"
+      )
+    ) {
+      throw new Error(
+        "Section visibility only accepts true/false values for library, diary, reviews, and lists."
+      );
+    }
+    if (keys.length) changes.visibility = { ...patch.visibility };
+  }
   if (!Object.keys(changes).length) return;
   changes.updatedAt = serverTimestamp();
   await setDoc(profileRef(uid), changes, { merge: true });
