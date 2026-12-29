@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { signOut } from "firebase/auth";
+import type { User } from "firebase/auth";
 import {
   FaChevronDown,
   FaGlobe,
@@ -26,10 +27,20 @@ import {
   updateProfile,
 } from "../../services/users";
 import { useWatchRegion } from "../../context/WatchRegionContext";
+import type { UserProfileWithId } from "../../types/domain";
 import { LibraryPanel } from "../myList/MyList";
 import { ListsPanel } from "../lists/Lists";
 
-const HUB_TABS = [
+type HubTabKey = "library" | "diary" | "lists" | "discover";
+
+type HubTab = {
+  key: HubTabKey;
+  label: string;
+  title: string;
+  subtitle: string;
+};
+
+const HUB_TABS: HubTab[] = [
   {
     key: "library",
     label: "Library",
@@ -56,24 +67,35 @@ const HUB_TABS = [
   },
 ];
 
-function AccountMenu({ user }) {
+const isHubTabKey = (value: string | null): value is HubTabKey =>
+  HUB_TABS.some((tab) => tab.key === value);
+
+type AccountMenuProps = {
+  user: User;
+};
+
+function AccountMenu({ user }: AccountMenuProps) {
   const navigate = useNavigate();
   const { resetWatchRegion } = useWatchRegion();
   const [open, setOpen] = useState(false);
-  const [profile, setProfile] = useState(null);
+  const [profile, setProfile] = useState<UserProfileWithId | null>(null);
   const [error, setError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
   const [showProfileForm, setShowProfileForm] = useState(false);
   const [showPrivacyForm, setShowPrivacyForm] = useState(false);
-  const menuRef = useRef(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handlePointerDown = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        event.target instanceof Node &&
+        !menuRef.current.contains(event.target)
+      ) {
         setOpen(false);
       }
     };
-    const handleKeyDown = (event) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
     document.addEventListener("mousedown", handlePointerDown);
@@ -248,13 +270,13 @@ export default function Library() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const requestedTab = searchParams.get("tab");
-  const validRequested = HUB_TABS.some((tab) => tab.key === requestedTab)
+  const validRequested: HubTabKey = isHubTabKey(requestedTab)
     ? requestedTab
     : "library";
-  const activeTab = user ? validRequested : "discover";
+  const activeTab: HubTabKey = user ? validRequested : "discover";
   const currentTab = HUB_TABS.find((tab) => tab.key === activeTab) || HUB_TABS[0];
 
-  const handleTabClick = (key) => {
+  const handleTabClick = (key: HubTabKey) => {
     if (!user && key !== "discover") {
       navigate("/login", { state: { from: `/lists?tab=${key}` } });
       return;

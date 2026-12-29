@@ -40,8 +40,32 @@ import {
 } from "../../services/watchProviders";
 import { useWatchRegion } from "../../context/WatchRegionContext";
 import MyServicesPicker from "../../components/watchProviders/MyServicesPicker";
+import type { ApiConfigurationUrls } from "../../store/homeSlice";
+import type { RootState } from "../../store/store";
+import type {
+  DiaryEntry,
+  LibraryEntry,
+  MediaInput,
+  RequiredMediaSnapshot,
+  WatchStatus,
+} from "../../types/domain";
+import { getErrorMessage } from "../../utils/errors";
 
-const TABS = [
+type LibraryTab =
+  | "all"
+  | "watchlist"
+  | "watching"
+  | "watched"
+  | "dropped"
+  | "favorites"
+  | "rated";
+
+type TabOption = {
+  key: LibraryTab;
+  label: string;
+};
+
+const TABS: TabOption[] = [
   { key: "all", label: "All" },
   { key: "watchlist", label: "Watchlist" },
   { key: "watching", label: "Watching" },
@@ -51,7 +75,7 @@ const TABS = [
   { key: "rated", label: "Rated" },
 ];
 
-const EMPTY_COPY = {
+const EMPTY_COPY: Record<LibraryTab | "diary", string> = {
   all: "Your library is empty. Save a title to get started.",
   watchlist: "Your watchlist is empty. Save titles with the bookmark button.",
   watching: "Nothing marked as watching yet. Pick a status on any title page.",
@@ -62,16 +86,47 @@ const EMPTY_COPY = {
   diary: "Your diary is empty. Log a watch to start your history.",
 };
 
-function posterFor(item, url) {
+const isWatchStatus = (value: string): value is WatchStatus =>
+  STATUSES.some((status) => status === value);
+
+function posterFor(
+  item: { posterPath: string },
+  url: ApiConfigurationUrls | undefined
+) {
   return item.posterPath && url?.poster
     ? url.poster + item.posterPath
     : PosterFallback;
 }
 
-function MyListCard({ item, tab, onAction, onEdit, onToggleLike }) {
+function toMediaInput(item: RequiredMediaSnapshot): MediaInput {
+  return {
+    tmdbId: item.tmdbId,
+    mediaType: item.mediaType,
+    title: item.title,
+    posterPath: item.posterPath,
+    voteAverage: item.voteAverage,
+    releaseDate: item.releaseDate,
+  };
+}
+
+type MyListCardProps = {
+  item: LibraryEntry;
+  tab: LibraryTab;
+  onAction: (item: LibraryEntry) => void;
+  onEdit: (item: LibraryEntry) => void;
+  onToggleLike: (item: LibraryEntry) => void;
+};
+
+function MyListCard({
+  item,
+  tab,
+  onAction,
+  onEdit,
+  onToggleLike,
+}: MyListCardProps) {
   const navigate = useNavigate();
-  const { url } = useSelector((state) => state.home);
-  const isStatusTab = STATUSES.includes(tab);
+  const { url } = useSelector((state: RootState) => state.home);
+  const isStatusTab = isWatchStatus(tab);
   const actionLabel =
     tab === "watchlist"
       ? "Remove from watchlist"
@@ -171,9 +226,15 @@ function MyListCard({ item, tab, onAction, onEdit, onToggleLike }) {
   );
 }
 
-function DiaryCard({ entry, onDelete, onEdit }) {
+type DiaryCardProps = {
+  entry: DiaryEntry;
+  onDelete: (entry: DiaryEntry) => void;
+  onEdit: (entry: DiaryEntry) => void;
+};
+
+function DiaryCard({ entry, onDelete, onEdit }: DiaryCardProps) {
   const navigate = useNavigate();
-  const { url } = useSelector((state) => state.home);
+  const { url } = useSelector((state: RootState) => state.home);
   const watchedOn = entry.watchedOn?.toDate
     ? dayjs(entry.watchedOn.toDate()).format("MMM D, YYYY")
     : "Unknown date";
@@ -236,14 +297,18 @@ function DiaryCard({ entry, onDelete, onEdit }) {
   );
 }
 
-export function LibraryPanel({ section = "library" }) {
+type LibraryPanelProps = {
+  section?: "library" | "diary";
+};
+
+export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const isDiary = section === "diary";
 
-  const [library, setLibrary] = useState([]);
-  const [diary, setDiary] = useState([]);
-  const [tab, setTab] = useState("watchlist");
+  const [library, setLibrary] = useState<LibraryEntry[]>([]);
+  const [diary, setDiary] = useState<DiaryEntry[]>([]);
+  const [tab, setTab] = useState<LibraryTab>("watchlist");
   const [loading, setLoading] = useState(true);
   const [diaryLoading, setDiaryLoading] = useState(true);
   const [libraryError, setLibraryError] = useState("");
@@ -254,13 +319,13 @@ export function LibraryPanel({ section = "library" }) {
   const [copied, setCopied] = useState(false);
   const [onlyMyServices, setOnlyMyServices] = useState(false);
   const [showServices, setShowServices] = useState(false);
-  const [filteredTitles, setFilteredTitles] = useState([]);
+  const [filteredTitles, setFilteredTitles] = useState<LibraryEntry[]>([]);
   const [serviceFilterLoading, setServiceFilterLoading] = useState(false);
   const [serviceFilterError, setServiceFilterError] = useState("");
-  const [editingNote, setEditingNote] = useState(null);
-  const [editingEntry, setEditingEntry] = useState(null);
+  const [editingNote, setEditingNote] = useState<LibraryEntry | null>(null);
+  const [editingEntry, setEditingEntry] = useState<DiaryEntry | null>(null);
   const { region, myProviders } = useWatchRegion();
-  const activeTab = isDiary ? "diary" : tab;
+  const activeTab: LibraryTab | "diary" = isDiary ? "diary" : tab;
 
   useEffect(() => {
     if (!user) return undefined;
@@ -326,7 +391,7 @@ export function LibraryPanel({ section = "library" }) {
   );
 
   const servicesActive = onlyMyServices && myProviders.length > 0;
-  const baseItemsByTab = useMemo(
+  const baseItemsByTab = useMemo<Record<LibraryTab, LibraryEntry[]>>(
     () => ({
       all: library,
       watchlist,
@@ -338,11 +403,10 @@ export function LibraryPanel({ section = "library" }) {
     }),
     [library, watchlist, watching, watched, dropped, favorites, rated]
   );
-  const filterSource = useMemo(
-    () =>
-      servicesActive && !isDiary ? baseItemsByTab[activeTab] || [] : null,
-    [servicesActive, isDiary, activeTab, baseItemsByTab]
-  );
+  const filterSource = useMemo(() => {
+    if (!servicesActive || isDiary) return null;
+    return baseItemsByTab[tab] || [];
+  }, [servicesActive, isDiary, tab, baseItemsByTab]);
 
   useEffect(() => {
     if (!filterSource) {
@@ -385,16 +449,17 @@ export function LibraryPanel({ section = "library" }) {
     setOnlyMyServices((prev) => !prev);
   };
 
-  const itemsByTab = {
+  const itemsByTab: Record<LibraryTab, LibraryEntry[]> = {
     ...baseItemsByTab,
-    ...(filterSource ? { [activeTab]: filteredTitles } : {}),
+    ...(filterSource ? { [tab]: filteredTitles } : {}),
   };
-  const items = itemsByTab[activeTab] || [];
+  const items = isDiary ? [] : itemsByTab[tab] || [];
   const count = isDiary ? diary.length : items.length;
   const panelLoading = isDiary ? diaryLoading : loading;
   const displayError = error || (isDiary ? diaryError : libraryError);
 
-  const handleCardAction = async (item) => {
+  const handleCardAction = async (item: LibraryEntry) => {
+    if (!user) return;
     if (
       (activeTab === "all" || activeTab === "rated") &&
       !window.confirm(
@@ -408,9 +473,20 @@ export function LibraryPanel({ section = "library" }) {
       if (activeTab === "watchlist") {
         await removeFromWatchlist(user.uid, item.mediaType, item.tmdbId);
       } else if (activeTab === "favorites") {
-        await toggleFavorite(user.uid, item.mediaType, item.tmdbId, item);
-      } else if (STATUSES.includes(activeTab)) {
-        await setStatus(user.uid, item.mediaType, item.tmdbId, null, item);
+        await toggleFavorite(
+          user.uid,
+          item.mediaType,
+          item.tmdbId,
+          toMediaInput(item)
+        );
+      } else if (isWatchStatus(activeTab)) {
+        await setStatus(
+          user.uid,
+          item.mediaType,
+          item.tmdbId,
+          null,
+          toMediaInput(item)
+        );
       } else {
         await deleteLibraryEntry(user.uid, item.mediaType, item.tmdbId);
       }
@@ -419,16 +495,23 @@ export function LibraryPanel({ section = "library" }) {
     }
   };
 
-  const handleToggleLike = async (item) => {
+  const handleToggleLike = async (item: LibraryEntry) => {
+    if (!user) return;
     setError("");
     try {
-      await toggleLiked(user.uid, item.mediaType, item.tmdbId, item);
+      await toggleLiked(
+        user.uid,
+        item.mediaType,
+        item.tmdbId,
+        toMediaInput(item)
+      );
     } catch {
       setError("Could not update your likes. Please try again.");
     }
   };
 
-  const handleDiaryDelete = async (entry) => {
+  const handleDiaryDelete = async (entry: DiaryEntry) => {
+    if (!user) return;
     if (!window.confirm("Delete this diary entry and its review?")) return;
     setError("");
     try {
@@ -439,20 +522,21 @@ export function LibraryPanel({ section = "library" }) {
   };
 
   const handleShare = async () => {
-    if (!watchlist.length) return;
+    if (!user || !watchlist.length) return;
     setSharing(true);
     setError("");
     try {
       const shareId = await publishShare(user.uid, watchlist);
       setShareUrl(`${window.location.origin}/list/${shareId}`);
     } catch (err) {
-      setError(err?.message || "Could not create a share link.");
+      setError(getErrorMessage(err, "Could not create a share link."));
     } finally {
       setSharing(false);
     }
   };
 
   const handleRevokeShare = async () => {
+    if (!user) return;
     if (!window.confirm("Revoke your public share link?")) return;
     setSharing(true);
     setError("");
@@ -583,7 +667,7 @@ export function LibraryPanel({ section = "library" }) {
                 <MyListCard
                   key={item.id}
                   item={item}
-                  tab={activeTab}
+                  tab={tab}
                   onAction={handleCardAction}
                   onEdit={setEditingNote}
                   onToggleLike={handleToggleLike}
@@ -626,7 +710,7 @@ export function LibraryPanel({ section = "library" }) {
         uid={user?.uid}
         mediaType={editingNote?.mediaType}
         id={editingNote?.tmdbId}
-        media={editingNote}
+        media={editingNote ? toMediaInput(editingNote) : null}
         initialNote={editingNote?.note}
         initialTags={editingNote?.tags}
       />
@@ -635,7 +719,7 @@ export function LibraryPanel({ section = "library" }) {
         show={!!editingEntry}
         onClose={() => setEditingEntry(null)}
         entry={editingEntry}
-        media={editingEntry}
+        media={editingEntry ? toMediaInput(editingEntry) : null}
         initialRating={editingEntry?.rating ?? null}
       />
     </div>

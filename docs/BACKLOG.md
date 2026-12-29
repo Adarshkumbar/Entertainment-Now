@@ -460,7 +460,10 @@ inconsistencies were fixed first; G1-G16 are fixed.
   - `[x]` Increment 12: converted the explore and lists pages (`Explore`,
     `Lists`, `ListDetail`, `SharedList`) from `.jsx` to `.tsx` with typed
     TMDB responses, list/share domain state, and react-select handlers.
-  - `[ ]` Increment 13+: remaining pages.
+  - `[x]` Increment 13: converted the library hub and library/diary panels
+    (`Library`, `MyList`) from `.jsx` to `.tsx` with typed profile, library,
+    diary, watch-status, and account-menu state.
+  - `[ ]` Increment 14+: remaining pages (`PublicProfile`, `Stats`).
   - `[ ]` Final cleanup: convert remaining JS/JSX and remove `allowJs`.
 
 ## Done
