@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
 import { FaReply, FaTrashAlt } from "react-icons/fa";
 
+import type { Comment } from "../../types/domain";
 import { useAuth } from "../../context/AuthContext";
 import {
   addReviewComment,
@@ -12,9 +14,15 @@ import {
   subscribeReviewComments,
   subscribeTitleComments,
 } from "../../services/reviews";
+import { getErrorMessage } from "../../utils/errors";
 import "./style.scss";
 
-function CommentBody({ containsSpoilers, text }) {
+type CommentBodyProps = {
+  containsSpoilers: boolean;
+  text: string;
+};
+
+function CommentBody({ containsSpoilers, text }: CommentBodyProps) {
   const [revealed, setRevealed] = useState(false);
 
   if (containsSpoilers && !revealed) {
@@ -32,7 +40,11 @@ function CommentBody({ containsSpoilers, text }) {
   return <p className="commentBody">{text}</p>;
 }
 
-function Avatar({ comment }) {
+type AvatarProps = {
+  comment: Comment;
+};
+
+function Avatar({ comment }: AvatarProps) {
   const name = comment.author?.displayName || "Anonymous";
   if (comment.author?.photoURL) {
     return (
@@ -46,15 +58,27 @@ function Avatar({ comment }) {
   );
 }
 
-export default function CommentThread({ kind, id, emptyText }) {
+export type CommentThreadKind = "review" | "title";
+
+type CommentThreadProps = {
+  kind: CommentThreadKind;
+  id: string;
+  emptyText?: string;
+};
+
+export default function CommentThread({
+  kind,
+  id,
+  emptyText,
+}: CommentThreadProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [comments, setComments] = useState([]);
+  const [comments, setComments] = useState<Comment[]>([]);
   const [body, setBody] = useState("");
   const [containsSpoilers, setContainsSpoilers] = useState(false);
-  const [replyTo, setReplyTo] = useState(null);
+  const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -69,7 +93,7 @@ export default function CommentThread({ kind, id, emptyText }) {
     );
   }, [kind, id]);
 
-  const submit = async (event) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!user) {
       navigate("/login", {
@@ -95,13 +119,13 @@ export default function CommentThread({ kind, id, emptyText }) {
       setContainsSpoilers(false);
       setReplyTo(null);
     } catch (err) {
-      setError(err?.message || "Could not post your comment.");
+      setError(getErrorMessage(err, "Could not post your comment."));
     } finally {
       setBusy(false);
     }
   };
 
-  const remove = async (comment) => {
+  const remove = async (comment: Comment) => {
     if (!user) return;
     setBusy(true);
     setError("");
@@ -112,18 +136,22 @@ export default function CommentThread({ kind, id, emptyText }) {
         await deleteTitleComment(id, comment.id, user.uid);
       }
     } catch (err) {
-      setError(err?.message || "Could not delete your comment.");
+      setError(getErrorMessage(err, "Could not delete your comment."));
     } finally {
       setBusy(false);
     }
   };
 
   const topLevel = comments.filter((comment) => !comment.parentId);
-  const repliesFor = (commentId) =>
+  const repliesFor = (commentId: string) =>
     comments.filter((comment) => comment.parentId === commentId);
 
-  const renderComment = (comment, isReply = false) => {
+  const renderComment = (comment: Comment, isReply = false) => {
     const mine = user?.uid === comment.uid;
+    const createdAt =
+      comment.createdAt && "toDate" in comment.createdAt
+        ? dayjs(comment.createdAt.toDate()).format("MMM D, YYYY")
+        : "just now";
     return (
       <div
         key={comment.id}
@@ -135,11 +163,7 @@ export default function CommentThread({ kind, id, emptyText }) {
             <span className="author">
               {comment.author?.displayName || "Anonymous"}
             </span>
-            <span className="date">
-              {comment.createdAt?.toDate
-                ? dayjs(comment.createdAt.toDate()).format("MMM D, YYYY")
-                : "just now"}
-            </span>
+            <span className="date">{createdAt}</span>
           </div>
           <CommentBody
             containsSpoilers={comment.containsSpoilers}
