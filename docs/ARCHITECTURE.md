@@ -55,7 +55,7 @@ Routes are declared in `src/App.tsx`.
 | Watch providers | `src/services/watchProviders.ts`, `src/context/WatchRegionContext.tsx`, `src/components/watchProviders/*` | TMDB provider data, region/my-services preferences, badges and filters. |
 | Store | `src/store/*` | Home/explore TMDB state only (incrementally typed). |
 | Utilities | `src/utils/*` | API client, auth errors, Firebase config. |
-| Types | `src/types/*` | Shared domain models (`domain.ts`) and local declarations for untyped dependencies. |
+| Types | `src/types/*` | Shared domain models (`domain.ts`), TMDB metadata types (`tmdb.ts`), and local declarations/augmentations for dependencies. |
 | Styles | Co-located `style.scss` files | Feature styling and shared CSS variables. |
 
 The frontend is migrating from JS/JSX to TS/TSX incrementally. `tsconfig.json`

@@ -13,16 +13,19 @@ import {
   subscribePopularReviews,
   subscribeRecentReviews,
 } from "../../services/reviews";
+import type { Review } from "../../types/domain";
 
-const TABS = [
+type ReviewTab = "recent" | "popular";
+
+const TABS: { key: ReviewTab; label: string }[] = [
   { key: "recent", label: "Recent" },
   { key: "popular", label: "Popular" },
 ];
 
 export default function Reviews() {
   const { user } = useAuth();
-  const [tab, setTab] = useState("recent");
-  const [reviews, setReviews] = useState([]);
+  const [tab, setTab] = useState<ReviewTab>("recent");
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 

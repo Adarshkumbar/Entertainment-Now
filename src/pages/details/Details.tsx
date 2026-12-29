@@ -1,5 +1,11 @@
 import { useLocation, useParams } from "react-router-dom";
 import useFetch from "../../hooks/useFetch";
+import type { MediaType } from "../../types/domain";
+import type {
+  TmdbCredits,
+  TmdbMediaDetails,
+  TmdbVideoResults,
+} from "../../types/tmdb";
 
 import DetailsBanner from "./detailsBanner/DetailsBanner";
 import Cast from "./cast/Cast";
@@ -16,19 +22,20 @@ import WhereToWatch from "../../components/watchProviders/WhereToWatch";
 function Details() {
   const { id } = useParams();
   const { pathname } = useLocation();
-  const mediaType = pathname.split("/")[1];
-  const validType = mediaType === "movie" || mediaType === "tv";
-  const { data: media, loading: mediaLoading, error: mediaError } = useFetch(
-    validType ? `/${mediaType}/${id}` : null
-  );
-  const { data, loading } = useFetch(
+  const rawMediaType = pathname.split("/")[1];
+  const mediaType: MediaType | null =
+    rawMediaType === "movie" || rawMediaType === "tv" ? rawMediaType : null;
+  const validType = mediaType !== null;
+  const { data: media, loading: mediaLoading, error: mediaError } =
+    useFetch<TmdbMediaDetails>(validType ? `/${mediaType}/${id}` : null);
+  const { data, loading } = useFetch<TmdbVideoResults>(
     validType ? `/${mediaType}/${id}/videos` : null
   );
-  const { data: credits, loading: creditsLoading } = useFetch(
+  const { data: credits, loading: creditsLoading } = useFetch<TmdbCredits>(
     validType ? `/${mediaType}/${id}/credits` : null
   );
 
-  if (!validType || mediaError || (!mediaLoading && !media)) {
+  if (!mediaType || mediaError || (!mediaLoading && !media)) {
     return (
       <>
         <Header />

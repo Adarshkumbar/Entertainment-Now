@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   GithubAuthProvider,
@@ -6,6 +7,7 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
 } from "firebase/auth";
+import type { AuthProvider } from "firebase/auth";
 
 import "./signup.scss";
 import csm from "../../gifs/csm power.gif";
@@ -16,27 +18,42 @@ import { useAuth } from "../../context/AuthContext";
 const googleProvider = new GoogleAuthProvider();
 const githubProvider = new GithubAuthProvider();
 
+type AuthLocationState = {
+  from?: string;
+};
+
+type ProviderName = "google" | "github";
+
+type LoginFormValues = {
+  email: string;
+  password: string;
+};
+
 function Login() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from || "/lists?tab=library";
+  const state = location.state as AuthLocationState | null;
+  const redirectTo = state?.from || "/lists?tab=library";
 
-  const [formValues, setFormValues] = useState({ email: "", password: "" });
+  const [formValues, setFormValues] = useState<LoginFormValues>({
+    email: "",
+    password: "",
+  });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [providerLoading, setProviderLoading] = useState("");
+  const [providerLoading, setProviderLoading] = useState<ProviderName | "">("");
 
   useEffect(() => {
     if (user) navigate(redirectTo, { replace: true });
   }, [user, redirectTo, navigate]);
 
-  const handleChange = (event) => {
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
     setFormValues((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleLogIn = async (event) => {
+  const handleLogIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
     setSubmitting(true);
@@ -53,7 +70,10 @@ function Login() {
     }
   };
 
-  const handleProviderSignIn = async (provider, name) => {
+  const handleProviderSignIn = async (
+    provider: AuthProvider,
+    name: ProviderName
+  ) => {
     setError("");
     setProviderLoading(name);
     try {
