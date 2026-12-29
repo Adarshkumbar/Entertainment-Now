@@ -1,8 +1,20 @@
 import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { FaTimes } from "react-icons/fa";
 
+import type { AuthUserLike, CuratedList } from "../../types/domain";
 import { createList, updateList } from "../../services/lists";
+import { getErrorMessage } from "../../utils/errors";
 import "./style.scss";
+
+type ListFormModalProps = {
+  show: boolean;
+  onClose?: () => void;
+  onSaved?: (listId: string) => void;
+  uid?: string | null;
+  user?: AuthUserLike | null;
+  list?: CuratedList | null;
+};
 
 const MAX_TITLE = 120;
 const MAX_DESCRIPTION = 2000;
@@ -14,23 +26,24 @@ export default function ListFormModal({
   uid,
   user,
   list = null,
-}) {
+}: ListFormModalProps) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [isPublic, setIsPublic] = useState(false);
   const [isRanked, setIsRanked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const fieldRef = useRef(null);
-  const restoreRef = useRef(null);
-  const closeRef = useRef(onClose);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
+  const closeRef = useRef<(() => void) | undefined>(onClose);
   const listRef = useRef(list);
   closeRef.current = onClose;
   listRef.current = list;
 
   useEffect(() => {
     if (!show) return undefined;
-    restoreRef.current = document.activeElement;
+    const active = document.activeElement;
+    restoreRef.current = active instanceof HTMLElement ? active : null;
     const current = listRef.current;
     setTitle(current?.title || "");
     setDescription(current?.description || "");
@@ -40,19 +53,19 @@ export default function ListFormModal({
     setError("");
     fieldRef.current?.focus();
 
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeRef.current?.();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      restoreRef.current?.focus?.();
+      restoreRef.current?.focus();
     };
   }, [show]);
 
   if (!show || !uid) return null;
 
-  const submit = async (event) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
     setError("");
@@ -60,11 +73,11 @@ export default function ListFormModal({
       const payload = { title, description, isPublic, isRanked };
       const listId = list?.id
         ? await updateList(list.id, uid, payload).then(() => list.id)
-        : await createList(uid, user, payload);
+        : await createList(uid, user ?? {}, payload);
       onSaved?.(listId);
       onClose?.();
     } catch (err) {
-      setError(err?.message || "Could not save your list.");
+      setError(getErrorMessage(err, "Could not save your list."));
     } finally {
       setBusy(false);
     }
@@ -84,9 +97,10 @@ export default function ListFormModal({
         aria-labelledby="listFormTitle"
         onKeyDown={(event) => {
           if (event.key !== "Tab") return;
-          const focusable = event.currentTarget.querySelectorAll(
-            'button, textarea, input:not([type="hidden"])'
-          );
+          const focusable =
+            event.currentTarget.querySelectorAll<HTMLElement>(
+              'button, textarea, input:not([type="hidden"])'
+            );
           if (!focusable.length) return;
           const first = focusable[0];
           const last = focusable[focusable.length - 1];

@@ -1,29 +1,45 @@
 import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { FaTimes } from "react-icons/fa";
 
+import type { UserProfile } from "../../types/domain";
 import { updateProfile } from "../../services/users";
+import { getErrorMessage } from "../../utils/errors";
 import "../lists/style.scss";
+
+type ProfileFormModalProps = {
+  show: boolean;
+  onClose?: () => void;
+  uid?: string | null;
+  profile?: UserProfile | null;
+};
 
 const MAX_NAME = 60;
 const MAX_BIO = 280;
 const MAX_PHOTO = 500;
 
-export default function ProfileFormModal({ show, onClose, uid, profile }) {
+export default function ProfileFormModal({
+  show,
+  onClose,
+  uid,
+  profile,
+}: ProfileFormModalProps) {
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [photoURL, setPhotoURL] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const fieldRef = useRef(null);
-  const restoreRef = useRef(null);
-  const closeRef = useRef(onClose);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
+  const closeRef = useRef<(() => void) | undefined>(onClose);
   const profileRef = useRef(profile);
   closeRef.current = onClose;
   profileRef.current = profile;
 
   useEffect(() => {
     if (!show) return undefined;
-    restoreRef.current = document.activeElement;
+    const active = document.activeElement;
+    restoreRef.current = active instanceof HTMLElement ? active : null;
     const current = profileRef.current;
     setDisplayName(current?.displayName || "");
     setBio(current?.bio || "");
@@ -32,19 +48,19 @@ export default function ProfileFormModal({ show, onClose, uid, profile }) {
     setError("");
     fieldRef.current?.focus();
 
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeRef.current?.();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      restoreRef.current?.focus?.();
+      restoreRef.current?.focus();
     };
   }, [show]);
 
   if (!show || !uid) return null;
 
-  const submit = async (event) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = displayName.trim();
     const photo = photoURL.trim();
@@ -66,7 +82,7 @@ export default function ProfileFormModal({ show, onClose, uid, profile }) {
       });
       onClose?.();
     } catch (err) {
-      setError(err?.message || "Could not save your profile.");
+      setError(getErrorMessage(err, "Could not save your profile."));
     } finally {
       setBusy(false);
     }
@@ -86,9 +102,10 @@ export default function ProfileFormModal({ show, onClose, uid, profile }) {
         aria-labelledby="profileFormTitle"
         onKeyDown={(event) => {
           if (event.key !== "Tab") return;
-          const focusable = event.currentTarget.querySelectorAll(
-            'button, textarea, input:not([type="hidden"])'
-          );
+          const focusable =
+            event.currentTarget.querySelectorAll<HTMLElement>(
+              'button, textarea, input:not([type="hidden"])'
+            );
           if (!focusable.length) return;
           const first = focusable[0];
           const last = focusable[focusable.length - 1];

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import {
   FaBookOpen,
   FaCalendarAlt,
@@ -9,15 +10,36 @@ import {
   FaTimes,
 } from "react-icons/fa";
 
+import type {
+  ProfileSection,
+  ProfileVisibility,
+  UserProfile,
+} from "../../types/domain";
 import {
   defaultVisibility,
   normalizeVisibility,
   updateProfile,
 } from "../../services/users";
+import { getErrorMessage } from "../../utils/errors";
 import "../lists/style.scss";
 import "./privacy.scss";
 
-const SECTION_OPTIONS = [
+type PrivacySettingsModalProps = {
+  show: boolean;
+  onClose?: () => void;
+  uid?: string | null;
+  profile?: UserProfile | null;
+};
+
+type SectionOption = {
+  key: ProfileSection;
+  label: string;
+  icon: typeof FaBookOpen;
+  description: string;
+  scope: string;
+};
+
+const SECTION_OPTIONS: SectionOption[] = [
   {
     key: "library",
     label: "Library",
@@ -56,21 +78,24 @@ export default function PrivacySettingsModal({
   onClose,
   uid,
   profile,
-}) {
+}: PrivacySettingsModalProps) {
   const [isPublic, setIsPublic] = useState(false);
-  const [sections, setSections] = useState(defaultVisibility);
+  const [sections, setSections] = useState<ProfileVisibility>(
+    defaultVisibility
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const initialFocusRef = useRef(null);
-  const restoreRef = useRef(null);
-  const closeRef = useRef(onClose);
+  const initialFocusRef = useRef<HTMLInputElement>(null);
+  const restoreRef = useRef<HTMLElement | null>(null);
+  const closeRef = useRef<(() => void) | undefined>(onClose);
   const profileRef = useRef(profile);
   closeRef.current = onClose;
   profileRef.current = profile;
 
   useEffect(() => {
     if (!show) return undefined;
-    restoreRef.current = document.activeElement;
+    const active = document.activeElement;
+    restoreRef.current = active instanceof HTMLElement ? active : null;
     const current = profileRef.current;
     setIsPublic(current?.isPublic === true);
     setSections(normalizeVisibility(current?.visibility));
@@ -78,13 +103,13 @@ export default function PrivacySettingsModal({
     setError("");
     initialFocusRef.current?.focus();
 
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeRef.current?.();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      restoreRef.current?.focus?.();
+      restoreRef.current?.focus();
     };
   }, [show]);
 
@@ -95,11 +120,11 @@ export default function PrivacySettingsModal({
     isPublic !== (profile?.isPublic === true) ||
     SECTION_OPTIONS.some((item) => sections[item.key] !== currentVisibility[item.key]);
 
-  const toggleSection = (key) => {
+  const toggleSection = (key: ProfileSection) => {
     setSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const submit = async (event) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
     setError("");
@@ -107,7 +132,7 @@ export default function PrivacySettingsModal({
       await updateProfile(uid, { isPublic, visibility: sections });
       onClose?.();
     } catch (err) {
-      setError(err?.message || "Could not save privacy settings.");
+      setError(getErrorMessage(err, "Could not save privacy settings."));
     } finally {
       setBusy(false);
     }
@@ -127,9 +152,10 @@ export default function PrivacySettingsModal({
         aria-labelledby="privacyModalTitle"
         onKeyDown={(event) => {
           if (event.key !== "Tab") return;
-          const focusable = event.currentTarget.querySelectorAll(
-            'button, input:not([type="hidden"]):not([disabled]), [tabindex]:not([tabindex="-1"])'
-          );
+          const focusable =
+            event.currentTarget.querySelectorAll<HTMLElement>(
+              'button, input:not([type="hidden"]):not([disabled]), [tabindex]:not([tabindex="-1"])'
+            );
           if (!focusable.length) return;
           const first = focusable[0];
           const last = focusable[focusable.length - 1];

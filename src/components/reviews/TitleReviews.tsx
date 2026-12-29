@@ -106,7 +106,6 @@ export default function TitleReviews({ mediaKey, media }: TitleReviewsProps) {
         onClose={() => setShowLog(false)}
         media={toMedia(media)}
         initialRating={null}
-        onSaved={() => undefined}
       />
     </section>
   );

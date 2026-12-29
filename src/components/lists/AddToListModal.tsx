@@ -1,9 +1,24 @@
 import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { FaTimes } from "react-icons/fa";
 
+import type {
+  AuthUserLike,
+  CuratedList,
+  MediaInput,
+} from "../../types/domain";
 import { addListItem, subscribeUserLists } from "../../services/lists";
+import { getErrorMessage } from "../../utils/errors";
 import ListFormModal from "./ListFormModal";
 import "./style.scss";
+
+type AddToListModalProps = {
+  show: boolean;
+  onClose?: () => void;
+  uid?: string | null;
+  user?: AuthUserLike | null;
+  media?: MediaInput | null;
+};
 
 const MAX_ITEM_NOTE = 500;
 
@@ -13,23 +28,24 @@ export default function AddToListModal({
   uid,
   user,
   media,
-}) {
-  const [lists, setLists] = useState([]);
+}: AddToListModalProps) {
+  const [lists, setLists] = useState<CuratedList[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showCreate, setShowCreate] = useState(false);
-  const restoreRef = useRef(null);
-  const closeRef = useRef(onClose);
+  const restoreRef = useRef<HTMLElement | null>(null);
+  const closeRef = useRef<(() => void) | undefined>(onClose);
   const createRef = useRef(showCreate);
   closeRef.current = onClose;
   createRef.current = showCreate;
 
   useEffect(() => {
     if (!show || !uid) return undefined;
-    restoreRef.current = document.activeElement;
+    const active = document.activeElement;
+    restoreRef.current = active instanceof HTMLElement ? active : null;
     setLoading(true);
     setError("");
     setNote("");
@@ -48,20 +64,20 @@ export default function AddToListModal({
       }
     );
 
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !createRef.current) closeRef.current?.();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       unsubscribe();
       window.removeEventListener("keydown", onKeyDown);
-      restoreRef.current?.focus?.();
+      restoreRef.current?.focus();
     };
   }, [show, uid]);
 
   if (!show || !uid || !media) return null;
 
-  const submit = async (event) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selectedId) {
       setError("Create or select a list first.");
@@ -73,7 +89,7 @@ export default function AddToListModal({
       await addListItem(selectedId, uid, media, { note });
       onClose?.();
     } catch (err) {
-      setError(err?.message || "Could not add this title to your list.");
+      setError(getErrorMessage(err, "Could not add this title to your list."));
     } finally {
       setBusy(false);
     }
@@ -94,9 +110,10 @@ export default function AddToListModal({
           aria-labelledby="addToListTitle"
           onKeyDown={(event) => {
             if (event.key !== "Tab") return;
-            const focusable = event.currentTarget.querySelectorAll(
-              'button, textarea, select, input:not([type="hidden"])'
-            );
+            const focusable =
+              event.currentTarget.querySelectorAll<HTMLElement>(
+                'button, textarea, select, input:not([type="hidden"])'
+              );
             if (!focusable.length) return;
             const first = focusable[0];
             const last = focusable[focusable.length - 1];
