@@ -16,7 +16,7 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
 ## Invariants
 
 - Canonical media identity is `movie_<tmdbId>` or `tv_<tmdbId>` via
-  `src/services/media.js` (`itemKey`). Never invent a different id.
+  `src/services/media.ts` (`itemKey`). Never invent a different id.
 - Ratings are `0.5` to `10` in `0.5` steps.
 - Watch history (`watchedAt`, `lastWatchedAt`, `rewatchCount`) is derived from
   diary entries, never set directly by `setRating` or `setStatus`.
@@ -47,10 +47,10 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
 | Rules | `firestore.rules` |
 | Indexes | `firestore.indexes.json` |
 | Emulator tests | `rules-tests/run.mjs`, `npm run test:rules` |
-| Domain reads/writes | `src/services/library.js`, `reviews.js`, `lists.js`, `users.js`, `myList.js` |
+| Domain reads/writes | `src/services/library.ts`, `reviews.ts`, `lists.ts`, `users.ts`, `myList.ts` |
 | Auth/profile and migrations | `src/context/AuthContext.jsx` |
 | Profile visibility UI | `src/components/profile/PrivacySettingsModal.jsx`, `src/pages/profile/PublicProfile.jsx` |
-| Media types and keys | `src/services/media.js` |
+| Media types and keys | `src/services/media.ts`, `src/types/domain.ts` |
 
 ## Change workflow
 
@@ -70,7 +70,7 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
   `-1`), `createdAt`, and `updatedAt`.
 - Review document keeps `upvoteCount`, `downvoteCount`, and `score`
   (`upvoteCount - downvoteCount`) so Popular is queryable.
-- `castVote` and `removeVote` in `src/services/reviews.js` use a transaction:
+- `castVote` and `removeVote` in `src/services/reviews.ts` use a transaction:
   read the prior vote, update or create/delete the vote, then adjust counters by
   the exact delta.
 - Rules validate the counter delta with `get()`, `getAfter()`, `exists()`, and
@@ -112,10 +112,13 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
   owner's reviews; rules derive `oldScore()` from counters when `score` is
   missing so non-author votes on legacy nonzero-counter reviews work.
 - Cross-collection consistency: diary writes reconcile
-  `users/{uid}/library/{mediaKey}` in a transaction (`addWatchEntry`,
-  `updateWatchEntry`, `deleteWatchEntry`). Deleting a review or clearing its body
-  calls `deleteReviewChildren`/`deleteReviewWithChildren` to remove `votes/*`
-  and `comments/*` in chunks of 450 while the parent exists.
+  `users/{uid}/library/{mediaKey}` (`addWatchEntry`, `updateWatchEntry`,
+  `deleteWatchEntry`). Edit/delete pre-query matching diary document refs and
+  re-read them inside the transaction with the entry, review, and library docs;
+  Web SDK transactions do not support `transaction.get(query(...))`. Deleting a
+  review or clearing its body calls
+  `deleteReviewChildren`/`deleteReviewWithChildren` to remove `votes/*` and
+  `comments/*` in chunks of 450 while the parent exists.
 
 ## Do not
 

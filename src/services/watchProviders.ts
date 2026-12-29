@@ -1,10 +1,41 @@
 import { fetchDataFromApi } from "../utils/api";
+import type { MediaType } from "../types/domain";
+
+export interface WatchRegion {
+  code: string;
+  name: string;
+}
+
+export interface WatchProvider {
+  provider_id: number;
+  provider_name: string;
+  logo_path?: string | null;
+  display_priority?: number;
+}
+
+export interface ProviderRegionResult {
+  link?: string | null;
+  flatrate?: WatchProvider[] | null;
+  free?: WatchProvider[] | null;
+  rent?: WatchProvider[] | null;
+  buy?: WatchProvider[] | null;
+}
+
+export type WatchProviderResults = Record<string, ProviderRegionResult>;
+
+export interface GroupedProviders {
+  link: string;
+  flatrate: WatchProvider[];
+  free: WatchProvider[];
+  rent: WatchProvider[];
+  buy: WatchProvider[];
+}
 
 const REGION_STORAGE_KEY = "enow_watch_region";
 const SERVICES_STORAGE_KEY = "enow_watch_services";
 const DEFAULT_REGION = "US";
 
-export const WATCH_REGIONS = [
+export const WATCH_REGIONS: WatchRegion[] = [
   { code: "US", name: "United States" },
   { code: "GB", name: "United Kingdom" },
   { code: "CA", name: "Canada" },
@@ -31,14 +62,14 @@ export const WATCH_REGIONS = [
   { code: "AE", name: "United Arab Emirates" },
 ];
 
-const REGION_NAMES = Object.fromEntries(
-  WATCH_REGIONS.map((region) => [region.code, region.name])
+const REGION_NAMES: Record<string, string> = Object.fromEntries(
+  WATCH_REGIONS.map((region): [string, string] => [region.code, region.name])
 );
 
-const isRegionCode = (value) =>
+const isRegionCode = (value: unknown): value is string =>
   typeof value === "string" && /^[A-Z]{2}$/.test(value);
 
-const readStorage = (key) => {
+const readStorage = (key: string): string | null => {
   try {
     return window.localStorage.getItem(key);
   } catch {
@@ -46,7 +77,7 @@ const readStorage = (key) => {
   }
 };
 
-const writeStorage = (key, value) => {
+const writeStorage = (key: string, value: string): void => {
   try {
     window.localStorage.setItem(key, value);
   } catch {
@@ -54,47 +85,68 @@ const writeStorage = (key, value) => {
   }
 };
 
-const detectRegion = () => {
+const detectRegion = (): string => {
   const locale = typeof navigator !== "undefined" ? navigator.language : "";
   const parts = String(locale || "").split("-");
   const guessed = (parts[1] || parts[0] || "").toUpperCase();
   return REGION_NAMES[guessed] ? guessed : DEFAULT_REGION;
 };
 
-export const getRegion = () => {
+export const getRegion = (): string => {
   const saved = readStorage(REGION_STORAGE_KEY);
   return isRegionCode(saved) ? saved : detectRegion();
 };
 
-export const saveRegion = (code) => {
+export const saveRegion = (code: string | null | undefined): string => {
   const normalized = String(code || "").toUpperCase();
   if (!isRegionCode(normalized)) return getRegion();
   writeStorage(REGION_STORAGE_KEY, normalized);
   return normalized;
 };
 
-export const regionName = (code) =>
-  REGION_NAMES[code] || (isRegionCode(code) ? code : DEFAULT_REGION);
+export const regionName = (code: string | null | undefined): string => {
+  const normalized = code || "";
+  return (
+    REGION_NAMES[normalized] ||
+    (isRegionCode(normalized) ? normalized : DEFAULT_REGION)
+  );
+};
 
-export const getMyProviders = () => {
+export const getMyProviders = (): number[] => {
   try {
-    const parsed = JSON.parse(readStorage(SERVICES_STORAGE_KEY) || "[]");
+    const parsed: unknown = JSON.parse(
+      readStorage(SERVICES_STORAGE_KEY) || "[]"
+    );
     if (!Array.isArray(parsed)) return [];
-    return [...new Set(parsed.map(Number).filter(Number.isFinite))];
+    return [
+      ...new Set(
+        parsed
+          .map((value: unknown) => Number(value))
+          .filter((value) => Number.isFinite(value))
+      ),
+    ];
   } catch {
     return [];
   }
 };
 
-export const saveMyProviders = (ids) => {
-  const normalized = [...new Set((ids || []).map(Number).filter(Number.isFinite))];
+export const saveMyProviders = (
+  ids: readonly (number | string)[] | null | undefined
+): number[] => {
+  const normalized = [
+    ...new Set(
+      (ids || [])
+        .map((value) => Number(value))
+        .filter((value) => Number.isFinite(value))
+    ),
+  ];
   writeStorage(SERVICES_STORAGE_KEY, JSON.stringify(normalized));
   return normalized;
 };
 
-const resultsCache = new Map();
+const resultsCache = new Map<string, Promise<WatchProviderResults>>();
 
-export const clearWatchPreferences = () => {
+export const clearWatchPreferences = (): void => {
   resultsCache.clear();
   try {
     window.localStorage.removeItem(REGION_STORAGE_KEY);
@@ -104,17 +156,23 @@ export const clearWatchPreferences = () => {
   }
 };
 
-const sortProviders = (providers) =>
+const sortProviders = (
+  providers: WatchProvider[] | null | undefined
+): WatchProvider[] =>
   [...(providers || [])]
     .filter((provider) => provider?.provider_id != null)
     .sort(
       (a, b) =>
         (a.display_priority ?? 999) - (b.display_priority ?? 999) ||
-        String(a.provider_name || "").localeCompare(String(b.provider_name || ""))
+        String(a.provider_name || "").localeCompare(
+          String(b.provider_name || "")
+        )
     );
 
-const dedupeProviders = (providers) => {
-  const seen = new Set();
+const dedupeProviders = (
+  providers: WatchProvider[] | null | undefined
+): WatchProvider[] => {
+  const seen = new Set<number>();
   return sortProviders(providers).filter((provider) => {
     const key = provider.provider_id;
     if (seen.has(key)) return false;
@@ -127,7 +185,9 @@ const dedupeProviders = (providers) => {
  * Group TMDB `/watch/providers` results for one region into the standard
  * streaming, free, rent, and buy categories.
  */
-export const groupProviders = (regionResult) => ({
+export const groupProviders = (
+  regionResult: ProviderRegionResult | null | undefined
+): GroupedProviders => ({
   link: regionResult?.link || "",
   flatrate: dedupeProviders(regionResult?.flatrate),
   free: dedupeProviders(regionResult?.free),
@@ -135,7 +195,7 @@ export const groupProviders = (regionResult) => ({
   buy: dedupeProviders(regionResult?.buy),
 });
 
-export const hasWatchOptions = (grouped) =>
+export const hasWatchOptions = (grouped: GroupedProviders): boolean =>
   Boolean(
     grouped.flatrate.length ||
       grouped.free.length ||
@@ -143,10 +203,13 @@ export const hasWatchOptions = (grouped) =>
       grouped.buy.length
   );
 
-export const matchesMyProviders = (regionResult, providerIds) => {
+export const matchesMyProviders = (
+  regionResult: ProviderRegionResult | null | undefined,
+  providerIds: readonly (number | string)[] | null | undefined
+): boolean => {
   if (!providerIds?.length) return false;
   const grouped = groupProviders(regionResult);
-  const owned = new Set(providerIds.map(Number));
+  const owned = new Set(providerIds.map((value) => Number(value)));
   return [
     ...grouped.flatrate,
     ...grouped.free,
@@ -155,7 +218,10 @@ export const matchesMyProviders = (regionResult, providerIds) => {
   ].some((provider) => owned.has(Number(provider.provider_id)));
 };
 
-export const providerLogoUrl = (logoPath, imageBase) => {
+export const providerLogoUrl = (
+  logoPath: string | null | undefined,
+  imageBase?: string | null
+): string => {
   if (!logoPath) return "";
   const base = (imageBase || "https://image.tmdb.org/t/p/original").replace(
     /original\/?$/,
@@ -165,14 +231,18 @@ export const providerLogoUrl = (logoPath, imageBase) => {
 };
 
 /** Fetch watch providers for a single title; cached for the current session. */
-export const fetchWatchProviders = async (mediaType, tmdbId) => {
+export const fetchWatchProviders = async (
+  mediaType: MediaType | string | null | undefined,
+  tmdbId: number | string | null | undefined
+): Promise<WatchProviderResults> => {
   if (!mediaType || !tmdbId) return {};
   const key = `${mediaType}_${tmdbId}`;
-  if (resultsCache.has(key)) return resultsCache.get(key);
+  const cached = resultsCache.get(key);
+  if (cached) return cached;
 
-  const request = fetchDataFromApi(`/${mediaType}/${tmdbId}/watch/providers`).then(
-    (res) => res?.results || {}
-  );
+  const request = fetchDataFromApi<{ results?: WatchProviderResults }>(
+    `/${mediaType}/${tmdbId}/watch/providers`
+  ).then((res) => res?.results || {});
 
   resultsCache.set(key, request);
   try {
@@ -184,15 +254,21 @@ export const fetchWatchProviders = async (mediaType, tmdbId) => {
 };
 
 /** Catalog of TMDB watch providers for the "my services" picker. */
-export const fetchProviderCatalog = async (mediaType = "movie") => {
-  const res = await fetchDataFromApi(`/watch/providers/${mediaType}`);
+export const fetchProviderCatalog = async (
+  mediaType: MediaType = "movie"
+): Promise<WatchProvider[]> => {
+  const res = await fetchDataFromApi<{ results?: WatchProvider[] }>(
+    `/watch/providers/${mediaType}`
+  );
   return dedupeProviders(res?.results);
 };
 
-export const fetchCombinedProviderCatalog = async () => {
+export const fetchCombinedProviderCatalog = async (): Promise<
+  WatchProvider[]
+> => {
   const [movies, tv] = await Promise.all([
-    fetchDataFromApi("/watch/providers/movie"),
-    fetchDataFromApi("/watch/providers/tv"),
+    fetchDataFromApi<{ results?: WatchProvider[] }>("/watch/providers/movie"),
+    fetchDataFromApi<{ results?: WatchProvider[] }>("/watch/providers/tv"),
   ]);
   return dedupeProviders([
     ...(movies?.results || []),
@@ -204,20 +280,23 @@ export const fetchCombinedProviderCatalog = async () => {
  * Filter library titles by the user's subscription services. Keeps the order
  * of the input list and bounds concurrent TMDB requests.
  */
-export const filterTitlesByMyServices = async (
-  items,
-  region,
-  providerIds,
+export const filterTitlesByMyServices = async <
+  T extends { mediaType: string; tmdbId: number | string }
+>(
+  items: T[],
+  region: string,
+  providerIds: readonly (number | string)[] | null | undefined,
   concurrency = 4
-) => {
+): Promise<T[]> => {
   if (!providerIds?.length) return items;
 
   const queue = [...items];
-  const matched = new Set();
+  const matched = new Set<string>();
 
   const worker = async () => {
     while (queue.length) {
       const item = queue.shift();
+      if (!item) continue;
       const results = await fetchWatchProviders(item.mediaType, item.tmdbId);
       if (matchesMyProviders(results?.[region], providerIds)) {
         matched.add(`${item.mediaType}_${item.tmdbId}`);

@@ -85,7 +85,7 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
   `src/App.jsx`.
 - Components: `ListsPanel`, `ListFormModal`, and `AddToListModal` in
   `src/components/lists/`.
-- All reads/writes go through `src/services/lists.js`; visibility follows
+- All reads/writes go through `src/services/lists.ts`; visibility follows
   `lists/{listId}.isPublic` (signed-out users see Discover only).
 - Entry points: Header `Library`, Library hub `My Lists`/`Discover` tabs, and
   TitleActions `Add to list`.
@@ -96,7 +96,7 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
 ## Profile identity and public profile
 
 - `src/components/profile/ProfileFormModal.jsx` edits `displayName`, `bio`, and
-  `photoURL` via `updateProfile` in `src/services/users.js`; entry point is
+  `photoURL` via `updateProfile` in `src/services/users.ts`; entry point is
   `Edit profile` in the Library account menu and on `/u/:uid`.
 - `src/components/profile/PrivacySettingsModal.jsx` edits `isPublic` and the
   `visibility` map (`library`, `diary`, `reviews`, `lists`) via `updateProfile`;

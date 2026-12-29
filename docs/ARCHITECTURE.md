@@ -52,10 +52,10 @@ Routes are declared in `src/App.jsx`.
 | Profile | `src/components/profile/*` | Profile identity and per-section privacy modals. |
 | Services | `src/services/*` | All Firestore reads/writes and domain rules. |
 | Auth | `src/context/AuthContext.jsx` | Auth state, profile bootstrap, migrations. |
-| Watch providers | `src/services/watchProviders.js`, `src/context/WatchRegionContext.jsx`, `src/components/watchProviders/*` | TMDB provider data, region/my-services preferences, badges and filters. |
+| Watch providers | `src/services/watchProviders.ts`, `src/context/WatchRegionContext.jsx`, `src/components/watchProviders/*` | TMDB provider data, region/my-services preferences, badges and filters. |
 | Store | `src/store/*` | Home/explore TMDB state only (incrementally typed). |
 | Utilities | `src/utils/*` | API client, auth errors, Firebase config. |
-| Types | `src/types/*` | Shared frontend types and local declarations for untyped dependencies. |
+| Types | `src/types/*` | Shared domain models (`domain.ts`) and local declarations for untyped dependencies. |
 | Styles | Co-located `style.scss` files | Feature styling and shared CSS variables. |
 
 The frontend is migrating from JS/JSX to TS/TSX incrementally. `tsconfig.json`
@@ -67,7 +67,9 @@ existing files in scoped increments (see
 `.opencode/skills/typescript-migration/SKILL.md`).
 
 Keep components presentational where possible. A component may subscribe to a
-service, but it must not construct Firestore queries itself.
+service, but it must not construct Firestore queries itself. Services share
+Firestore/document models in `src/types/domain.ts` and map snapshots with ids
+through `src/services/firestoreUtils.ts`.
 
 ## Data flow
 
@@ -80,7 +82,7 @@ to `https://api.themoviedb.org/3`.
 ### User profile
 
 `AuthContext` listens to Firebase Auth and calls `ensureProfile` in
-`src/services/users.js`. It also runs the owner-scoped legacy list and review
+`src/services/users.ts`. It also runs the owner-scoped legacy list and review
 vote-field migrations. Profile documents expose `displayName`, `bio`,
 `photoURL`, `isPublic`, and a `visibility` map (`library`, `diary`, `reviews`,
 `lists`; missing keys default visible) that `ensureProfile` backfills for legacy
@@ -97,15 +99,15 @@ profiles.
 
 ### Library and diary
 
-- `src/services/library.js` owns watch state: `watchlist`, `watching`, `watched`,
+- `src/services/library.ts` owns watch state: `watchlist`, `watching`, `watched`,
   `dropped`, rating, favorite, liked, note, and tags.
-- `src/services/reviews.js` owns diary entries, public reviews, review comments,
+- `src/services/reviews.ts` owns diary entries, public reviews, review comments,
   and title-level media comments.
 - Logging a watch writes a diary entry and, when review text exists, a public
   review in the same batch; existing diary entries can be edited from the
   Library hub Diary tab.
 - `TitleActions` and `LibraryPanel` wire status, likes, private notes/tags, and
-  Watching/Dropped tabs through `src/services/library.js`. The Library tab's
+  Watching/Dropped tabs through `src/services/library.ts`. The Library tab's
   toolbar also owns the reusable/revocable top-10 watchlist share link.
 - `refreshStats` recomputes denormalized counters on the profile after writes.
 - Status and rating writes are explicit; `watchedAt`, `lastWatchedAt`, and
@@ -117,19 +119,19 @@ profiles.
 
 ### Lists and shares
 
-- `src/services/lists.js` owns curated lists and ordered list items.
+- `src/services/lists.ts` owns curated lists and ordered list items.
   `ListsPanel`, `ListDetail`, `ListFormModal`, and `AddToListModal` wire
   create/edit/delete, ranked ordering, and item notes. `ListsPanel` renders the
   My Lists and Discover tabs inside the Library hub; other entry points are the
   Header Library link and TitleActions.
-- `src/services/myList.js` publishes a deterministic `share_${uid}` public
+- `src/services/myList.ts` publishes a deterministic `share_${uid}` public
   top-10 snapshot with `rank` fields and supports revoking it with `deleteShare`.
 - Public list access is controlled by `lists/{listId}.isPublic`; shares are
   public snapshots capped at 10 items.
 
 ### Where to watch
 
-- `src/services/watchProviders.js` fetches `/{mediaType}/{id}/watch/providers`
+- `src/services/watchProviders.ts` fetches `/{mediaType}/{id}/watch/providers`
   and `/watch/providers/{movie|tv}` through `/api/tmdb`; `fetchCombinedProviderCatalog`
   dedupes the full movie + TV catalogs, and failed lookups throw so the UI can
   show an error and retry.

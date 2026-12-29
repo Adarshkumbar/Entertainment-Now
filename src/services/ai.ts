@@ -4,8 +4,40 @@
 // token is only used to authorize the request; it is never persisted here.
 
 import { firebaseAuth } from "../utils/firebaseConfig";
+import type { MediaType } from "../types/domain";
 
-async function authHeaders() {
+export interface ChatMessage {
+  role: string;
+  content: string;
+}
+
+export interface StreamChatOptions {
+  messages?: ChatMessage[];
+  system?: string;
+  onChunk?: (chunk: string, fullText: string) => void;
+  signal?: AbortSignal;
+}
+
+export interface Recommendation {
+  title: string;
+  mediaType: MediaType;
+  reason: string;
+  tmdbId?: number;
+}
+
+export interface RecommendResponse {
+  source: string;
+  notice?: string;
+  recommendations: Recommendation[];
+}
+
+export interface RecommendOptions {
+  items?: Array<Record<string, unknown> | string>;
+  prompt?: string;
+  limit?: number;
+}
+
+async function authHeaders(): Promise<{ Authorization: string }> {
   const user = firebaseAuth.currentUser;
   if (!user) {
     throw new Error("Please sign in to use AI features.");
@@ -14,9 +46,9 @@ async function authHeaders() {
   return { Authorization: `Bearer ${token}` };
 }
 
-async function errorMessage(response) {
+async function errorMessage(response: Response): Promise<string> {
   try {
-    const data = await response.json();
+    const data: { error?: string } | null = await response.json();
     return data?.error || response.statusText || "Request failed";
   } catch {
     return response.statusText || "Request failed";
@@ -25,15 +57,13 @@ async function errorMessage(response) {
 
 /**
  * Streams a chat completion.
- *
- * @param {object} options
- * @param {Array<{role: string, content: string}>} options.messages
- * @param {string} [options.system]
- * @param {(chunk: string, fullText: string) => void} [options.onChunk]
- * @param {AbortSignal} [options.signal]
- * @returns {Promise<string>} the full reply once the stream finishes
  */
-export async function streamChat({ messages, system, onChunk, signal } = {}) {
+export async function streamChat({
+  messages,
+  system,
+  onChunk,
+  signal,
+}: StreamChatOptions = {}): Promise<string> {
   const response = await fetch("/api/chat", {
     method: "POST",
     headers: {
@@ -69,14 +99,12 @@ export async function streamChat({ messages, system, onChunk, signal } = {}) {
 
 /**
  * Fetches AI-generated movie/TV recommendations.
- *
- * @param {object} [payload]
- * @param {Array<object|string>} [payload.items] titles already saved by the user
- * @param {string} [payload.prompt] free-form request
- * @param {number} [payload.limit] how many suggestions to return (1-10)
- * @returns {Promise<{ source: string, recommendations: Array<object> }>}
  */
-export async function recommend({ items, prompt, limit } = {}) {
+export async function recommend({
+  items,
+  prompt,
+  limit,
+}: RecommendOptions = {}): Promise<RecommendResponse> {
   const response = await fetch("/api/recommend", {
     method: "POST",
     headers: {
@@ -90,5 +118,5 @@ export async function recommend({ items, prompt, limit } = {}) {
     throw new Error(await errorMessage(response));
   }
 
-  return response.json();
+  return (await response.json()) as RecommendResponse;
 }

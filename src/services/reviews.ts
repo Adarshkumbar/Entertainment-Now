@@ -15,51 +15,122 @@ import {
   where,
   writeBatch,
 } from "firebase/firestore";
+import type {
+  CollectionReference,
+  DocumentReference,
+  FirestoreError,
+} from "firebase/firestore";
 
 import { db } from "../utils/firebaseConfig";
+import type {
+  AuthUserLike,
+  Comment,
+  CommentDocument,
+  DiaryEntry,
+  DiaryEntryDocument,
+  LibraryDocument,
+  LibraryWrite,
+  MediaInput,
+  RequiredMediaSnapshot,
+  Review,
+  ReviewDocument,
+  ReviewVote,
+  ReviewVoteDocument,
+  TimeInput,
+  VoteValue,
+} from "../types/domain";
 import {
   authorSnapshot,
+  isResolvedMedia,
   isValidRating,
   itemKey,
   normalizeMedia,
 } from "./media";
 import { refreshStats } from "./users";
+import { listWithIds, withId } from "./firestoreUtils";
 
-const diaryCol = (uid) => collection(db, "users", uid, "diary");
-const diaryRef = (uid, entryId) => doc(db, "users", uid, "diary", entryId);
-const reviewRef = (entryId) => doc(db, "reviews", entryId);
+export interface WatchEntryOptions {
+  watchedOn?: TimeInput;
+  rewatch?: boolean;
+  rating?: number | null;
+  review?: string | null;
+  containsSpoilers?: boolean;
+  tags?: string[] | null;
+}
+
+export type WatchEntryUpdates = WatchEntryOptions;
+
+export interface CommentOptions {
+  containsSpoilers?: boolean;
+  parentId?: string | null;
+}
+
+const diaryCol = (uid: string) => collection(db, "users", uid, "diary");
+const diaryRef = (uid: string, entryId: string) =>
+  doc(db, "users", uid, "diary", entryId);
+const reviewRef = (entryId: string) => doc(db, "reviews", entryId);
 const reviewsCol = () => collection(db, "reviews");
-const voteRef = (reviewId, uid) =>
+const voteRef = (reviewId: string, uid: string) =>
   doc(db, "reviews", reviewId, "votes", uid);
-const libraryRef = (uid, mediaKey) =>
+const libraryRef = (uid: string, mediaKey: string) =>
   doc(db, "users", uid, "library", mediaKey);
 
 const MAX_BODY = 20000;
 const MAX_COMMENT = 5000;
 
-const toTimestamp = (value) => {
+const diaryRefsForMedia = async (
+  uid: string,
+  mediaKey: string
+): Promise<DocumentReference[]> => {
+  const snapshot = await getDocs(
+    query(diaryCol(uid), where("mediaKey", "==", mediaKey))
+  );
+  return snapshot.docs.map((docSnap) => docSnap.ref);
+};
+
+const toTimestamp = (value: TimeInput): Timestamp => {
   if (value instanceof Timestamp) return value;
-  if (value?.toDate) return Timestamp.fromDate(value.toDate());
+  if (value && typeof value === "object" && "toDate" in value) {
+    return Timestamp.fromDate(value.toDate());
+  }
   const date = value instanceof Date ? value : new Date(value || Date.now());
   return Timestamp.fromDate(date);
 };
 
-const watchedMillis = (value) => {
-  if (value?.toMillis) return value.toMillis();
+const watchedMillis = (value: TimeInput): number => {
+  if (
+    value &&
+    typeof value === "object" &&
+    "toMillis" in value &&
+    typeof (value as { toMillis?: unknown }).toMillis === "function"
+  ) {
+    return Number((value as { toMillis: () => number }).toMillis());
+  }
   if (value instanceof Date) return value.getTime();
-  const parsed = Date.parse(value);
+  const parsed = Date.parse(String(value));
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-const librarySyncChanges = (libData, entries, extraChanges = {}) => {
-  const changes = { ...extraChanges, updatedAt: serverTimestamp() };
+type DiaryMilestone = Pick<DiaryEntryDocument, "watchedOn" | "rewatch">;
+
+const librarySyncChanges = (
+  libData: LibraryDocument | null,
+  entries: DiaryMilestone[],
+  extraChanges: LibraryWrite = {}
+): LibraryWrite => {
+  const changes: LibraryWrite = {
+    ...extraChanges,
+    updatedAt: serverTimestamp(),
+  };
   if (entries.length) {
     const sorted = [...entries].sort(
       (a, b) => watchedMillis(a.watchedOn) - watchedMillis(b.watchedOn)
     );
     changes.watchedAt = toTimestamp(sorted[0].watchedOn);
     changes.lastWatchedAt = toTimestamp(sorted[sorted.length - 1].watchedOn);
-    changes.rewatchCount = sorted.filter((entry) => entry.rewatch === true).length;
+    changes.rewatchCount = sorted.filter(
+      (entry) => entry.rewatch === true
+    ).length;
   } else {
     changes.watchedAt = null;
     changes.lastWatchedAt = null;
@@ -69,7 +140,11 @@ const librarySyncChanges = (libData, entries, extraChanges = {}) => {
   return changes;
 };
 
-const snapshotFields = (source) => ({
+interface SnapshotSource extends RequiredMediaSnapshot {
+  mediaKey?: string | null;
+}
+
+const snapshotFields = (source: SnapshotSource) => ({
   mediaType: source.mediaType,
   tmdbId: source.tmdbId,
   title: source.title || "",
@@ -79,15 +154,18 @@ const snapshotFields = (source) => ({
   mediaKey: source.mediaKey || itemKey(source.mediaType, source.tmdbId),
 });
 
-const cleanReview = (review) => String(review || "").trim().slice(0, MAX_BODY);
+const cleanReview = (review: unknown): string =>
+  String(review || "")
+    .trim()
+    .slice(0, MAX_BODY);
 
-const touchStats = (uid) => {
+const touchStats = (uid: string) => {
   refreshStats(uid).catch(() => {});
 };
 
 const DELETE_BATCH_LIMIT = 450;
 
-const reviewChildRefs = (reviewId) =>
+const reviewChildRefs = (reviewId: string) =>
   Promise.all([
     getDocs(collection(db, "reviews", reviewId, "votes")),
     getDocs(collection(db, "reviews", reviewId, "comments")),
@@ -96,7 +174,7 @@ const reviewChildRefs = (reviewId) =>
     ...comments.docs.map((snap) => snap.ref),
   ]);
 
-const deleteReviewChildren = async (reviewId) => {
+const deleteReviewChildren = async (reviewId: string): Promise<void> => {
   const refs = await reviewChildRefs(reviewId);
   for (let i = 0; i < refs.length; i += DELETE_BATCH_LIMIT) {
     const batch = writeBatch(db);
@@ -105,7 +183,7 @@ const deleteReviewChildren = async (reviewId) => {
   }
 };
 
-const deleteReviewWithChildren = async (reviewId) => {
+const deleteReviewWithChildren = async (reviewId: string): Promise<void> => {
   const refs = await reviewChildRefs(reviewId);
   if (!refs.length) {
     await deleteDoc(reviewRef(reviewId));
@@ -126,11 +204,16 @@ const deleteReviewWithChildren = async (reviewId) => {
  * always created; a public review is created only when review text is present.
  * The user's current library state is updated in the same batch.
  */
-export const addWatchEntry = async (uid, user, media, options = {}) => {
+export const addWatchEntry = async (
+  uid: string | null | undefined,
+  user: AuthUserLike,
+  media: MediaInput | null | undefined,
+  options: WatchEntryOptions = {}
+): Promise<string> => {
   if (!uid) throw new Error("You must be signed in to log a watch.");
 
   const snapshot = normalizeMedia(media);
-  if (!snapshot.tmdbId || !snapshot.mediaType) {
+  if (!isResolvedMedia(snapshot)) {
     throw new Error("This title is missing an id or type.");
   }
 
@@ -193,12 +276,16 @@ export const addWatchEntry = async (uid, user, media, options = {}) => {
     getDoc(libRef),
     getDocs(query(diaryCol(uid), where("mediaKey", "==", mediaKey))),
   ]);
-  const libData = libSnapshot.exists() ? libSnapshot.data() : null;
-  const entries = [
-    ...diarySnapshot.docs.map((docSnap) => docSnap.data()),
+  const libData = libSnapshot.exists()
+    ? (libSnapshot.data() as LibraryDocument)
+    : null;
+  const entries: DiaryMilestone[] = [
+    ...diarySnapshot.docs.map(
+      (docSnap) => docSnap.data() as DiaryEntryDocument
+    ),
     { watchedOn: toTimestamp(watchedOn), rewatch: !!rewatch },
   ];
-  const extraChanges = {
+  const extraChanges: LibraryWrite = {
     ...snapshot,
     status: "watched",
     ...(rating != null
@@ -227,11 +314,11 @@ export const addWatchEntry = async (uid, user, media, options = {}) => {
 };
 
 export const updateWatchEntry = async (
-  uid,
-  user,
-  entryId,
-  updates = {}
-) => {
+  uid: string | null | undefined,
+  user: AuthUserLike,
+  entryId: string,
+  updates: WatchEntryUpdates = {}
+): Promise<void> => {
   if (!uid) throw new Error("You must be signed in to edit a watch.");
   if (updates.rating !== undefined && !isValidRating(updates.rating)) {
     throw new Error("Ratings must be between 0.5 and 10 in half-point steps.");
@@ -240,7 +327,12 @@ export const updateWatchEntry = async (
   const entryRef = diaryRef(uid, entryId);
   const existingEntry = await getDoc(entryRef);
   if (!existingEntry.exists()) throw new Error("That watch entry was not found.");
-  const previous = existingEntry.data();
+  const previous = existingEntry.data() as DiaryEntryDocument;
+  const previousMediaKey =
+    previous.mediaKey || itemKey(previous.mediaType, previous.tmdbId);
+  const relatedDiaryRefs = previousMediaKey
+    ? await diaryRefsForMedia(uid, previousMediaKey)
+    : [];
   const previousBody =
     updates.review !== undefined
       ? cleanReview(updates.review)
@@ -252,7 +344,7 @@ export const updateWatchEntry = async (
   await runTransaction(db, async (transaction) => {
     const entrySnapshot = await transaction.get(entryRef);
     if (!entrySnapshot.exists()) throw new Error("That watch entry was not found.");
-    const current = entrySnapshot.data();
+    const current = entrySnapshot.data() as DiaryEntryDocument;
 
     const body =
       updates.review !== undefined
@@ -266,7 +358,7 @@ export const updateWatchEntry = async (
           : Number(updates.rating)
         : current.rating ?? null;
 
-    const entryChanges = {
+    const entryChanges: Partial<DiaryEntryDocument> = {
       review: body,
       hasReview,
       reviewId: hasReview ? entryId : null,
@@ -286,30 +378,51 @@ export const updateWatchEntry = async (
         : [];
     }
 
-    const mediaKey = current.mediaKey || itemKey(current.mediaType, current.tmdbId);
-    const diarySnapshot = mediaKey
-      ? await transaction.get(
-          query(diaryCol(uid), where("mediaKey", "==", mediaKey))
-        )
-      : null;
+    const mediaKey =
+      current.mediaKey || itemKey(current.mediaType, current.tmdbId);
     const reviewSnapshot = await transaction.get(reviewRef(entryId));
     const libSnapshot = mediaKey
       ? await transaction.get(libraryRef(uid, mediaKey))
       : null;
+    const shouldSyncLibrary =
+      !!mediaKey && (libSnapshot?.exists() || updates.rating !== undefined);
+    const relatedEntries: DiaryEntryDocument[] = [];
+    if (shouldSyncLibrary && mediaKey) {
+      const linkedRefs =
+        previousMediaKey === mediaKey ? relatedDiaryRefs : [];
+      let includedCurrentEntry = false;
+      for (const ref of linkedRefs) {
+        if (ref.id === entryId) {
+          includedCurrentEntry = true;
+          relatedEntries.push({ ...current, ...entryChanges });
+          continue;
+        }
+        const relatedSnapshot = await transaction.get(ref);
+        if (relatedSnapshot.exists()) {
+          relatedEntries.push(
+            relatedSnapshot.data() as DiaryEntryDocument
+          );
+        }
+      }
+      if (!includedCurrentEntry) {
+        relatedEntries.push({ ...current, ...entryChanges });
+      }
+    }
 
     transaction.set(entryRef, entryChanges, { merge: true });
 
     if (hasReview) {
+      const containsSpoilers =
+        updates.containsSpoilers !== undefined
+          ? !!updates.containsSpoilers
+          : !!current.containsSpoilers;
       if (reviewSnapshot.exists()) {
         transaction.set(
           reviewRef(entryId),
           {
             rating,
             body,
-            containsSpoilers:
-              updates.containsSpoilers !== undefined
-                ? !!updates.containsSpoilers
-                : !!current.containsSpoilers,
+            containsSpoilers,
             updatedAt: serverTimestamp(),
           },
           { merge: true }
@@ -322,10 +435,7 @@ export const updateWatchEntry = async (
           ...snapshotFields({ ...current, mediaKey }),
           rating,
           body,
-          containsSpoilers:
-            updates.containsSpoilers !== undefined
-              ? !!updates.containsSpoilers
-              : !!current.containsSpoilers,
+          containsSpoilers,
           upvoteCount: 0,
           downvoteCount: 0,
           score: 0,
@@ -337,21 +447,18 @@ export const updateWatchEntry = async (
       transaction.delete(reviewRef(entryId));
     }
 
-    if (mediaKey && (libSnapshot?.exists() || updates.rating !== undefined)) {
-      const entries = (diarySnapshot?.docs || []).map((docSnap) =>
-        docSnap.id === entryId
-          ? { ...current, ...entryChanges }
-          : docSnap.data()
-      );
-      const extraChanges =
+    if (shouldSyncLibrary && mediaKey) {
+      const extraChanges: LibraryWrite =
         updates.rating !== undefined
           ? { rating, ratedAt: rating == null ? null : serverTimestamp() }
           : {};
       transaction.set(
         libraryRef(uid, mediaKey),
         librarySyncChanges(
-          libSnapshot?.exists() ? libSnapshot.data() : null,
-          entries,
+          libSnapshot?.exists()
+            ? (libSnapshot.data() as LibraryDocument)
+            : null,
+          relatedEntries,
           extraChanges
         ),
         { merge: true }
@@ -361,13 +468,21 @@ export const updateWatchEntry = async (
   touchStats(uid);
 };
 
-export const deleteWatchEntry = async (uid, entryId) => {
+export const deleteWatchEntry = async (
+  uid: string | null | undefined,
+  entryId: string
+): Promise<void> => {
   if (!uid) throw new Error("You must be signed in to delete a watch.");
   const entryRef = diaryRef(uid, entryId);
   const entrySnapshot = await getDoc(entryRef);
   if (!entrySnapshot.exists()) return;
 
-  const entry = entrySnapshot.data();
+  const entry = entrySnapshot.data() as DiaryEntryDocument;
+  const previewMediaKey =
+    entry.mediaKey || itemKey(entry.mediaType, entry.tmdbId);
+  const relatedDiaryRefs = previewMediaKey
+    ? await diaryRefsForMedia(uid, previewMediaKey)
+    : [];
   if (entry?.hasReview || entry?.reviewId === entryId) {
     await deleteReviewWithChildren(entryId);
   }
@@ -375,27 +490,34 @@ export const deleteWatchEntry = async (uid, entryId) => {
   const mediaKey = await runTransaction(db, async (transaction) => {
     const snapshot = await transaction.get(entryRef);
     if (!snapshot.exists()) return null;
-    const current = snapshot.data();
-    const key = current?.mediaKey || itemKey(current?.mediaType, current?.tmdbId);
+    const current = snapshot.data() as DiaryEntryDocument;
+    const key = current.mediaKey || itemKey(current.mediaType, current.tmdbId);
 
-    const diarySnapshot = key
-      ? await transaction.get(
-          query(diaryCol(uid), where("mediaKey", "==", key))
-        )
-      : null;
     const libSnapshot = key
       ? await transaction.get(libraryRef(uid, key))
       : null;
+    const remaining: DiaryEntryDocument[] = [];
+    if (key && libSnapshot?.exists()) {
+      const linkedRefs =
+        previewMediaKey === key ? relatedDiaryRefs : [];
+      for (const ref of linkedRefs) {
+        if (ref.id === entryId) continue;
+        const relatedSnapshot = await transaction.get(ref);
+        if (relatedSnapshot.exists()) {
+          remaining.push(relatedSnapshot.data() as DiaryEntryDocument);
+        }
+      }
+    }
 
     transaction.delete(entryRef);
 
     if (key && libSnapshot?.exists()) {
-      const remaining = (diarySnapshot?.docs || [])
-        .filter((docSnap) => docSnap.id !== entryId)
-        .map((docSnap) => docSnap.data());
       transaction.set(
         libraryRef(uid, key),
-        librarySyncChanges(libSnapshot.data(), remaining),
+        librarySyncChanges(
+          libSnapshot.data() as LibraryDocument,
+          remaining
+        ),
         { merge: true }
       );
     }
@@ -405,25 +527,35 @@ export const deleteWatchEntry = async (uid, entryId) => {
   if (mediaKey) touchStats(uid);
 };
 
-export const getReview = async (entryId) => {
+export const getReview = async (
+  entryId: string | null | undefined
+): Promise<Review | null> => {
   if (!entryId) return null;
   const snapshot = await getDoc(reviewRef(entryId));
-  return snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null;
+  return withId<ReviewDocument>(snapshot);
 };
 
-export const subscribeUserDiary = (uid, onData, onError) => {
+export const subscribeUserDiary = (
+  uid: string | null | undefined,
+  onData: (entries: DiaryEntry[]) => void,
+  onError?: (error: FirestoreError) => void
+) => {
   if (!uid) return () => {};
   const q = query(diaryCol(uid), orderBy("watchedOn", "desc"));
   return onSnapshot(
     q,
     (snapshot) => {
-      onData(snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() })));
+      onData(listWithIds<DiaryEntryDocument>(snapshot.docs));
     },
     (error) => onError?.(error)
   );
 };
 
-export const subscribeUserReviews = (uid, onData, onError) => {
+export const subscribeUserReviews = (
+  uid: string | null | undefined,
+  onData: (reviews: Review[]) => void,
+  onError?: (error: FirestoreError) => void
+) => {
   if (!uid) return () => {};
   const q = query(
     reviewsCol(),
@@ -433,13 +565,17 @@ export const subscribeUserReviews = (uid, onData, onError) => {
   return onSnapshot(
     q,
     (snapshot) => {
-      onData(snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() })));
+      onData(listWithIds<ReviewDocument>(snapshot.docs));
     },
     (error) => onError?.(error)
   );
 };
 
-export const subscribeMediaReviews = (mediaKey, onData, onError) => {
+export const subscribeMediaReviews = (
+  mediaKey: string | null | undefined,
+  onData: (reviews: Review[]) => void,
+  onError?: (error: FirestoreError) => void
+) => {
   if (!mediaKey) return () => {};
   const q = query(
     reviewsCol(),
@@ -449,13 +585,17 @@ export const subscribeMediaReviews = (mediaKey, onData, onError) => {
   return onSnapshot(
     q,
     (snapshot) => {
-      onData(snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() })));
+      onData(listWithIds<ReviewDocument>(snapshot.docs));
     },
     (error) => onError?.(error)
   );
 };
 
-export const subscribeRecentReviews = (onData, onError, limitCount = 50) => {
+export const subscribeRecentReviews = (
+  onData: (reviews: Review[]) => void,
+  onError?: (error: FirestoreError) => void,
+  limitCount = 50
+) => {
   const q = query(
     reviewsCol(),
     orderBy("createdAt", "desc"),
@@ -464,13 +604,17 @@ export const subscribeRecentReviews = (onData, onError, limitCount = 50) => {
   return onSnapshot(
     q,
     (snapshot) => {
-      onData(snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() })));
+      onData(listWithIds<ReviewDocument>(snapshot.docs));
     },
     (error) => onError?.(error)
   );
 };
 
-export const subscribePopularReviews = (onData, onError, limitCount = 50) => {
+export const subscribePopularReviews = (
+  onData: (reviews: Review[]) => void,
+  onError?: (error: FirestoreError) => void,
+  limitCount = 50
+) => {
   const q = query(
     reviewsCol(),
     orderBy("score", "desc"),
@@ -480,24 +624,29 @@ export const subscribePopularReviews = (onData, onError, limitCount = 50) => {
   return onSnapshot(
     q,
     (snapshot) => {
-      onData(snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() })));
+      onData(listWithIds<ReviewDocument>(snapshot.docs));
     },
     (error) => onError?.(error)
   );
 };
 
-export const subscribeMyVote = (reviewId, uid, onData, onError) => {
+export const subscribeMyVote = (
+  reviewId: string | null | undefined,
+  uid: string | null | undefined,
+  onData: (vote: ReviewVote | null) => void,
+  onError?: (error: FirestoreError) => void
+) => {
   if (!reviewId || !uid) return () => {};
   return onSnapshot(
     voteRef(reviewId, uid),
     (snapshot) => {
-      onData(snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null);
+      onData(withId<ReviewVoteDocument>(snapshot));
     },
     (error) => onError?.(error)
   );
 };
 
-const cleanVote = (value) => {
+const cleanVote = (value: unknown): VoteValue => {
   const vote = Number(value);
   if (vote !== 1 && vote !== -1) {
     throw new Error("Votes must be an upvote or a downvote.");
@@ -505,7 +654,11 @@ const cleanVote = (value) => {
   return vote;
 };
 
-export const castVote = async (reviewId, uid, value) => {
+export const castVote = async (
+  reviewId: string,
+  uid: string | null | undefined,
+  value: number | string
+): Promise<void> => {
   if (!uid) throw new Error("You must be signed in to vote.");
   const next = cleanVote(value);
 
@@ -517,16 +670,19 @@ export const castVote = async (reviewId, uid, value) => {
     }
 
     const currentSnapshot = await transaction.get(voteRef(reviewId, uid));
-    const previous = currentSnapshot.exists()
-      ? cleanVote(currentSnapshot.data().value)
-      : 0;
+    const currentVote = currentSnapshot.exists()
+      ? (currentSnapshot.data() as ReviewVoteDocument)
+      : null;
+    const previous = currentVote ? cleanVote(currentVote.value) : 0;
     if (previous === next) return;
 
-    const data = parentSnapshot.data();
+    const data = parentSnapshot.data() as ReviewDocument;
     const upvoteCount = Number(data.upvoteCount ?? 0);
     const downvoteCount = Number(data.downvoteCount ?? 0);
-    const upvoteDelta = (next === 1 ? 1 : 0) - (previous === 1 ? 1 : 0);
-    const downvoteDelta = (next === -1 ? 1 : 0) - (previous === -1 ? 1 : 0);
+    const upvoteDelta =
+      (next === 1 ? 1 : 0) - (previous === 1 ? 1 : 0);
+    const downvoteDelta =
+      (next === -1 ? 1 : 0) - (previous === -1 ? 1 : 0);
     const nextUpvotes = upvoteCount + upvoteDelta;
     const nextDownvotes = downvoteCount + downvoteDelta;
 
@@ -535,8 +691,8 @@ export const castVote = async (reviewId, uid, value) => {
       {
         uid,
         value: next,
-        createdAt: currentSnapshot.exists()
-          ? currentSnapshot.data().createdAt ?? serverTimestamp()
+        createdAt: currentVote
+          ? currentVote.createdAt ?? serverTimestamp()
           : serverTimestamp(),
         updatedAt: serverTimestamp(),
       },
@@ -551,7 +707,10 @@ export const castVote = async (reviewId, uid, value) => {
   });
 };
 
-export const removeVote = async (reviewId, uid) => {
+export const removeVote = async (
+  reviewId: string,
+  uid: string | null | undefined
+): Promise<void> => {
   if (!uid) throw new Error("You must be signed in to vote.");
 
   await runTransaction(db, async (transaction) => {
@@ -564,8 +723,9 @@ export const removeVote = async (reviewId, uid) => {
     const currentSnapshot = await transaction.get(voteRef(reviewId, uid));
     if (!currentSnapshot.exists()) return;
 
-    const previous = cleanVote(currentSnapshot.data().value);
-    const data = parentSnapshot.data();
+    const currentVote = currentSnapshot.data() as ReviewVoteDocument;
+    const previous = cleanVote(currentVote.value);
+    const data = parentSnapshot.data() as ReviewDocument;
     const upvoteCount = Number(data.upvoteCount ?? 0);
     const downvoteCount = Number(data.downvoteCount ?? 0);
     const nextUpvotes = upvoteCount - (previous === 1 ? 1 : 0);
@@ -581,7 +741,9 @@ export const removeVote = async (reviewId, uid) => {
   });
 };
 
-export const migrateReviewVoteFields = async (uid) => {
+export const migrateReviewVoteFields = async (
+  uid: string | null | undefined
+): Promise<number> => {
   if (!uid) return 0;
   const snapshot = await getDocs(
     query(reviewsCol(), where("uid", "==", uid))
@@ -591,7 +753,7 @@ export const migrateReviewVoteFields = async (uid) => {
   let migrated = 0;
 
   for (const entry of snapshot.docs) {
-    const data = entry.data();
+    const data = entry.data() as Partial<ReviewDocument>;
     const upvoteCount = Number(data.upvoteCount ?? 0);
     const downvoteCount = Number(data.downvoteCount ?? 0);
     const score = upvoteCount - downvoteCount;
@@ -620,8 +782,16 @@ export const migrateReviewVoteFields = async (uid) => {
   return migrated;
 };
 
-const addComment = (col, uid, user, body, options = {}) => {
-  const text = String(body || "").trim().slice(0, MAX_COMMENT);
+const addComment = (
+  col: CollectionReference,
+  uid: string,
+  user: AuthUserLike,
+  body: string | null | undefined,
+  options: CommentOptions = {}
+): Promise<string> => {
+  const text = String(body || "")
+    .trim()
+    .slice(0, MAX_COMMENT);
   if (!text) throw new Error("Write something before posting.");
   const ref = doc(col);
   return setDoc(ref, {
@@ -635,19 +805,30 @@ const addComment = (col, uid, user, body, options = {}) => {
   }).then(() => ref.id);
 };
 
-const commentCol = (col) => query(col, orderBy("createdAt", "asc"));
+const commentCol = (col: CollectionReference) =>
+  query(col, orderBy("createdAt", "asc"));
 
-const subscribeComments = (col, onData, onError) =>
+const subscribeComments = (
+  col: CollectionReference,
+  onData: (comments: Comment[]) => void,
+  onError?: (error: FirestoreError) => void
+) =>
   onSnapshot(
     commentCol(col),
     (snapshot) => {
-      onData(snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() })));
+      onData(listWithIds<CommentDocument>(snapshot.docs));
     },
     (error) => onError?.(error)
   );
 
 /** Comments that live under a specific review. */
-export const addReviewComment = (reviewId, uid, user, body, options) => {
+export const addReviewComment = (
+  reviewId: string,
+  uid: string | null | undefined,
+  user: AuthUserLike,
+  body: string | null | undefined,
+  options?: CommentOptions
+): Promise<string> => {
   if (!uid) throw new Error("You must be signed in to comment.");
   return addComment(
     collection(db, "reviews", reviewId, "comments"),
@@ -658,24 +839,42 @@ export const addReviewComment = (reviewId, uid, user, body, options) => {
   );
 };
 
-export const subscribeReviewComments = (reviewId, onData, onError) =>
+export const subscribeReviewComments = (
+  reviewId: string,
+  onData: (comments: Comment[]) => void,
+  onError?: (error: FirestoreError) => void
+) =>
   subscribeComments(
     collection(db, "reviews", reviewId, "comments"),
     onData,
     onError
   );
 
-export const deleteReviewComment = async (reviewId, commentId, uid) => {
+export const deleteReviewComment = async (
+  reviewId: string,
+  commentId: string,
+  uid: string
+): Promise<void> => {
   const ref = doc(db, "reviews", reviewId, "comments", commentId);
   const snapshot = await getDoc(ref);
-  if (!snapshot.exists() || snapshot.data().uid !== uid) {
+  if (!snapshot.exists()) {
+    throw new Error("You can only delete your own comment.");
+  }
+  const data = snapshot.data() as CommentDocument;
+  if (data.uid !== uid) {
     throw new Error("You can only delete your own comment.");
   }
   await deleteDoc(ref);
 };
 
 /** Title-level discussion threads, independent of any review. */
-export const addTitleComment = (mediaKey, uid, user, body, options) => {
+export const addTitleComment = (
+  mediaKey: string,
+  uid: string | null | undefined,
+  user: AuthUserLike,
+  body: string | null | undefined,
+  options?: CommentOptions
+): Promise<string> => {
   if (!uid) throw new Error("You must be signed in to comment.");
   return addComment(
     collection(db, "media", mediaKey, "comments"),
@@ -686,17 +885,29 @@ export const addTitleComment = (mediaKey, uid, user, body, options) => {
   );
 };
 
-export const subscribeTitleComments = (mediaKey, onData, onError) =>
+export const subscribeTitleComments = (
+  mediaKey: string,
+  onData: (comments: Comment[]) => void,
+  onError?: (error: FirestoreError) => void
+) =>
   subscribeComments(
     collection(db, "media", mediaKey, "comments"),
     onData,
     onError
   );
 
-export const deleteTitleComment = async (mediaKey, commentId, uid) => {
+export const deleteTitleComment = async (
+  mediaKey: string,
+  commentId: string,
+  uid: string
+): Promise<void> => {
   const ref = doc(db, "media", mediaKey, "comments", commentId);
   const snapshot = await getDoc(ref);
-  if (!snapshot.exists() || snapshot.data().uid !== uid) {
+  if (!snapshot.exists()) {
+    throw new Error("You can only delete your own comment.");
+  }
+  const data = snapshot.data() as CommentDocument;
+  if (data.uid !== uid) {
     throw new Error("You can only delete your own comment.");
   }
   await deleteDoc(ref);
