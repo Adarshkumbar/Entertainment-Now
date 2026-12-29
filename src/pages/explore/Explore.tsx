@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import InfiniteScroll from "react-infinite-scroll-component";
 import Select from "react-select";
+import type { ActionMeta, MultiValue, SingleValue } from "react-select";
 
 import "./style.scss";
 
 import useFetch from "../../hooks/useFetch";
 import { fetchDataFromApi } from "../../utils/api";
+import type { ApiParams } from "../../utils/api";
+import type { TmdbGenre, TmdbMedia } from "../../types/tmdb";
 import { useWatchRegion } from "../../context/WatchRegionContext";
 
 import MovieCard from "../../components/movieCard/MovieCard";
@@ -15,7 +18,26 @@ import Spinner from "../../components/spinner/Spinner";
 import ContentWrapper from "../../components/contentWrapper/contentWrapper";
 import Header from "../../components/header/Header";
 
-const sortbyData = [
+type SortOption = {
+  value: string;
+  label: string;
+};
+
+type ExploreResponse = {
+  results?: TmdbMedia[] | null;
+  total_pages?: number | null;
+};
+
+type GenreListResponse = {
+  genres?: TmdbGenre[] | null;
+};
+
+type ExploreFilters = {
+  sort_by?: string;
+  with_genres?: string;
+};
+
+const sortbyData: SortOption[] = [
   { value: "popularity.desc", label: "Popularity" },
   { value: "vote_average.desc", label: "Rating" },
   {
@@ -27,12 +49,12 @@ const sortbyData = [
 ];
 
 const Explore = () => {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState<ExploreResponse | null>(null);
   const [pageNum, setPageNum] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [genre, setGenre] = useState(null);
-  const [sortby, setSortby] = useState(null);
+  const [genre, setGenre] = useState<MultiValue<TmdbGenre> | null>(null);
+  const [sortby, setSortby] = useState<SingleValue<SortOption>>(null);
   const [onlyMyServices, setOnlyMyServices] = useState(false);
   const [showServices, setShowServices] = useState(false);
   const { mediaType } = useParams();
@@ -41,7 +63,7 @@ const Explore = () => {
   const providerParam =
     onlyMyServices && myProviders.length ? myProviders.join("|") : "";
   const watchRegionParam = providerParam ? region : "";
-  const serviceParams = useMemo(
+  const serviceParams = useMemo<ApiParams>(
     () =>
       providerParam
         ? { with_watch_providers: providerParam, watch_region: watchRegionParam }
@@ -49,15 +71,17 @@ const Explore = () => {
     [providerParam, watchRegionParam]
   );
 
-  const filtersRef = useRef({});
+  const filtersRef = useRef<ExploreFilters>({});
   const requestIdRef = useRef(0);
-  const { data: genresData } = useFetch(`/genre/${mediaType}/list`);
+  const { data: genresData } = useFetch<GenreListResponse>(
+    `/genre/${mediaType}/list`
+  );
 
   const fetchInitialData = useCallback(() => {
     const requestId = ++requestIdRef.current;
     setLoading(true);
     setError("");
-    fetchDataFromApi(`/discover/${mediaType}`, {
+    fetchDataFromApi<ExploreResponse>(`/discover/${mediaType}`, {
       ...filtersRef.current,
       ...serviceParams,
     })
@@ -79,7 +103,7 @@ const Explore = () => {
   const fetchNextPageData = () => {
     const requestId = requestIdRef.current;
     if (pageNum > 500) return;
-    fetchDataFromApi(`/discover/${mediaType}`, {
+    fetchDataFromApi<ExploreResponse>(`/discover/${mediaType}`, {
       ...filtersRef.current,
       ...serviceParams,
       page: pageNum,
@@ -130,28 +154,30 @@ const Explore = () => {
     setOnlyMyServices((prev) => !prev);
   };
 
-  const onChange = (selectedItems, action) => {
-    if (action.name === "sortby") {
-      setSortby(selectedItems);
-      if (action.action !== "clear") {
-        filtersRef.current.sort_by = selectedItems.value;
-      } else {
-        delete filtersRef.current.sort_by;
-      }
+  const handleSortChange = (
+    selectedItem: SingleValue<SortOption>,
+    action: ActionMeta<SortOption>
+  ) => {
+    setSortby(selectedItem);
+    if (action.action !== "clear" && selectedItem) {
+      filtersRef.current.sort_by = selectedItem.value;
+    } else {
+      delete filtersRef.current.sort_by;
     }
+    fetchInitialData();
+  };
 
-    if (action.name === "genres") {
-      setGenre(selectedItems);
-      if (action.action !== "clear") {
-        const genreId = selectedItems
-          .map((item) => item.id)
-          .join(",");
-        filtersRef.current.with_genres = genreId;
-      } else {
-        delete filtersRef.current.with_genres;
-      }
+  const handleGenreChange = (
+    selectedItems: MultiValue<TmdbGenre>,
+    action: ActionMeta<TmdbGenre>
+  ) => {
+    setGenre(selectedItems);
+    if (action.action !== "clear") {
+      const genreId = selectedItems.map((item) => item.id).join(",");
+      filtersRef.current.with_genres = genreId;
+    } else {
+      delete filtersRef.current.with_genres;
     }
-
     fetchInitialData();
   };
 
@@ -170,10 +196,10 @@ const Explore = () => {
                 name="genres"
                 value={genre}
                 closeMenuOnSelect={false}
-                options={genresData?.genres}
+                options={genresData?.genres ?? undefined}
                 getOptionLabel={(option) => option.name}
-                getOptionValue={(option) => option.id}
-                onChange={onChange}
+                getOptionValue={(option) => String(option.id)}
+                onChange={handleGenreChange}
                 placeholder="Select genres"
                 className="react-select-container genresDD"
                 classNamePrefix="react-select"
@@ -182,7 +208,7 @@ const Explore = () => {
                 name="sortby"
                 value={sortby}
                 options={sortbyData}
-                onChange={onChange}
+                onChange={handleSortChange}
                 isClearable={true}
                 placeholder="Sort by"
                 className="react-select-container sortbyDD"
@@ -206,7 +232,7 @@ const Explore = () => {
             <>
               {error ? (
                 <span className="resultNotFound">{error}</span>
-              ) : data?.results?.length > 0 ? (
+              ) : (data?.results?.length ?? 0) > 0 ? (
                 <InfiniteScroll
                   className="content"
                   dataLength={data?.results?.length || 0}

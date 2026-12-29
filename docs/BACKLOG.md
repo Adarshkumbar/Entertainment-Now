@@ -457,8 +457,17 @@ inconsistencies were fixed first; G1-G16 are fixed.
   - `[x]` Increment 11: converted the public and auth pages (`PageNotFound`,
     `Contact`, `SearchResult`, `Reviews`, `Login`, `SignUp`) from `.jsx` to
     `.tsx` and added the `typewriter-effect` `pauseFor` option augmentation.
-  - `[ ]` Increment 12+: remaining pages.
-  - `[ ]` Final cleanup: convert remaining JS/JSX and remove `allowJs`.
+  - `[x]` Increment 12: converted the explore and lists pages (`Explore`,
+    `Lists`, `ListDetail`, `SharedList`) from `.jsx` to `.tsx` with typed
+    TMDB responses, list/share domain state, and react-select handlers.
+  - `[x]` Increment 13: converted the library hub and library/diary panels
+    (`Library`, `MyList`) from `.jsx` to `.tsx` with typed profile, library,
+    diary, watch-status, and account-menu state.
+  - `[x]` Increment 14: converted the profile and stats pages (`PublicProfile`,
+    `Stats`) from `.jsx` to `.tsx` with typed profile visibility, section
+    subscriptions, stats data/details state, and metric components.
+  - `[ ]` Final cleanup: remove `allowJs` and `checkJs`; no JS/JSX remains under
+    `src`.
 
 ## Done
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import {
@@ -22,20 +23,27 @@ import {
   subscribePublicLists,
   subscribeUserLists,
 } from "../../services/lists";
+import type { RootState } from "../../store/store";
+import type { CuratedList } from "../../types/domain";
+import { getErrorMessage } from "../../utils/errors";
 
-export function ListsPanel({ view = "mine" }) {
+type ListsPanelProps = {
+  view?: "mine" | "discover";
+};
+
+export function ListsPanel({ view = "mine" }: ListsPanelProps) {
   const { user } = useAuth();
-  const { url } = useSelector((state) => state.home);
+  const { url } = useSelector((state: RootState) => state.home);
   const navigate = useNavigate();
   const isMine = view === "mine";
 
-  const [myLists, setMyLists] = useState([]);
-  const [publicLists, setPublicLists] = useState([]);
+  const [myLists, setMyLists] = useState<CuratedList[]>([]);
+  const [publicLists, setPublicLists] = useState<CuratedList[]>([]);
   const [loadingMine, setLoadingMine] = useState(false);
   const [loadingPublic, setLoadingPublic] = useState(false);
   const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState(null);
+  const [editing, setEditing] = useState<CuratedList | null>(null);
 
   useEffect(() => {
     if (!user || !isMine) {
@@ -82,18 +90,25 @@ export function ListsPanel({ view = "mine" }) {
   const lists = isMine ? myLists : publicLists;
   const loading = isMine ? loadingMine : loadingPublic;
 
-  const handleDelete = async (event, list) => {
+  const handleDelete = async (
+    event: MouseEvent<HTMLButtonElement>,
+    list: CuratedList
+  ) => {
     event.stopPropagation();
+    if (!user) return;
     if (!window.confirm(`Delete "${list.title}" and all of its items?`)) return;
     setError("");
     try {
       await deleteList(list.id, user.uid);
     } catch (err) {
-      setError(err?.message || "Could not delete that list.");
+      setError(getErrorMessage(err, "Could not delete that list."));
     }
   };
 
-  const handleEdit = (event, list) => {
+  const handleEdit = (
+    event: MouseEvent<HTMLButtonElement>,
+    list: CuratedList
+  ) => {
     event.stopPropagation();
     setEditing(list);
     setShowForm(true);

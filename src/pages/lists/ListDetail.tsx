@@ -30,21 +30,24 @@ import {
   subscribeListItems,
   updateListItem,
 } from "../../services/lists";
+import type { RootState } from "../../store/store";
+import type { CuratedList, ListItem } from "../../types/domain";
+import { getErrorMessage } from "../../utils/errors";
 
 export default function ListDetail() {
-  const { listId } = useParams();
+  const { listId } = useParams<{ listId: string }>();
   const { user } = useAuth();
-  const { url } = useSelector((state) => state.home);
+  const { url } = useSelector((state: RootState) => state.home);
   const navigate = useNavigate();
 
-  const [list, setList] = useState(null);
-  const [items, setItems] = useState([]);
+  const [list, setList] = useState<CuratedList | null>(null);
+  const [items, setItems] = useState<ListItem[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingItems, setLoadingItems] = useState(false);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [showEdit, setShowEdit] = useState(false);
-  const [editingNote, setEditingNote] = useState(null);
+  const [editingNote, setEditingNote] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
 
   const isOwner = !!user && !!list && user.uid === list.uid;
@@ -97,27 +100,30 @@ export default function ListDetail() {
   }, [listId, canView]);
 
   const handleDeleteList = async () => {
+    if (!listId || !list || !user) return;
     if (!window.confirm(`Delete "${list.title}" and all of its items?`)) return;
     setActionError("");
     try {
       await deleteList(listId, user.uid);
       navigate("/lists?tab=lists");
     } catch (err) {
-      setActionError(err?.message || "Could not delete this list.");
+      setActionError(getErrorMessage(err, "Could not delete this list."));
     }
   };
 
-  const handleRemoveItem = async (item) => {
+  const handleRemoveItem = async (item: ListItem) => {
+    if (!listId || !user) return;
     if (!window.confirm(`Remove "${item.title}" from this list?`)) return;
     setActionError("");
     try {
       await removeListItem(listId, user.uid, item.mediaKey);
     } catch (err) {
-      setActionError(err?.message || "Could not remove that title.");
+      setActionError(getErrorMessage(err, "Could not remove that title."));
     }
   };
 
-  const handleSaveNote = async (item) => {
+  const handleSaveNote = async (item: ListItem) => {
+    if (!listId || !user) return;
     setActionError("");
     try {
       await updateListItem(listId, user.uid, item.mediaKey, {
@@ -126,12 +132,13 @@ export default function ListDetail() {
       setEditingNote(null);
       setNoteDraft("");
     } catch (err) {
-      setActionError(err?.message || "Could not save that note.");
+      setActionError(getErrorMessage(err, "Could not save that note."));
     }
   };
 
-  const handleMove = async (index, direction) => {
+  const handleMove = async (index: number, direction: number) => {
     const target = index + direction;
+    if (!listId || !user) return;
     if (target < 0 || target >= items.length) return;
     setActionError("");
     const reordered = [...items];
@@ -148,7 +155,7 @@ export default function ListDetail() {
         )
       );
     } catch (err) {
-      setActionError(err?.message || "Could not reorder this list.");
+      setActionError(getErrorMessage(err, "Could not reorder this list."));
     }
   };
 
@@ -159,9 +166,9 @@ export default function ListDetail() {
         <ContentWrapper>
           {loadingList || loadingItems ? (
             <Spinner />
-          ) : error ? (
+          ) : error || !list ? (
             <div className="emptyState">
-              <p>{error}</p>
+              <p>{error || "This list was not found."}</p>
               <button
                 type="button"
                 onClick={() => navigate("/lists?tab=discover")}
