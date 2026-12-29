@@ -48,8 +48,8 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
 | Indexes | `firestore.indexes.json` |
 | Emulator tests | `rules-tests/run.mjs`, `npm run test:rules` |
 | Domain reads/writes | `src/services/library.ts`, `reviews.ts`, `lists.ts`, `users.ts`, `myList.ts` |
-| Auth/profile and migrations | `src/context/AuthContext.jsx` |
-| Profile visibility UI | `src/components/profile/PrivacySettingsModal.jsx`, `src/pages/profile/PublicProfile.jsx` |
+| Auth/profile and migrations | `src/context/AuthContext.tsx` |
+| Profile visibility UI | `src/components/profile/PrivacySettingsModal.tsx`, `src/pages/profile/PublicProfile.tsx` |
 | Media types and keys | `src/services/media.ts`, `src/types/domain.ts` |
 
 ## Change workflow

@@ -6,7 +6,7 @@ description: >-
   modals, date picker, loading/empty/error states, or dark cinematic theme.
   Triggers: src/pages, src/components, src/index.scss, co-located style.scss,
   SCSS, date picker, reviews feed, ReviewCard, CommentThread, WatchLogModal,
-  Header, App.jsx.
+  Header, App.tsx.
 ---
 
 # Frontend UI Workflow
@@ -16,16 +16,15 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
 
 ## TypeScript
 
-- New frontend files should be `.ts`/`.tsx`. Load `typescript-migration` when
-  converting existing JS/JSX or adding shared types.
+- Frontend files are `.ts`/`.tsx`; do not add `.js`/`.jsx`. Load
+  `typescript-migration` when adding shared types or changing typing conventions.
 - Components type props explicitly instead of using PropTypes; service and
   domain types belong in `src/services/*`, `src/types/*`, or the owning module.
-- Keep mixed JS/TS imports working while the migration is in progress.
 
 ## Page recipe
 
-1. Check `src/App.jsx` for routes (`/movie/:id` and `/tv/:id` are explicit) and
-   `src/components/header/Header.jsx` for navigation/active state.
+1. Check `src/App.tsx` for routes (`/movie/:id` and `/tv/:id` are explicit) and
+   `src/components/header/Header.tsx` for navigation/active state.
 2. Create the page in `src/pages/` and feature components in the matching
    `src/components/<feature>/` folder.
 3. Put Firestore access in `src/services/*`, not in components.
@@ -48,7 +47,7 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
 
 ## Reviews feed
 
-- Route: `/reviews` in `src/pages/reviews/Reviews.jsx`.
+- Route: `/reviews` in `src/pages/reviews/Reviews.tsx`.
 - Tabs: Recent and Popular.
 - Card: poster/title, author, date, rating, spoiler gate, vote pill, comments.
 - A signed-out user can read the feed but is prompted to sign in to vote or
@@ -64,15 +63,15 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
 
 ## Library hub
 
-- Routes: `/lists` renders the unified `Library` hub (`src/pages/library/Library.jsx`);
+- Routes: `/lists` renders the unified `Library` hub (`src/pages/library/Library.tsx`);
   `/mylist` is a protected redirect to `/lists?tab=library`; `/lists/:listId`
   remains `ListDetail`.
 - Tabs use `?tab=library|diary|lists|discover`. Signed-in users default to
   Library; signed-out visitors default to Discover and are sent to `/login`
   when choosing a personal tab.
-- `LibraryPanel` (`src/pages/myList/MyList.jsx`, section `library` or `diary`)
+- `LibraryPanel` (`src/pages/myList/MyList.tsx`, section `library` or `diary`)
   renders library filters/cards and diary cards; `ListsPanel`
-  (`src/pages/lists/Lists.jsx`, view `mine` or `discover`) renders list grids.
+  (`src/pages/lists/Lists.tsx`, view `mine` or `discover`) renders list grids.
   Neither panel owns the Header/Footer/ContentWrapper.
 - Header exposes one `Library` destination. Profile edit, privacy settings,
   public preview, profile visibility, and sign out live in the Library account
@@ -82,7 +81,7 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
 ## Curated lists
 
 - Routes: `/lists` (`Library` hub) and `/lists/:listId` (`ListDetail`) in
-  `src/App.jsx`.
+  `src/App.tsx`.
 - Components: `ListsPanel`, `ListFormModal`, and `AddToListModal` in
   `src/components/lists/`.
 - All reads/writes go through `src/services/lists.ts`; visibility follows
@@ -95,15 +94,15 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
 
 ## Profile identity and public profile
 
-- `src/components/profile/ProfileFormModal.jsx` edits `displayName`, `bio`, and
+- `src/components/profile/ProfileFormModal.tsx` edits `displayName`, `bio`, and
   `photoURL` via `updateProfile` in `src/services/users.ts`; entry point is
   `Edit profile` in the Library account menu and on `/u/:uid`.
-- `src/components/profile/PrivacySettingsModal.jsx` edits `isPublic` and the
+- `src/components/profile/PrivacySettingsModal.tsx` edits `isPublic` and the
   `visibility` map (`library`, `diary`, `reviews`, `lists`) via `updateProfile`;
   entry points are `Privacy settings` in the Library account menu and on
   `/u/:uid` (owner only). Note that reviews/lists visibility only hides the
   profile tab because those collections are public.
-- `/u/:uid` renders `src/pages/profile/PublicProfile.jsx` with
+- `/u/:uid` renders `src/pages/profile/PublicProfile.tsx` with
   `subscribeProfile`, loading/error (retry)/private/empty states, stats, and
   visibility-aware Library, Diary, Reviews, and Lists tabs. Owners preview all
   tabs with Hidden badges and get private-profile settings notices.
@@ -116,7 +115,7 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
 
 ## Date picker
 
-- Use `src/components/datePicker/DatePicker.jsx` in the watch log flow.
+- Use `src/components/datePicker/DatePicker.tsx` in the watch log flow.
 - Render the popover in a portal so modals do not clip it.
 - Theme it with the existing SCSS variables.
 - Include a "Today" shortcut, disable future dates, and support Escape,
