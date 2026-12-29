@@ -1,14 +1,26 @@
 import { useEffect, useState } from "react";
+import type { MouseEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FaBookmark, FaRegBookmark } from "react-icons/fa";
 
+import type { MediaInput, MediaType } from "../../types/domain";
 import { useAuth } from "../../context/AuthContext";
 import {
   addToWatchlist,
   isInWatchlist,
   removeFromWatchlist,
 } from "../../services/library";
+import { getErrorMessage } from "../../utils/errors";
 import "./style.scss";
+
+type AddToListButtonProps = {
+  media?: MediaInput | null;
+  className?: string;
+  showLabel?: boolean;
+};
+
+const asMediaType = (value: MediaInput["mediaType"]): MediaType | null =>
+  value === "movie" || value === "tv" ? value : null;
 
 /**
  * Toggle a title in the signed-in user's watchlist.
@@ -16,7 +28,11 @@ import "./style.scss";
  * `media` accepts a raw TMDB object:
  *   { id, mediaType, title|name, poster_path, vote_average, release_date|first_air_date }
  */
-function AddToListButton({ media, className = "", showLabel = true }) {
+function AddToListButton({
+  media,
+  className = "",
+  showLabel = true,
+}: AddToListButtonProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,7 +41,7 @@ function AddToListButton({ media, className = "", showLabel = true }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const mediaType = media?.mediaType || media?.media_type;
+  const mediaType = asMediaType(media?.mediaType || media?.media_type);
   const id = media?.id ?? media?.tmdbId;
 
   useEffect(() => {
@@ -49,7 +65,7 @@ function AddToListButton({ media, className = "", showLabel = true }) {
     };
   }, [user, mediaType, id]);
 
-  const toggle = async (event) => {
+  const toggle = async (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -65,15 +81,24 @@ function AddToListButton({ media, className = "", showLabel = true }) {
     setBusy(true);
     setError("");
     try {
+      if (!mediaType || !id) {
+        throw new Error(
+          "This title is missing an id or type and can't be saved."
+        );
+      }
       if (added) {
         await removeFromWatchlist(user.uid, mediaType, id);
         setAdded(false);
       } else {
-        await addToWatchlist(user.uid, { ...media, mediaType, id });
+        await addToWatchlist(user.uid, {
+          ...(media ?? {}),
+          mediaType,
+          id,
+        });
         setAdded(true);
       }
     } catch (err) {
-      setError(err?.message || "Could not update your watchlist.");
+      setError(getErrorMessage(err, "Could not update your watchlist."));
     } finally {
       setBusy(false);
     }
