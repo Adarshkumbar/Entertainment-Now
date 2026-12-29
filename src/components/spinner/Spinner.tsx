@@ -1,8 +1,10 @@
-import React from "react";
-
 import "./spinner.scss";
 
-const Spinner = ({ initial }) => {
+type SpinnerProps = {
+  initial?: boolean;
+};
+
+const Spinner = ({ initial }: SpinnerProps) => {
   return (
     <div className={`loadingSpinner ${initial ? "initial" : ""}`}>
       <svg className="spinner" viewBox="0 0 50 50">

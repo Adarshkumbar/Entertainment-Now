@@ -1,9 +1,22 @@
 import { useEffect } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import ReactPlayer from "react-player/youtube";
 
 import "./style.scss";
 
-const VideoPopup = ({ show, setShow, videoId, setVideoId }) => {
+type VideoPopupProps = {
+  show: boolean;
+  setShow: Dispatch<SetStateAction<boolean>>;
+  videoId: string | null;
+  setVideoId: Dispatch<SetStateAction<string | null>>;
+};
+
+const VideoPopup = ({
+  show,
+  setShow,
+  videoId,
+  setVideoId,
+}: VideoPopupProps) => {
   const hidePopup = () => {
     setShow(false);
     setVideoId(null);
@@ -11,7 +24,7 @@ const VideoPopup = ({ show, setShow, videoId, setVideoId }) => {
 
   useEffect(() => {
     if (!show) return undefined;
-    const onKeyDown = (event) => {
+    const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setShow(false);
         setVideoId(null);

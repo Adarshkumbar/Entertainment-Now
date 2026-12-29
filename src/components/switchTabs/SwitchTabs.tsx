@@ -1,12 +1,17 @@
-import React, { useState } from "react";
+import { useState } from "react";
 
 import "./style.scss";
 
-const SwitchTabs = ({ data, onTabChange }) => {
+type SwitchTabsProps = {
+  data: string[];
+  onTabChange: (tab: string, index: number) => void;
+};
+
+const SwitchTabs = ({ data, onTabChange }: SwitchTabsProps) => {
   const [selectedTab, setSelectedTab] = useState(0);
   const [left, setLeft] = useState(0);
 
-  const activeTab = (tab, index) => {
+  const activeTab = (tab: string, index: number) => {
     setLeft(index * 100);
     setTimeout(() => {
       setSelectedTab(index);

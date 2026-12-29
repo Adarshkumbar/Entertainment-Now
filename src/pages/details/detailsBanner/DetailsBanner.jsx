@@ -6,7 +6,7 @@ import "./style.scss";
 
 import Genres from "../../../components/genres/Genres";
 
-import Img from "../../../components/lazyLoadImage/Img.jsx";
+import Img from "../../../components/lazyLoadImage/Img";
 import PosterFallback from "../../../assets/no-poster.png";
 import CircleRating from "../../../components/cicleRating/CircleRating";
 import { PlayIcon } from "../Playbtn";

@@ -1,4 +1,3 @@
-import React from "react";
 import { FaGithub, FaTwitter, FaLinkedin,FaDiscord } from "react-icons/fa";
 
 import { Link } from "react-router-dom";

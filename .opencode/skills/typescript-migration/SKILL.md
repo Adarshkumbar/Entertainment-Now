@@ -67,8 +67,11 @@ services or data models change, and `netlify-backend` for server code.
   `ApiParams` values (`string | number | boolean | undefined`).
 - Hooks: `useFetch<T>(url)` returns `{ data: T | null, loading, error }`.
 - Auth errors: `getAuthErrorMessage(error: unknown): string`.
-- Redux: export `RootState` and `AppDispatch` from `src/store/store.ts`.
+- Redux: pass `RootState` from `src/store/store.ts` to
+  `useSelector((state: RootState) => state.home)`.
 - Store config: `url: ApiConfigurationUrls`, `genres: Record<string, Genre>`.
+- TMDB list items: reuse `TmdbMedia` from `src/types/tmdb.ts` in shared
+  cards/carousels.
 - Firestore snapshots: `withId<Doc>(snapshot)` and `listWithIds<Doc>(snapshot.docs)`
   from `src/services/firestoreUtils.ts`.
 
