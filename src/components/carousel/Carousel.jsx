@@ -10,6 +10,7 @@ import Img from "../lazyLoadImage/Img";
 import PosterFallback from "../../assets/no-poster.png";
 import CircleRating from "../cicleRating/CircleRating";
 import Genres from "../genres/Genres";
+import AddToListButton from "../addToList/AddToListButton";
 
 import "./style.scss";
 import ContentWrapper from "../contentWrapper/contentWrapper";
@@ -65,16 +66,31 @@ const Carousel = (props) => {
               const posterUrl = item.poster_path && url?.poster
                 ? url.poster + item.poster_path
                 : PosterFallback;
+              const resolvedMediaType = item.media_type || endpoint;
               return (
                 <div
                   key={item.id}
                   className="carouselItem"
                   onClick={() =>
-                    navigate(`/${item.media_type || endpoint}/${item.id}`)
+                    navigate(`/${resolvedMediaType}/${item.id}`)
                   }
                 >
                   <div className="posterBlock">
                     <Img src={posterUrl} />
+                    {resolvedMediaType && (
+                      <AddToListButton
+                        className="onCard"
+                        showLabel={false}
+                        media={{
+                          id: item.id,
+                          mediaType: resolvedMediaType,
+                          title: item.title || item.name,
+                          poster_path: item.poster_path,
+                          vote_average: item.vote_average,
+                          release_date: item.release_date || item.first_air_date,
+                        }}
+                      />
+                    )}
                     <CircleRating
                       rating={
                         item.vote_average != null

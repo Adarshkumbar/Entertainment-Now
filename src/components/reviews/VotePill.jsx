@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FaArrowDown, FaArrowUp } from "react-icons/fa";
 
@@ -15,12 +15,14 @@ export default function VotePill({ review }) {
   const location = useLocation();
 
   const [myVote, setMyVote] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [optimisticVote, setOptimisticVote] = useState(null);
   const [error, setError] = useState("");
+  const pendingRef = useRef(false);
 
   useEffect(() => {
     if (!user || !review?.id) {
       setMyVote(0);
+      setOptimisticVote(null);
       return undefined;
     }
     return subscribeMyVote(
@@ -31,9 +33,15 @@ export default function VotePill({ review }) {
     );
   }, [user, review?.id]);
 
-  const score =
+  useEffect(() => {
+    if (optimisticVote === myVote) setOptimisticVote(null);
+  }, [myVote, optimisticVote]);
+
+  const displayVote = optimisticVote ?? myVote;
+  const baseScore =
     review.score ??
     (Number(review.upvoteCount || 0) - Number(review.downvoteCount || 0));
+  const score = baseScore + (displayVote - myVote);
 
   const vote = async (value) => {
     if (!user) {
@@ -42,20 +50,24 @@ export default function VotePill({ review }) {
       });
       return;
     }
-    if (busy) return;
+    if (pendingRef.current) return;
 
-    setBusy(true);
+    const next = displayVote === value ? 0 : value;
+    const previous = optimisticVote;
+    setOptimisticVote(next);
     setError("");
+    pendingRef.current = true;
     try {
-      if (myVote === value) {
+      if (next === 0) {
         await removeVote(review.id, user.uid);
       } else {
-        await castVote(review.id, user.uid, value);
+        await castVote(review.id, user.uid, next);
       }
     } catch (err) {
+      setOptimisticVote(previous);
       setError(err?.message || "Could not save your vote.");
     } finally {
-      setBusy(false);
+      pendingRef.current = false;
     }
   };
 
@@ -63,11 +75,10 @@ export default function VotePill({ review }) {
     <div className="votePill">
       <button
         type="button"
-        className={`voteBtn ${myVote === 1 ? "isActive" : ""}`}
+        className={`voteBtn ${displayVote === 1 ? "isActive" : ""}`}
         onClick={() => vote(1)}
-        disabled={busy}
         aria-label="Upvote this review"
-        aria-pressed={myVote === 1}
+        aria-pressed={displayVote === 1}
         title="Upvote"
       >
         <FaArrowUp aria-hidden="true" />
@@ -77,11 +88,10 @@ export default function VotePill({ review }) {
       </span>
       <button
         type="button"
-        className={`voteBtn ${myVote === -1 ? "isActive down" : ""}`}
+        className={`voteBtn ${displayVote === -1 ? "isActive down" : ""}`}
         onClick={() => vote(-1)}
-        disabled={busy}
         aria-label="Downvote this review"
-        aria-pressed={myVote === -1}
+        aria-pressed={displayVote === -1}
         title="Downvote"
       >
         <FaArrowDown aria-hidden="true" />
