@@ -6,6 +6,8 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import dayjs from "dayjs";
+import type { RootState } from "../../store/store";
+import type { TmdbMedia } from "../../types/tmdb";
 import Img from "../lazyLoadImage/Img";
 import PosterFallback from "../../assets/no-poster.png";
 import CircleRating from "../cicleRating/CircleRating";
@@ -15,14 +17,22 @@ import AddToListButton from "../addToList/AddToListButton";
 import "./style.scss";
 import ContentWrapper from "../contentWrapper/contentWrapper";
 
-const Carousel = (props) => {
+type CarouselProps = {
+  data?: TmdbMedia[] | null;
+  loading?: boolean;
+  endpoint?: string | null;
+  title?: string | null;
+};
+
+const Carousel = (props: CarouselProps) => {
   const { data, loading, endpoint, title } = props;
-  const carouselContainer = useRef();
-  const { url } = useSelector((state) => state.home);
+  const carouselContainer = useRef<HTMLDivElement>(null);
+  const { url } = useSelector((state: RootState) => state.home);
   const navigate = useNavigate();
 
-  const navigation = (dir) => {
+  const navigation = (dir: "left" | "right") => {
     const container = carouselContainer.current;
+    if (!container) return;
 
     const scrollAmount =
       dir === "left"

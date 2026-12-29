@@ -409,8 +409,8 @@ inconsistencies were fixed first; G1-G16 are fixed.
 ### 16. Incremental TypeScript migration (Medium)
 
 - Status: `[~]`
-- Why: frontend is 78 JS/JSX modules with no compile-time checking of props,
-  service payloads, or shared domain shapes; Netlify functions are already TS.
+- Why: frontend JS/JSX modules have no compile-time checking of props, service
+  payloads, or shared domain shapes; Netlify functions are already TS.
 - Includes: convert frontend `src` from JS/JSX to TS/TSX in scoped increments,
   typing tooling and shared modules first, then services and shared types,
   shared components, feature components, pages, and a final strict cleanup that
@@ -427,7 +427,11 @@ inconsistencies were fixed first; G1-G16 are fixed.
   - `[x]` Increment 2: `src/types/domain.ts` shared domain types,
     `src/services/firestoreUtils.ts` snapshot helpers, and all `src/services/*`
     modules converted from `.js` to `.ts`.
-  - `[ ]` Increment 3: shared components (`Img`, `MovieCard`, wrappers, etc.).
+  - `[x]` Increment 3: `src/types/tmdb.ts` shared TMDB list-item type and
+    converted shared components (`Img`, `MovieCard`, `Carousel`,
+    `ContentWrapper`, `Footer`, `Genres`, `CircleRating`, `RatingStars`,
+    `SwitchTabs`, `VideoPopup`, `Spinner`, `LoadingReact`, `ProtectedRoute`,
+    `backgroundImage`) from `.jsx` to `.tsx`.
   - `[ ]` Increment 4+: feature components and pages by domain.
   - `[ ]` Final cleanup: convert remaining JS/JSX and remove `allowJs`.
 

@@ -1,6 +1,8 @@
 import dayjs from "dayjs";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
+import type { RootState } from "../../store/store";
+import type { TmdbMedia } from "../../types/tmdb";
 
 import "./moviecard.scss";
 import Img from "../lazyLoadImage/Img";
@@ -8,8 +10,14 @@ import AddToListButton from "../addToList/AddToListButton";
 
 import PosterFallback from "../../assets/no-poster.png";
 
-const MovieCard = ({ data, mediaType }) => {
-  const { url } = useSelector((state) => state.home);
+type MovieCardProps = {
+  data: TmdbMedia;
+  mediaType?: string | null;
+  fromSearch?: boolean;
+};
+
+const MovieCard = ({ data, mediaType }: MovieCardProps) => {
+  const { url } = useSelector((state: RootState) => state.home);
   const navigate = useNavigate();
 
   const resolvedMediaType = data.media_type || mediaType;
