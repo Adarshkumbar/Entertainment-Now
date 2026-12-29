@@ -15,6 +15,7 @@ import {
   addDoc,
   query,
   where,
+  orderBy,
   runTransaction,
 } from "firebase/firestore";
 
@@ -831,6 +832,212 @@ await test("library and diary updates protect media identity and timestamp", asy
   await assertSucceeds(
     updateDoc(doc(alice, "users/alice/diary/dUpdate"), { tags: ["watched"] })
   );
+});
+
+await test("library and diary require both a public profile and section visibility", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "users/alice/library/visLib"), libDoc({ tmdbId: 777 }))
+  );
+  await assertSucceeds(
+    setDoc(doc(alice, "users/alice/diary/visEntry"), {
+      ...libDoc({ review: "", hasReview: false }),
+      watchedOn: new Date("2025-05-01T12:00:00"),
+    })
+  );
+
+  for (const isPublic of [false, true]) {
+    for (const libraryVisible of [false, true]) {
+      for (const diaryVisible of [false, true]) {
+        await assertSucceeds(
+          setDoc(doc(alice, "users/alice"), {
+            displayName: "Alice",
+            isPublic,
+            visibility: {
+              library: libraryVisible,
+              diary: diaryVisible,
+              reviews: true,
+              lists: true,
+            },
+          })
+        );
+
+        const allowLibrary = isPublic && libraryVisible;
+        const allowDiary = isPublic && diaryVisible;
+
+        for (const db of [bob, anon]) {
+          if (allowLibrary) {
+            await assertSucceeds(
+              getDoc(doc(db, "users/alice/library/visLib"))
+            );
+            await assertSucceeds(
+              getDocs(collection(db, "users/alice/library"))
+            );
+          } else {
+            await assertFails(getDoc(doc(db, "users/alice/library/visLib")));
+            await assertFails(
+              getDocs(collection(db, "users/alice/library"))
+            );
+          }
+
+          if (allowDiary) {
+            await assertSucceeds(
+              getDoc(doc(db, "users/alice/diary/visEntry"))
+            );
+            await assertSucceeds(
+              getDocs(collection(db, "users/alice/diary"))
+            );
+          } else {
+            await assertFails(getDoc(doc(db, "users/alice/diary/visEntry")));
+            await assertFails(getDocs(collection(db, "users/alice/diary")));
+          }
+
+          if (isPublic) {
+            await assertSucceeds(getDoc(doc(db, "users/alice")));
+          } else {
+            await assertFails(getDoc(doc(db, "users/alice")));
+          }
+        }
+
+        await assertSucceeds(getDoc(doc(alice, "users/alice")));
+        await assertSucceeds(getDoc(doc(alice, "users/alice/library/visLib")));
+        await assertSucceeds(getDoc(doc(alice, "users/alice/diary/visEntry")));
+        await assertSucceeds(getDocs(collection(alice, "users/alice/library")));
+        await assertSucceeds(getDocs(collection(alice, "users/alice/diary")));
+      }
+    }
+  }
+});
+
+await test("legacy profiles without visibility keep public library and diary readable", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "users/alice"), { displayName: "Alice", isPublic: true })
+  );
+  for (const db of [bob, anon]) {
+    await assertSucceeds(getDoc(doc(db, "users/alice/library/visLib")));
+    await assertSucceeds(getDoc(doc(db, "users/alice/diary/visEntry")));
+    await assertSucceeds(getDocs(collection(db, "users/alice/library")));
+    await assertSucceeds(getDocs(collection(db, "users/alice/diary")));
+  }
+});
+
+await test("visibility map is validated and only writable by owner", async () => {
+  await assertFails(updateDoc(doc(alice, "users/alice"), { visibility: "public" }));
+  await assertFails(updateDoc(doc(alice, "users/alice"), { visibility: { library: "yes" } }));
+  await assertFails(updateDoc(doc(alice, "users/alice"), { visibility: { library: null } }));
+  await assertFails(updateDoc(doc(alice, "users/alice"), { visibility: { comments: true } }));
+  await assertFails(updateDoc(doc(alice, "users/alice"), { visibility: { lists: 1 } }));
+
+  await assertSucceeds(
+    setDoc(
+      doc(alice, "users/alice"),
+      { isPublic: true, visibility: { library: false, reviews: false } },
+      { merge: true }
+    )
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(alice, "users/alice"),
+      { visibility: { library: true } },
+      { merge: true }
+    )
+  );
+  const updated = await getDoc(doc(alice, "users/alice"));
+  if (updated.data().visibility.library !== true || updated.data().visibility.reviews !== false) {
+    throw new Error("Partial visibility update did not merge correctly.");
+  }
+
+  await assertFails(
+    updateDoc(doc(bob, "users/alice"), { visibility: { library: true } })
+  );
+  await assertFails(updateDoc(doc(bob, "users/alice"), { isPublic: true }));
+  await assertFails(updateDoc(doc(bob, "users/alice"), { bio: "Hijacked" }));
+
+  await assertSucceeds(
+    setDoc(doc(bob, "users/bob"), {
+      displayName: "Bob",
+      isPublic: true,
+      visibility: { library: false, diary: false, reviews: false, lists: false },
+    })
+  );
+});
+
+await test("profile lists query uses public-only filters and index", async () => {
+  await assertSucceeds(
+    setDoc(doc(bob, "lists/bobPublic"), {
+      uid: "bob",
+      title: "Bob Public",
+      isPublic: true,
+      isRanked: false,
+      itemCount: 0,
+      createdAt: new Date("2025-01-01T00:00:00"),
+      updatedAt: new Date("2025-01-02T00:00:00"),
+    })
+  );
+  await assertSucceeds(
+    setDoc(doc(bob, "lists/bobPrivate"), {
+      uid: "bob",
+      title: "Bob Private",
+      isPublic: false,
+      isRanked: false,
+      itemCount: 0,
+      createdAt: new Date("2025-01-01T00:00:00"),
+      updatedAt: new Date("2025-01-03T00:00:00"),
+    })
+  );
+
+  const publicQuery = (db) =>
+    query(
+      collection(db, "lists"),
+      where("uid", "==", "bob"),
+      where("isPublic", "==", true),
+      orderBy("updatedAt", "desc")
+    );
+
+  for (const db of [alice, bob, anon]) {
+    const snapshot = await assertSucceeds(getDocs(publicQuery(db)));
+    const ids = snapshot.docs.map((entry) => entry.id);
+    if (!ids.includes("bobPublic") || ids.includes("bobPrivate")) {
+      throw new Error(`Unexpected public lists result: ${ids.join(", ")}`);
+    }
+  }
+
+  const unfiltered = query(collection(bob, "lists"), where("uid", "==", "bob"));
+  await assertSucceeds(getDocs(unfiltered));
+  await assertFails(getDocs(query(collection(alice, "lists"), where("uid", "==", "bob"))));
+  await assertFails(getDocs(query(collection(anon, "lists"), where("uid", "==", "bob"))));
+
+  await assertSucceeds(deleteDoc(doc(bob, "lists/bobPublic")));
+  await assertSucceeds(deleteDoc(doc(bob, "lists/bobPrivate")));
+});
+
+await test("profile reviews/lists visibility flags do not block public docs", async () => {
+  await assertSucceeds(
+    setDoc(doc(alice, "users/alice"), {
+      displayName: "Alice",
+      isPublic: true,
+      visibility: { library: false, diary: false, reviews: false, lists: false },
+    })
+  );
+  await assertSucceeds(
+    setDoc(doc(alice, "reviews/visPubReview"), reviewDoc({ body: "Feed review." }))
+  );
+  await assertSucceeds(
+    updateDoc(doc(alice, "lists/l1"), { isPublic: true })
+  );
+
+  await assertSucceeds(getDoc(doc(anon, "reviews/visPubReview")));
+  await assertSucceeds(getDoc(doc(bob, "reviews/visPubReview")));
+  await assertSucceeds(
+    getDocs(
+      query(
+        collection(anon, "reviews"),
+        where("uid", "==", "alice"),
+        orderBy("createdAt", "desc")
+      )
+    )
+  );
+  await assertSucceeds(getDoc(doc(anon, "lists/l1")));
+  await assertSucceeds(getDoc(doc(bob, "lists/l1")));
 });
 
 await test("unknown collections are denied", async () => {

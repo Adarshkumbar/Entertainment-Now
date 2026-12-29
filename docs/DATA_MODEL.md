@@ -40,13 +40,16 @@ Profile, visibility, and denormalized stats.
 | `displayName` | string | Cached author name. |
 | `photoURL` | string | Cached avatar. |
 | `bio` | string | Public profile bio. |
-| `isPublic` | boolean | Gates public profile/library/diary reads. |
+| `isPublic` | boolean | Gates public profile reads and public library/diary access. |
+| `visibility` | map | Per-section public profile switches: `library`, `diary`, `reviews`, `lists` (booleans; missing keys default `true`; unknown keys rejected). |
 | `stats` | map | `watchlist`, `watched`, `favorites`, `ratings`, `reviews`, `lists`; validated int fields on owner writes. |
 | `migrations` | map | Example: `{ listToLibrary: true }`. |
 | `createdAt` | timestamp | Creation time. |
 | `updatedAt` | timestamp | Last profile or stats update. |
 
-Read: owner, or any reader when `isPublic == true`.
+Read: owner, or any reader when `isPublic == true`. The public profile document
+still exposes identity and aggregate `stats`; `visibility` controls profile tabs
+and library/diary reads.
 Write: owner only.
 
 ### `users/{uid}/library/{mediaKey}`
@@ -69,7 +72,8 @@ Per-title watch state. The document id is the `mediaKey`.
 | `addedAt` | timestamp | First added to library. |
 | `updatedAt` | timestamp | Last change. |
 
-Read: owner, or public profile readers. Write: owner only.
+Read: owner, or public profile readers when `visibility.library != false`.
+Write: owner only.
 
 ### `users/{uid}/diary/{entryId}`
 
@@ -89,7 +93,8 @@ Dated watch entry. A review uses the same id as its diary entry.
 | `createdAt` | timestamp | Creation time. |
 | `updatedAt` | timestamp | Last change. |
 
-Read: owner, or public profile readers. Write: owner only.
+Read: owner, or public profile readers when `visibility.diary != false`.
+Write: owner only.
 
 ### `reviews/{reviewId}`
 
@@ -111,7 +116,9 @@ Public review. `reviewId` equals the diary `entryId`.
 | `score` | number | `upvoteCount - downvoteCount`; drives Popular. |
 
 Read: public. Content writes: author only. Vote counters: auth users through the
-vote transaction, validated against the vote delta.
+vote transaction, validated against the vote delta. `visibility.reviews` only
+hides the profile tab; published reviews remain public in the feed and on title
+pages.
 
 ### `reviews/{reviewId}/votes/{uid}`
 
@@ -168,7 +175,9 @@ Curated list.
 | `createdAt` | timestamp | Creation time. |
 | `updatedAt` | timestamp | Last change. |
 
-Read: owner or `isPublic == true`. Write: owner only.
+Read: owner or `isPublic == true`. Write: owner only. `visibility.lists` only
+hides the profile tab; individually public lists remain readable from Discover
+and direct links.
 
 ### `lists/{listId}/items/{mediaKey}`
 
@@ -214,6 +223,7 @@ Current composite indexes in `firestore.indexes.json`:
 | `reviews` | `score` DESC, `createdAt` DESC |
 | `lists` | `uid` ASC, `updatedAt` DESC |
 | `lists` | `isPublic` ASC, `updatedAt` DESC |
+| `lists` | `uid` ASC, `isPublic` ASC, `updatedAt` DESC |
 
 ## Query patterns
 
@@ -225,12 +235,15 @@ Current composite indexes in `firestore.indexes.json`:
 | Favorites | `library` where `favorite == true` order by `updatedAt` DESC (index available; UI currently filters client-side) |
 | Top rated | `library` where `rating >= 0.5` order by `rating` DESC, `updatedAt` DESC (index available; UI currently filters client-side) |
 | User reviews | `reviews` where `uid == uid` order by `createdAt` DESC |
+| Public lists for a profile | `lists` where `uid == uid` and `isPublic == true` order by `updatedAt` DESC |
 | Reviews for a title | `reviews` where `mediaKey == key` order by `createdAt` DESC |
 | Recent feed | `reviews` order by `createdAt` DESC |
 | Popular feed | `reviews` order by `score` DESC, `createdAt` DESC |
 
 ## Migrations and backfills
 
+- `ensureProfile` backfills missing `visibility` sections with `true` so legacy
+  public profiles keep their library/diary readable.
 - `migrateLegacyList` moves `users/{uid}/list` documents into
   `users/{uid}/library` and sets `migrations.listToLibrary`.
 - Existing reviews created before vote tracking lack `upvoteCount`,
@@ -265,6 +278,10 @@ Key checks:
 
 - Owner: `request.auth.uid == uid`.
 - Public profile: `get(users/{uid}).data.isPublic == true`.
+- Section visibility: library/diary reads also require
+  `get(users/{uid}).data.get('visibility', {}).get(section, true) != false`
+  via `canReadSection`; `visibility` writes accept only the four section keys
+  with boolean values.
 - Public list: `resource.data.isPublic == true`.
 - Ratings: number, 0.5-10, half steps.
 - Media: `mediaType` is `movie` or `tv`; `tmdbId` is an integer; library/diary

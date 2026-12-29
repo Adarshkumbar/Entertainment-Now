@@ -62,18 +62,29 @@ Read `AGENTS.md` and inspect nearby components before changing UI. Load
   `lists/{listId}.isPublic` (signed-out users see Discover only).
 - Entry points: Header `Lists`, My List `My lists`, and TitleActions `Add to list`.
 - Ranked ordering uses `order` ascending; item notes and reorder/remove are
-  owner-only.
+  owner-only. Owner labels link to `/u/:uid`; tabs wrap and action buttons are
+  40px on mobile.
 
 ## Profile identity and public profile
 
 - `src/components/profile/ProfileFormModal.jsx` edits `displayName`, `bio`, and
   `photoURL` via `updateProfile` in `src/services/users.js`; entry point is
   `Edit profile` in My List.
-- `/u/:uid` renders `src/pages/profile/PublicProfile.jsx` with `getProfile`,
-  a private/not-found state, stats, and Library, Diary, Reviews, and Lists tabs.
+- `src/components/profile/PrivacySettingsModal.jsx` edits `isPublic` and the
+  `visibility` map (`library`, `diary`, `reviews`, `lists`) via `updateProfile`;
+  entry points are `Privacy` in My List and on `/u/:uid` (owner only). Note that
+  reviews/lists visibility only hides the profile tab because those collections
+  are public.
+- `/u/:uid` renders `src/pages/profile/PublicProfile.jsx` with
+  `subscribeProfile`, loading/error (retry)/private/empty states, stats, and
+  visibility-aware Library, Diary, Reviews, and Lists tabs. Owners preview all
+  tabs with Hidden badges and get private-profile settings notices.
 - Public views must never render library `note` or `tags`, diary `tags`, or
   the owner's email; only `isPublic` lists are shown.
-- ReviewCard author names link to `/u/:uid`.
+- ReviewCard author names, list owner labels, and shared-list headers link to
+  `/u/:uid`.
+- Shared list pages handle loading, revoked/missing links, load errors with
+  retry, empty shares, and keyboard-accessible cards.
 
 ## Date picker
 

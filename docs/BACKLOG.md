@@ -228,7 +228,7 @@ inconsistencies were fixed first; G1-G14 are fixed.
 
 ### 2. Profile identity and granular privacy - Medium
 
-- Status: `[~]`
+- Status: `[x]`
 - Why: `updateProfile` and rules already allow `displayName`, `photoURL`, and
   `bio`, but My List only shows email. Trakt's top roadmap item is granular
   sharing: public profile with private collection, watchlist, or history.
@@ -237,11 +237,20 @@ inconsistencies were fixed first; G1-G14 are fixed.
   all-or-nothing `isPublic` flag.
 - Acceptance: public readers only see explicitly allowed sections; rules,
   indexes (if needed), and emulator tests cover every visibility combination.
+- Shipped: `PrivacySettingsModal` from My List and `/u/:uid` edits `isPublic`
+  and the `visibility` map; `users/{uid}` is public only when `isPublic == true`,
+  while library/diary reads also require the matching section flag via
+  `canReadSection` (missing keys default visible for legacy profiles). Public
+  profile tabs and stats follow the same flags, owners get Hidden badges and a
+  private-preview notice, and Reviews/Lists flags hide only the profile tab
+  (published reviews and public lists stay readable). Profile writes validate
+  the four boolean keys; `ensureProfile` backfills defaults. Emulator coverage
+  spans every visibility combination, legacy fallback, invalid maps, and the
+  public profile lists query with its new composite index (57 tests).
 
 ### 3. Public profile viewer and share polish - Medium
 
-- Status: `[~]` (G4 viewer and G9 share polish done; section visibility depends
-  on #2; mobile-width check pending)
+- Status: `[x]`
 - Why: `isPublic` profile/library/diary reads and `/list/:shareId` exist, but
   there is no public profile route or author links from reviews.
 - Includes: `/u/:uid` profile view (stats, reviews, public library/diary/lists),
@@ -249,6 +258,13 @@ inconsistencies were fixed first; G1-G14 are fixed.
   and mobile spacing.
 - Acceptance: private profiles return a clear signed-out/private state; public
   data respects section visibility; no private notes or emails leak.
+- Shipped: `/u/:uid` now respects section visibility, renders loading/error
+  (with retry), private, empty-section, and empty-tab states, and uses tabpanel
+  semantics. Share pages handle revoked/missing links and load failures with
+  accurate copy and retry, empty shares, keyboard-accessible cards, and a link
+  to the sharer's profile. Lists/ListDetail link owners to `/u/:uid`; mobile
+  spacing, wrapping, focus rings, and 40px action targets were checked at
+  desktop and 390px widths.
 
 ### 4. "What should I watch tonight?" picker - Medium
 
@@ -420,3 +436,10 @@ inconsistencies were fixed first; G1-G14 are fixed.
 - `[x]` Stats dashboard and private Year in Review at `/stats` (#9): all-time
   and yearly counts, runtime estimates, ratings, genres, decades, streaks,
   cached TMDB details, and a ≥10-log top-10 recap.
+- `[x]` Profile granular privacy (#2): `PrivacySettingsModal`, per-section
+  `visibility` validation/rules/tests, visibility-aware `/u/:uid` with owner
+  preview and hidden-section badges, and default backfill for legacy profiles.
+- `[x]` Public profile/share/list polish (#3): retryable error states, share
+  empty/revoked states, owner profile links, accessible tabpanels/keyboard
+  cards, and mobile wrapping/tap-target/focus fixes across PublicProfile,
+  SharedList, Lists, and ListDetail, plus header control overflow at 320/390px.

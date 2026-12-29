@@ -11,18 +11,23 @@ export const publishShare = async (uid, items) => {
   if (!items.length) throw new Error("Add some titles before sharing.");
 
   const shareId = shareIdForUser(uid);
-  await setDoc(doc(db, "shares", shareId), {
+  const ref = doc(db, "shares", shareId);
+  const existing = await getDoc(ref);
+  await setDoc(ref, {
     ownerUid: uid,
     items: items.slice(0, 10).map((item, index) => ({
       rank: index + 1,
       tmdbId: item.tmdbId,
       mediaType: item.mediaType,
-      title: item.title,
-      posterPath: item.posterPath,
-      voteAverage: item.voteAverage,
-      releaseDate: item.releaseDate,
+      title: item.title || "",
+      posterPath: item.posterPath || "",
+      voteAverage: item.voteAverage ?? null,
+      releaseDate: item.releaseDate || "",
     })),
-    createdAt: serverTimestamp(),
+    createdAt:
+      existing.exists() && existing.data().createdAt
+        ? existing.data().createdAt
+        : serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
   return shareId;

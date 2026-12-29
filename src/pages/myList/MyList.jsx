@@ -14,6 +14,7 @@ import {
   FaPen,
   FaRegThumbsUp,
   FaShareAlt,
+  FaShieldAlt,
   FaSignOutAlt,
   FaSlidersH,
   FaStickyNote,
@@ -32,6 +33,7 @@ import PosterFallback from "../../assets/no-poster.png";
 import RatingStars from "../../components/rating/RatingStars";
 import LibraryNoteModal from "../../components/libraryNote/LibraryNoteModal";
 import ProfileFormModal from "../../components/profile/ProfileFormModal";
+import PrivacySettingsModal from "../../components/profile/PrivacySettingsModal";
 import WatchLogModal from "../../components/watchLog/WatchLogModal";
 import { firebaseAuth } from "../../utils/firebaseConfig";
 import { useAuth } from "../../context/AuthContext";
@@ -46,7 +48,11 @@ import {
   toggleLiked,
 } from "../../services/library";
 import { deleteWatchEntry, subscribeUserDiary } from "../../services/reviews";
-import { subscribeProfile, updateProfile } from "../../services/users";
+import {
+  sectionEnabled,
+  subscribeProfile,
+  updateProfile,
+} from "../../services/users";
 import {
   filterTitlesByMyServices,
   regionName,
@@ -271,6 +277,7 @@ export default function MyList() {
   const [editingNote, setEditingNote] = useState(null);
   const [editingEntry, setEditingEntry] = useState(null);
   const [showProfileForm, setShowProfileForm] = useState(false);
+  const [showPrivacyForm, setShowPrivacyForm] = useState(false);
   const { region, myProviders, resetWatchRegion } = useWatchRegion();
 
   useEffect(() => {
@@ -515,13 +522,18 @@ export default function MyList() {
               >
                 <FaPen aria-hidden="true" /> Edit profile
               </button>
-              {profile?.isPublic && (
+              {profile && (
                 <button
                   type="button"
                   className="visibilityBtn"
                   onClick={() => navigate(`/u/${user.uid}`)}
                 >
-                  <FaGlobe aria-hidden="true" /> View public profile
+                  {profile.isPublic ? (
+                    <FaGlobe aria-hidden="true" />
+                  ) : (
+                    <FaLock aria-hidden="true" />
+                  )}
+                  {profile.isPublic ? "View public profile" : "Preview profile"}
                 </button>
               )}
               <button
@@ -544,8 +556,10 @@ export default function MyList() {
                 onClick={togglePublic}
                 title={
                   profile?.isPublic
-                    ? "Your library is visible to others"
-                    : "Your library is private"
+                    ? sectionEnabled(profile, "library")
+                      ? "Profile is public and Library is visible - click to make private"
+                      : "Profile is public, Library tab is hidden - click to make private"
+                    : "Profile is private - click to make public (uses your section settings)"
                 }
               >
                 {profile?.isPublic ? (
@@ -554,6 +568,14 @@ export default function MyList() {
                   <FaLock aria-hidden="true" />
                 )}
                 {profile?.isPublic ? "Public profile" : "Private profile"}
+              </button>
+              <button
+                type="button"
+                className="visibilityBtn"
+                onClick={() => setShowPrivacyForm(true)}
+                title="Choose which sections appear on your public profile"
+              >
+                <FaShieldAlt aria-hidden="true" /> Privacy
               </button>
               <button
                 type="button"
@@ -730,6 +752,13 @@ export default function MyList() {
       <ProfileFormModal
         show={showProfileForm}
         onClose={() => setShowProfileForm(false)}
+        uid={user?.uid}
+        profile={profile}
+      />
+
+      <PrivacySettingsModal
+        show={showPrivacyForm}
+        onClose={() => setShowPrivacyForm(false)}
         uid={user?.uid}
         profile={profile}
       />

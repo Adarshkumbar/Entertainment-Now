@@ -183,7 +183,15 @@ export default function ListDetail() {
                     </span>
                     {list.isRanked && <span>Ranked</span>}
                     <span>{items.length} titles</span>
-                    <span>by {list.owner?.displayName || "Member"}</span>
+                    {list.uid && (
+                      <button
+                        type="button"
+                        className="ownerLink"
+                        onClick={() => navigate(`/u/${list.uid}`)}
+                      >
+                        by {list.owner?.displayName || "Member"}
+                      </button>
+                    )}
                   </div>
                 </div>
                 <div className="actions">

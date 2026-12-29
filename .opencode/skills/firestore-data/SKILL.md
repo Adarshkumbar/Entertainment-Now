@@ -21,15 +21,22 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
 - Watch history (`watchedAt`, `lastWatchedAt`, `rewatchCount`) is derived from
   diary entries, never set directly by `setRating` or `setStatus`.
 - `users/{uid}.isPublic == true` is the only way another user can read a
-  profile, library, or diary.
+  profile. Library and diary docs additionally require the matching
+  `users/{uid}.visibility` section (`library`/`diary`) to not be `false`
+  (`canReadSection`); missing keys default visible. `visibility.reviews` and
+  `visibility.lists` only hide profile tabs; published reviews and public lists
+  stay publicly readable.
 - Writes to library, diary, lists, shares, and votes are owner-only; reads are
-  owner-only or public where allowed (`isPublic` profiles, public lists, shares).
+  owner-only or public where allowed (`isPublic` profiles with visible sections,
+  public lists, shares).
 - Reviews, review comments, and media comments are publicly readable; writes
   require auth and ownership. A review author can delete child votes/comments
   during cascade cleanup while the parent still exists.
-- Profile `stats`, library/diary media identity, and diary `watchedOn` timestamps
-  are validated on writes. Public shares use deterministic `share_${uid}` with
-  `rank` on each item.
+- Profile `stats`, `visibility` (only `library`, `diary`, `reviews`, `lists`
+  booleans), library/diary media identity, and diary `watchedOn` timestamps are
+  validated on writes. Public shares use deterministic `share_${uid}` with
+  `rank` on each item. `ensureProfile` backfills visibility defaults for legacy
+  profiles.
 - Clients never write `media/{mediaKey}` aggregate documents.
 - Keep all reads/writes in `src/services/*`; components call services only.
 
@@ -42,6 +49,7 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
 | Emulator tests | `rules-tests/run.mjs`, `npm run test:rules` |
 | Domain reads/writes | `src/services/library.js`, `reviews.js`, `lists.js`, `users.js`, `myList.js` |
 | Auth/profile and migrations | `src/context/AuthContext.jsx` |
+| Profile visibility UI | `src/components/profile/PrivacySettingsModal.jsx`, `src/pages/profile/PublicProfile.jsx` |
 | Media types and keys | `src/services/media.js` |
 
 ## Change workflow
@@ -79,10 +87,12 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
 
 ## Emulator test notes
 
-- Baseline is 52 passing tests (49 before G6/G14 cascade and validation coverage).
+- Baseline is 57 passing tests (52 before profile visibility coverage).
 - Use `assertSucceeds` and `assertFails` for each access path.
 - Cover anonymous reads, owner reads/writes, other-user reads/writes, invalid
-  ratings, invalid vote values, and bad counter deltas.
+  ratings, invalid vote values, bad counter deltas, every `isPublic` x section
+  visibility combination, legacy visibility fallback, and the public profile
+  lists query/index.
 - The emulator can print a connection warning after the suite. Trust the exit
   code; remove `firestore-debug.log` afterwards.
 
@@ -93,7 +103,9 @@ Read `AGENTS.md`, then `docs/DATA_MODEL.md` and inspect the relevant service.
 - `permission-denied`: rules do not match the query shape. Remember that
   Firestore evaluates rules per document and a list query must be provably safe.
 - Missing public-profile check: reading a library requires joining the owner's
-  `users/{uid}.isPublic` value in the rule.
+  `users/{uid}.isPublic` and matching `visibility` section in the rule.
+- Public profile lists query: `where uid ==`, `where isPublic == true`,
+  `orderBy updatedAt desc` needs the `uid`+`isPublic`+`updatedAt` index.
 - Backfill gaps: old documents may lack newly introduced fields. Query with a
   fallback or migrate before relying on ordering.
 - Legacy vote migration: `migrateReviewVoteFields` backfills the signed-in
