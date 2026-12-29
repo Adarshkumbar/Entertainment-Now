@@ -395,6 +395,29 @@ inconsistencies were fixed first; G1-G14 are fixed.
   secrets are exposed to previews.
 - Note: requires explicit approval because it changes deployment behavior.
 
+### 16. Incremental TypeScript migration (Medium)
+
+- Status: `[~]`
+- Why: frontend is 78 JS/JSX modules with no compile-time checking of props,
+  service payloads, or shared domain shapes; Netlify functions are already TS.
+- Includes: convert frontend `src` from JS/JSX to TS/TSX in scoped increments,
+  typing tooling and shared modules first, then services and shared types,
+  shared components, feature components, pages, and a final strict cleanup that
+  removes `allowJs`.
+- Acceptance: each increment keeps `npm run lint` and `npm run build` passing,
+  preserves runtime behavior, and never mixes feature changes; the final state
+  has all frontend files as `.ts`/`.tsx` with `allowJs` removed.
+- Progress:
+  - `[x]` Increment 1: TypeScript 6 + ESLint 8.57 + `@typescript-eslint` 8.79;
+    `tsconfig.json`, `src/vite-env.d.ts`, local
+    `react-lazy-load-image-component` declaration, `typescript-migration` skill;
+    converted `src/main.tsx`, `src/utils/*`, `src/store/*`, and
+    `src/hooks/useFetch.ts`.
+  - `[ ]` Increment 2: services + shared domain types.
+  - `[ ]` Increment 3: shared components (`Img`, `MovieCard`, wrappers, etc.).
+  - `[ ]` Increment 4+: feature components and pages by domain.
+  - `[ ]` Final cleanup: convert remaining JS/JSX and remove `allowJs`.
+
 ## Done
 
 - `[x]` Firebase project, Firestore database, rules, indexes, and emulator tests.

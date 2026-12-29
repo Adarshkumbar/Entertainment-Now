@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
-import { fetchDataFromApi } from '../utils/api';
+import { fetchDataFromApi } from "../utils/api";
 
+export type UseFetchResult<T> = {
+  data: T | null;
+  loading: boolean;
+  error: string | null;
+};
 
-const useFetch = (url) => {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(null);
-  const [error, setError] = useState(null);
+const useFetch = <T = unknown>(
+  url: string | null | undefined
+): UseFetchResult<T> => {
+  const [data, setData] = useState<T | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!url) {
@@ -15,11 +22,11 @@ const useFetch = (url) => {
       return undefined;
     }
     let active = true;
-    setLoading("loading...");
+    setLoading(true);
     setData(null);
     setError(null);
 
-    fetchDataFromApi(url)
+    fetchDataFromApi<T>(url)
       .then((res) => {
         if (!active) return;
         setLoading(false);
