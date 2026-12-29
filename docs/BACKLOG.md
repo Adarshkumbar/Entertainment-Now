@@ -442,7 +442,9 @@ inconsistencies were fixed first; G1-G16 are fixed.
   - `[x]` Increment 6: converted list and watchlist components
     (`AddToListButton`, `AddToListModal`, `ListFormModal`) from `.jsx` to
     `.tsx`.
-  - `[ ]` Increment 7+: remaining feature components and pages.
+  - `[x]` Increment 7: converted profile settings components
+    (`ProfileFormModal`, `PrivacySettingsModal`) from `.jsx` to `.tsx`.
+  - `[ ]` Increment 8+: remaining feature components and pages.
   - `[ ]` Final cleanup: convert remaining JS/JSX and remove `allowJs`.
 
 ## Done
