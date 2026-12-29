@@ -51,7 +51,9 @@ services or data models change, and `netlify-backend` for server code.
    are reused across features. Existing shared helpers include `ApiParams` in
    `src/utils/api.ts` and store types in `src/store/`.
 6. Keep all Firestore access in `src/services/*`; type service inputs/outputs
-   there and reuse `mediaKey`/`itemKey` helpers from `src/services/media.js`.
+   there and reuse shared models from `src/types/domain.ts`, snapshot helpers
+   from `src/services/firestoreUtils.ts`, and `mediaKey`/`itemKey` helpers from
+   `src/services/media.ts`.
 7. For untyped dependencies, add only the narrow local declaration needed under
    `src/types/` (see `react-lazy-load-image-component.d.ts`). Do not add a
    dependency for types without approval.
@@ -67,6 +69,8 @@ services or data models change, and `netlify-backend` for server code.
 - Auth errors: `getAuthErrorMessage(error: unknown): string`.
 - Redux: export `RootState` and `AppDispatch` from `src/store/store.ts`.
 - Store config: `url: ApiConfigurationUrls`, `genres: Record<string, Genre>`.
+- Firestore snapshots: `withId<Doc>(snapshot)` and `listWithIds<Doc>(snapshot.docs)`
+  from `src/services/firestoreUtils.ts`.
 
 ## Verification
 

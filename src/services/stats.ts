@@ -1,6 +1,15 @@
 import dayjs from "dayjs";
+import type { FirestoreError } from "firebase/firestore";
 
 import { fetchDataFromApi } from "../utils/api";
+import type {
+  DiaryEntry,
+  LibraryEntry,
+  MediaType,
+  ProfileStats,
+  TimeValue,
+  UserProfile,
+} from "../types/domain";
 import { itemKey, RATING_MAX, RATING_MIN } from "./media";
 import { subscribeLibrary } from "./library";
 import { subscribeUserDiary } from "./reviews";
@@ -13,16 +22,156 @@ const TV_EPISODES_PER_LOG = 10;
 const TV_DEFAULT_EPISODE_MINUTES = 45;
 const YEAR_IN_REVIEW_MIN_LOGS = 10;
 
-const detailsMemory = new Map();
+export interface StatsGenre {
+  id?: number;
+  name: string;
+}
 
-const readCache = () => {
+export interface TitleDetails {
+  genres: StatsGenre[];
+  runtime: number | null;
+  episodeRuntime: number[];
+}
+
+export interface MediaKeyItem {
+  mediaType: MediaType;
+  tmdbId: number;
+}
+
+type StatsTimeValue = TimeValue | Date | string | number;
+
+export interface StatsMediaRef {
+  mediaType?: MediaType | null;
+  tmdbId?: number | string | null;
+  mediaKey?: string | null;
+  watchedOn?: StatsTimeValue;
+  addedAt?: StatsTimeValue;
+  createdAt?: StatsTimeValue;
+  releaseDate?: string | null;
+}
+
+export interface StatsData {
+  library: LibraryEntry[];
+  diary: DiaryEntry[];
+}
+
+export interface StatsMonthCount {
+  label: string;
+  count: number;
+}
+
+export interface StatsGenreBreakdown {
+  name: string;
+  count: number;
+  percent: number;
+}
+
+export interface StatsDecadeCount {
+  label: string;
+  count: number;
+}
+
+export interface StatsRatingBucket {
+  rating: number;
+  count: number;
+}
+
+export interface StatsTopTitle {
+  key: string;
+  mediaType: MediaType | "";
+  tmdbId: number | string | null;
+  title: string;
+  posterPath: string;
+  releaseDate: string;
+  rating: number;
+  watchedOn: number;
+  favorite: boolean;
+  genres: string[];
+  count: number;
+}
+
+export interface StatsWatchMark {
+  title: string;
+  date: number;
+}
+
+export interface StatsStatusCounts {
+  watchlist: number;
+  watching: number;
+  watched: number;
+  dropped: number;
+}
+
+export interface StatsYearInReview {
+  available: boolean;
+  eligible: boolean;
+  datedLogs: number;
+  minLogs: number;
+}
+
+export interface StatsSummary {
+  year: number | null;
+  hasData: boolean;
+  watches: number;
+  uniqueTitles: number;
+  undatedCount: number;
+  movieCount: number;
+  showCount: number;
+  rewatchCount: number;
+  reviewCount: number;
+  favorites: number;
+  watchlist: number;
+  ratedCount: number;
+  averageRating: number | null;
+  hours: number | null;
+  hoursEstimated: boolean;
+  longestStreak: number;
+  currentStreak: number;
+  firstWatch: StatsWatchMark | null;
+  lastWatch: StatsWatchMark | null;
+  busiestMonth: StatsMonthCount | null;
+  mostWatched: { title: string; count: number } | null;
+  monthCounts: StatsMonthCount[];
+  genres: StatsGenreBreakdown[];
+  decades: StatsDecadeCount[];
+  histogram: StatsRatingBucket[];
+  topTitles: StatsTopTitle[];
+  statusCounts: StatsStatusCounts;
+  profileStats: ProfileStats | null;
+  yearInReview: StatsYearInReview;
+}
+
+export interface BuildStatsInput {
+  library?: readonly LibraryEntry[];
+  diary?: readonly DiaryEntry[];
+  details?: Record<string, TitleDetails>;
+  profile?: Pick<UserProfile, "stats"> | null;
+  year?: number | null;
+}
+
+interface RawTitleDetails {
+  genres?: Array<{ id?: number; name?: string | null } | null> | null;
+  runtime?: number | string | null;
+  episode_run_time?: Array<number | string | null> | null;
+}
+
+interface TitleDetailsCacheFile {
+  savedAt?: number;
+  items?: Record<string, TitleDetails>;
+}
+
+const detailsMemory = new Map<string, TitleDetails>();
+
+const readCache = (): Map<string, TitleDetails> => {
   const result = new Map(detailsMemory);
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return result;
-    const parsed = JSON.parse(raw);
-    if (Date.now() - (parsed?.savedAt || 0) > CACHE_TTL) return result;
-    Object.entries(parsed?.items || {}).forEach(([key, value]) => {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return result;
+    const cache = parsed as TitleDetailsCacheFile;
+    if (Date.now() - (cache.savedAt || 0) > CACHE_TTL) return result;
+    Object.entries(cache.items || {}).forEach(([key, value]) => {
       if (!result.has(key)) result.set(key, value);
     });
   } catch {
@@ -31,7 +180,7 @@ const readCache = () => {
   return result;
 };
 
-const writeCache = (cache) => {
+const writeCache = (cache: Map<string, TitleDetails>): void => {
   detailsMemory.clear();
   cache.forEach((value, key) => detailsMemory.set(key, value));
   try {
@@ -47,8 +196,11 @@ const writeCache = (cache) => {
   }
 };
 
-export const uniqueMediaKeys = (library = [], diary = []) => {
-  const seen = new Map();
+export const uniqueMediaKeys = (
+  library: readonly StatsMediaRef[] = [],
+  diary: readonly StatsMediaRef[] = []
+): MediaKeyItem[] => {
+  const seen = new Map<string, MediaKeyItem>();
   [...library, ...diary].forEach((entry) => {
     const mediaType = entry?.mediaType;
     const tmdbId = Number(entry?.tmdbId);
@@ -59,35 +211,45 @@ export const uniqueMediaKeys = (library = [], diary = []) => {
   return [...seen.values()];
 };
 
-export const fetchTitleDetailsMap = async (items = []) => {
+export const fetchTitleDetailsMap = async (
+  items: readonly MediaKeyItem[] = []
+): Promise<Map<string, TitleDetails>> => {
   const cache = readCache();
-  const missing = [];
-  const seen = new Set();
+  const missing: Array<MediaKeyItem & { key: string }> = [];
+  const seen = new Set<string>();
 
   items.forEach((item) => {
     if (!item?.mediaType || !Number.isFinite(Number(item?.tmdbId))) return;
-    const key = itemKey(item.mediaType, Number(item.tmdbId));
+    const tmdbId = Number(item.tmdbId);
+    const key = itemKey(item.mediaType, tmdbId);
     if (seen.has(key) || cache.has(key)) return;
     seen.add(key);
     if (missing.length < MAX_ENRICH) {
-      missing.push({ key, mediaType: item.mediaType, tmdbId: Number(item.tmdbId) });
+      missing.push({ key, mediaType: item.mediaType, tmdbId });
     }
   });
 
   for (let i = 0; i < missing.length; i += DETAIL_CHUNK) {
     const chunk = missing.slice(i, i + DETAIL_CHUNK);
     const results = await Promise.allSettled(
-      chunk.map(async ({ key, mediaType, tmdbId }) => {
-        const data = await fetchDataFromApi(`/${mediaType}/${tmdbId}`);
+      chunk.map(async ({ key, mediaType, tmdbId }): Promise<
+        [string, TitleDetails]
+      > => {
+        const data = await fetchDataFromApi<RawTitleDetails>(
+          `/${mediaType}/${tmdbId}`
+        );
         return [
           key,
           {
             genres: (data?.genres || [])
-              .filter((genre) => genre?.name)
+              .filter(
+                (genre): genre is { id?: number; name: string } =>
+                  Boolean(genre?.name)
+              )
               .map((genre) => ({ id: genre.id, name: genre.name })),
             runtime: Number(data?.runtime) || null,
             episodeRuntime: (data?.episode_run_time || [])
-              .map(Number)
+              .map((value) => Number(value))
               .filter((value) => Number.isFinite(value) && value > 0),
           },
         ];
@@ -96,7 +258,8 @@ export const fetchTitleDetailsMap = async (items = []) => {
     let changed = false;
     results.forEach((result) => {
       if (result.status === "fulfilled") {
-        cache.set(result.value[0], result.value[1]);
+        const [key, details] = result.value;
+        cache.set(key, details);
         changed = true;
       }
     });
@@ -106,9 +269,16 @@ export const fetchTitleDetailsMap = async (items = []) => {
   return cache;
 };
 
-export const subscribeStatsData = (uid, onData, onError) => {
+export const subscribeStatsData = (
+  uid: string | null | undefined,
+  onData: (data: StatsData) => void,
+  onError?: (error: FirestoreError) => void
+) => {
   if (!uid) return () => {};
-  const state = { library: null, diary: null };
+  const state: {
+    library: LibraryEntry[] | null;
+    diary: DiaryEntry[] | null;
+  } = { library: null, diary: null };
   const emit = () => {
     if (state.library && state.diary) {
       onData({ library: state.library, diary: state.diary });
@@ -136,16 +306,23 @@ export const subscribeStatsData = (uid, onData, onError) => {
   };
 };
 
-const millisOf = (value) => {
-  if (value?.toMillis) return value.toMillis();
+const millisOf = (value: unknown): number => {
+  if (
+    value &&
+    typeof value === "object" &&
+    "toMillis" in value &&
+    typeof (value as { toMillis?: unknown }).toMillis === "function"
+  ) {
+    return Number((value as { toMillis: () => number }).toMillis());
+  }
   if (value instanceof Date) return value.getTime();
   const numeric = Number(value);
   if (Number.isFinite(numeric) && numeric > 0) return numeric;
-  const parsed = Date.parse(value);
+  const parsed = Date.parse(String(value));
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-const ratingOf = (value) => {
+const ratingOf = (value: unknown): number | null => {
   if (value == null) return null;
   const numeric = Number(value);
   return Number.isFinite(numeric) &&
@@ -155,10 +332,21 @@ const ratingOf = (value) => {
     : null;
 };
 
-const keyOf = (entry) =>
+const keyOf = (entry: StatsMediaRef | null | undefined): string =>
   entry?.mediaKey || itemKey(entry?.mediaType, entry?.tmdbId);
 
-export const getStatsYears = (library = [], diary = []) => {
+interface StatsMediaRecord extends StatsMediaRef {
+  id?: string;
+  title?: string;
+  posterPath?: string;
+  favorite?: boolean;
+  rating?: number | null;
+}
+
+export const getStatsYears = (
+  library: readonly StatsMediaRef[] = [],
+  diary: readonly StatsMediaRef[] = []
+): number[] => {
   const years = new Set([dayjs().year()]);
   [...diary, ...library].forEach((entry) => {
     const watched = millisOf(entry?.watchedOn);
@@ -177,8 +365,8 @@ export const buildStats = ({
   details = {},
   profile = null,
   year = null,
-} = {}) => {
-  const mediaByKey = new Map();
+}: BuildStatsInput = {}): StatsSummary => {
+  const mediaByKey = new Map<string, StatsMediaRecord>();
   library.forEach((entry) => {
     const key = entry?.id || keyOf(entry);
     if (key) mediaByKey.set(key, entry);
@@ -188,23 +376,27 @@ export const buildStats = ({
     if (key && !mediaByKey.has(key)) mediaByKey.set(key, entry);
   });
 
-  const inYear = year == null
-    ? diary
-    : diary.filter((entry) => {
-        const watched = millisOf(entry?.watchedOn);
-        return watched > 0 && dayjs(watched).year() === year;
-      });
+  const inYear: readonly DiaryEntry[] =
+    year == null
+      ? diary
+      : diary.filter((entry) => {
+          const watched = millisOf(entry?.watchedOn);
+          return watched > 0 && dayjs(watched).year() === year;
+        });
   const dated = inYear.filter((entry) => millisOf(entry?.watchedOn) > 0);
   const undatedCount = inYear.length - dated.length;
 
-  const effectiveRating = (entry) => {
+  const effectiveRating = (entry: DiaryEntry): number | null => {
     const own = ratingOf(entry?.rating);
     if (own != null) return own;
     return ratingOf(mediaByKey.get(keyOf(entry))?.rating);
   };
   const rated = inYear
     .map((entry) => ({ entry, rating: effectiveRating(entry) }))
-    .filter((item) => item.rating != null);
+    .filter(
+      (item): item is { entry: DiaryEntry; rating: number } =>
+        item.rating != null
+    );
   const averageRating = rated.length
     ? Math.round(
         (rated.reduce((sum, item) => sum + item.rating, 0) / rated.length) * 10
@@ -216,8 +408,9 @@ export const buildStats = ({
   dated.forEach((entry) => {
     const detail = details[keyOf(entry)];
     if (entry?.mediaType === "movie") {
-      if (detail?.runtime > 0) {
-        minutes += detail.runtime;
+      const runtime = detail?.runtime;
+      if (runtime != null && runtime > 0) {
+        minutes += runtime;
       } else {
         hoursEstimated = true;
       }
@@ -228,18 +421,19 @@ export const buildStats = ({
       minutes += episodeMinutes * TV_EPISODES_PER_LOG;
     }
   });
-  const hours = minutes
-    ? Math.round((minutes / 60) * 10) / 10
-    : null;
+  const hours = minutes ? Math.round((minutes / 60) * 10) / 10 : null;
 
-  const uniqueWatched = new Map();
-  const titleCounts = new Map();
-  const genreCounts = new Map();
-  const decadeCounts = new Map();
-  const monthCounts = Array.from({ length: 12 }, (_, index) => ({
-    label: dayjs().month(index).format("MMM"),
-    count: 0,
-  }));
+  const uniqueWatched = new Map<string, DiaryEntry>();
+  const titleCounts = new Map<string, number>();
+  const genreCounts = new Map<string, number>();
+  const decadeCounts = new Map<string, number>();
+  const monthCounts: StatsMonthCount[] = Array.from(
+    { length: 12 },
+    (_, index) => ({
+      label: dayjs().month(index).format("MMM"),
+      count: 0,
+    })
+  );
   let genreEntries = 0;
   let movieCount = 0;
   let showCount = 0;
@@ -284,7 +478,7 @@ export const buildStats = ({
   ].sort();
   let longestStreak = 0;
   let run = 0;
-  let previousDay = null;
+  let previousDay: string | null = null;
   dayKeys.forEach((day) => {
     const diff = previousDay
       ? dayjs(day).diff(dayjs(previousDay), "day")
@@ -297,7 +491,7 @@ export const buildStats = ({
   if (year == null && dayKeys.length) {
     const today = dayjs().format("YYYY-MM-DD");
     const yesterday = dayjs().subtract(1, "day").format("YYYY-MM-DD");
-    let anchor = dayKeys.includes(today)
+    let anchor: string | null = dayKeys.includes(today)
       ? today
       : dayKeys.includes(yesterday)
       ? yesterday
@@ -311,16 +505,19 @@ export const buildStats = ({
   const sortedByDate = [...dated].sort(
     (a, b) => millisOf(a.watchedOn) - millisOf(b.watchedOn)
   );
-  const histogram = Array.from({ length: 10 }, (_, index) => ({
-    rating: index + 1,
-    count: 0,
-  }));
+  const histogram: StatsRatingBucket[] = Array.from(
+    { length: 10 },
+    (_, index) => ({
+      rating: index + 1,
+      count: 0,
+    })
+  );
   rated.forEach(({ rating }) => {
     const bucket = Math.min(10, Math.max(1, Math.round(rating)));
     histogram[bucket - 1].count += 1;
   });
 
-  const genres = [...genreCounts.entries()]
+  const genres: StatsGenreBreakdown[] = [...genreCounts.entries()]
     .map(([name, count]) => ({
       name,
       count,
@@ -331,7 +528,7 @@ export const buildStats = ({
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
     .slice(0, 8);
 
-  const decades = [...decadeCounts.entries()]
+  const decades: StatsDecadeCount[] = [...decadeCounts.entries()]
     .sort((a, b) => {
       if (a[0] === "Unknown") return 1;
       if (b[0] === "Unknown") return -1;
@@ -339,31 +536,36 @@ export const buildStats = ({
     })
     .map(([label, count]) => ({ label, count }));
 
-  const topTitles = [...uniqueWatched.entries()]
-    .map(([key, entry]) => {
+  const topTitles: StatsTopTitle[] = [...uniqueWatched.entries()]
+    .map(([key, entry]): StatsTopTitle | null => {
       const lib = mediaByKey.get(key);
       const detail = details[key];
+      const rating = effectiveRating(entry);
+      if (rating == null) return null;
       return {
         key,
         mediaType: entry?.mediaType || lib?.mediaType || "",
-        tmdbId: entry?.tmdbId ?? lib?.tmdbId,
+        tmdbId: entry?.tmdbId ?? lib?.tmdbId ?? null,
         title: entry?.title || lib?.title || "Untitled",
         posterPath: entry?.posterPath || lib?.posterPath || "",
         releaseDate: entry?.releaseDate || lib?.releaseDate || "",
-        rating: effectiveRating(entry),
+        rating,
         watchedOn: millisOf(entry?.watchedOn),
         favorite: lib?.favorite === true,
         genres: (detail?.genres || []).map((genre) => genre.name),
         count: titleCounts.get(key) || 0,
       };
     })
-    .filter((item) => item.rating != null)
+    .filter((item): item is StatsTopTitle => item != null)
     .sort((a, b) => b.rating - a.rating || b.watchedOn - a.watchedOn)
     .slice(0, 10);
 
   const mostWatched = [...titleCounts.entries()]
     .map(([key, count]) => ({
-      title: mediaByKey.get(key)?.title || uniqueWatched.get(key)?.title || "Untitled",
+      title:
+        mediaByKey.get(key)?.title ||
+        uniqueWatched.get(key)?.title ||
+        "Untitled",
       count,
     }))
     .sort((a, b) => b.count - a.count)[0];
@@ -373,7 +575,7 @@ export const buildStats = ({
     monthCounts[0]
   );
 
-  const statusCounts = library.reduce(
+  const statusCounts = library.reduce<StatsStatusCounts>(
     (counts, entry) => {
       if (entry?.status && counts[entry.status] != null) {
         counts[entry.status] += 1;
@@ -393,9 +595,10 @@ export const buildStats = ({
     showCount,
     rewatchCount,
     reviewCount,
-    favorites: year == null
-      ? library.filter((entry) => entry?.favorite === true).length
-      : favoritesInScope,
+    favorites:
+      year == null
+        ? library.filter((entry) => entry?.favorite === true).length
+        : favoritesInScope,
     watchlist: statusCounts.watchlist,
     ratedCount: rated.length,
     averageRating,

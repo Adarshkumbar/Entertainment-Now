@@ -11,7 +11,7 @@ movie_550
 tv_1399
 ```
 
-Build it with `itemKey(mediaType, tmdbId)` from `src/services/media.js`. The same
+Build it with `itemKey(mediaType, tmdbId)` from `src/services/media.ts`. The same
 key is used for library document IDs, review `mediaKey` fields, and list item
 document IDs.
 

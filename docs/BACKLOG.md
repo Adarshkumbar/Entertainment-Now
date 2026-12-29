@@ -46,7 +46,7 @@ Reelgood:
 ## Existing-feature gaps (fix before new features)
 
 Cross-checked the shipped features against the code. These data/UI
-inconsistencies were fixed first; G1-G14 are fixed.
+inconsistencies were fixed first; G1-G16 are fixed.
 
 ### G1. Where-to-watch filter semantics disagree (High) - Done
 
@@ -208,6 +208,17 @@ inconsistencies were fixed first; G1-G14 are fixed.
   passes it as a prop to `DetailsBanner`; `DetailsBanner` uses the prop instead
   of `useParams()`. Verified `npm run lint`, `npm run build`, and CDP: title
   API requests now fire instead of the empty state.
+
+### G16. Diary edit/delete reads queries inside Firestore transactions (High) - Done
+
+- Evidence: `src/services/reviews.ts` `updateWatchEntry` and `deleteWatchEntry`
+  passed `query(...)` to `transaction.get()`. Firestore Web SDK 9.23 only
+  supports `DocumentReference` reads in transactions, so these paths could fail
+  before reconciling library watch history.
+- Fix applied: pre-query matching diary document refs with `getDocs`, re-read
+  those refs together with the entry, review, and library docs inside the
+  transaction, and only then perform writes. The library reconciliation remains
+  transactional without unsupported query reads.
 
 ## New features (after gaps)
 
@@ -413,7 +424,9 @@ inconsistencies were fixed first; G1-G14 are fixed.
     `react-lazy-load-image-component` declaration, `typescript-migration` skill;
     converted `src/main.tsx`, `src/utils/*`, `src/store/*`, and
     `src/hooks/useFetch.ts`.
-  - `[ ]` Increment 2: services + shared domain types.
+  - `[x]` Increment 2: `src/types/domain.ts` shared domain types,
+    `src/services/firestoreUtils.ts` snapshot helpers, and all `src/services/*`
+    modules converted from `.js` to `.ts`.
   - `[ ]` Increment 3: shared components (`Img`, `MovieCard`, wrappers, etc.).
   - `[ ]` Increment 4+: feature components and pages by domain.
   - `[ ]` Final cleanup: convert remaining JS/JSX and remove `allowJs`.

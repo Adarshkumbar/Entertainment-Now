@@ -10,18 +10,49 @@ import {
   setDoc,
   where,
 } from "firebase/firestore";
+import type { FieldValue, FirestoreError } from "firebase/firestore";
 
 import { db } from "../utils/firebaseConfig";
+import type {
+  LibraryDocument,
+  LibraryEntry,
+  LibraryWrite,
+  MediaInput,
+  MediaSnapshot,
+  MediaType,
+  WatchStatus,
+} from "../types/domain";
 import { itemKey, isValidRating, normalizeMedia } from "./media";
 import { refreshStats } from "./users";
+import { listWithIds, withId } from "./firestoreUtils";
 
-export const STATUSES = ["watchlist", "watching", "watched", "dropped"];
+export const STATUSES: WatchStatus[] = [
+  "watchlist",
+  "watching",
+  "watched",
+  "dropped",
+];
 
-const libraryCol = (uid) => collection(db, "users", uid, "library");
-const libraryRef = (uid, mediaType, id) =>
+interface LibrarySeed extends MediaSnapshot {
+  favorite: boolean;
+  liked: boolean;
+  rating: number | null;
+  ratedAt: null;
+  watchedAt: null;
+  lastWatchedAt: null;
+  rewatchCount: number;
+  note: string;
+  tags: string[];
+  addedAt: FieldValue;
+  updatedAt: FieldValue;
+}
+
+const libraryCol = (uid: string) =>
+  collection(db, "users", uid, "library");
+const libraryRef = (uid: string, mediaType: MediaType, id: number | string) =>
   doc(db, "users", uid, "library", itemKey(mediaType, id));
 
-const snapshotOnly = (media) => ({
+const snapshotOnly = (media: MediaInput | MediaSnapshot): LibrarySeed => ({
   ...normalizeMedia(media),
   favorite: false,
   liked: false,
@@ -36,7 +67,9 @@ const snapshotOnly = (media) => ({
   updatedAt: serverTimestamp(),
 });
 
-const requireMedia = (media) => {
+const requireMedia = (
+  media: MediaInput | null | undefined
+): MediaInput => {
   if (!media) {
     throw new Error(
       "This title needs its TMDB snapshot before it can be saved."
@@ -45,50 +78,60 @@ const requireMedia = (media) => {
   return media;
 };
 
-const touchStats = (uid) => {
+const touchStats = (uid: string) => {
   refreshStats(uid).catch(() => {});
 };
 
 /** Read a user's full state for one title (watchlist, rating, favorite, ...). */
-export const getLibraryEntry = async (uid, mediaType, id) => {
+export const getLibraryEntry = async (
+  uid: string | null | undefined,
+  mediaType: MediaType,
+  id: number | string
+): Promise<LibraryEntry | null> => {
   if (!uid) return null;
   const snapshot = await getDoc(libraryRef(uid, mediaType, id));
-  return snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null;
+  return withId<LibraryDocument>(snapshot);
 };
 
 /** Live subscription to a single title entry. */
 export const subscribeLibraryEntry = (
-  uid,
-  mediaType,
-  id,
-  onData,
-  onError
+  uid: string | null | undefined,
+  mediaType: MediaType,
+  id: number | string,
+  onData: (entry: LibraryEntry | null) => void,
+  onError?: (error: FirestoreError) => void
 ) => {
   if (!uid) return () => {};
   return onSnapshot(
     libraryRef(uid, mediaType, id),
     (snapshot) => {
-      onData(
-        snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null
-      );
+      onData(withId<LibraryDocument>(snapshot));
     },
     (error) => onError?.(error)
   );
 };
 
-export const subscribeLibrary = (uid, onData, onError) => {
+export const subscribeLibrary = (
+  uid: string | null | undefined,
+  onData: (entries: LibraryEntry[]) => void,
+  onError?: (error: FirestoreError) => void
+) => {
   if (!uid) return () => {};
   const q = query(libraryCol(uid), orderBy("updatedAt", "desc"));
   return onSnapshot(
     q,
     (snapshot) => {
-      onData(snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() })));
+      onData(listWithIds<LibraryDocument>(snapshot.docs));
     },
     (error) => onError?.(error)
   );
 };
 
-export const subscribeWatchlist = (uid, onData, onError) => {
+export const subscribeWatchlist = (
+  uid: string | null | undefined,
+  onData: (entries: LibraryEntry[]) => void,
+  onError?: (error: FirestoreError) => void
+) => {
   if (!uid) return () => {};
   const q = query(
     libraryCol(uid),
@@ -98,19 +141,26 @@ export const subscribeWatchlist = (uid, onData, onError) => {
   return onSnapshot(
     q,
     (snapshot) => {
-      onData(snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() })));
+      onData(listWithIds<LibraryDocument>(snapshot.docs));
     },
     (error) => onError?.(error)
   );
 };
 
-export const isInWatchlist = async (uid, mediaType, id) => {
+export const isInWatchlist = async (
+  uid: string | null | undefined,
+  mediaType: MediaType,
+  id: number | string
+): Promise<boolean> => {
   if (!uid) return false;
   const entry = await getLibraryEntry(uid, mediaType, id);
   return entry?.status === "watchlist";
 };
 
-export const addToWatchlist = async (uid, media) => {
+export const addToWatchlist = async (
+  uid: string | null | undefined,
+  media: MediaInput | null | undefined
+): Promise<void> => {
   if (!uid) throw new Error("You must be signed in to save titles.");
   const snapshot = normalizeMedia(media);
   if (!snapshot.tmdbId || !snapshot.mediaType) {
@@ -137,13 +187,18 @@ export const addToWatchlist = async (uid, media) => {
   touchStats(uid);
 };
 
-export const removeFromWatchlist = async (uid, mediaType, id) => {
+export const removeFromWatchlist = async (
+  uid: string | null | undefined,
+  mediaType: MediaType,
+  id: number | string
+): Promise<void> => {
   if (!uid) throw new Error("You must be signed in to change your list.");
   const ref = libraryRef(uid, mediaType, id);
   const snapshot = await getDoc(ref);
-  if (!snapshot.exists() || snapshot.data().status !== "watchlist") return;
+  if (!snapshot.exists()) return;
+  const data = snapshot.data() as LibraryDocument;
+  if (data.status !== "watchlist") return;
 
-  const data = snapshot.data();
   const onlyWatchlist =
     !data.favorite &&
     !data.liked &&
@@ -165,7 +220,13 @@ export const removeFromWatchlist = async (uid, mediaType, id) => {
   touchStats(uid);
 };
 
-export const setStatus = async (uid, mediaType, id, status, media) => {
+export const setStatus = async (
+  uid: string | null | undefined,
+  mediaType: MediaType,
+  id: number | string,
+  status: WatchStatus | null,
+  media: MediaInput | null | undefined
+): Promise<void> => {
   if (!uid) throw new Error("You must be signed in to change a title.");
   if (status !== null && !STATUSES.includes(status)) {
     throw new Error("Unknown watch status.");
@@ -173,7 +234,7 @@ export const setStatus = async (uid, mediaType, id, status, media) => {
 
   const ref = libraryRef(uid, mediaType, id);
   const snapshot = await getDoc(ref);
-  const changes = snapshot.exists()
+  const changes: LibraryWrite = snapshot.exists()
     ? {}
     : snapshotOnly(requireMedia(media));
 
@@ -184,7 +245,13 @@ export const setStatus = async (uid, mediaType, id, status, media) => {
   touchStats(uid);
 };
 
-export const setRating = async (uid, mediaType, id, rating, media) => {
+export const setRating = async (
+  uid: string | null | undefined,
+  mediaType: MediaType,
+  id: number | string,
+  rating: number | null,
+  media: MediaInput | null | undefined
+): Promise<void> => {
   if (!uid) throw new Error("You must be signed in to rate titles.");
   if (!isValidRating(rating)) {
     throw new Error("Ratings must be between 0.5 and 10 in half-point steps.");
@@ -192,7 +259,7 @@ export const setRating = async (uid, mediaType, id, rating, media) => {
 
   const ref = libraryRef(uid, mediaType, id);
   const snapshot = await getDoc(ref);
-  const changes = snapshot.exists()
+  const changes: LibraryWrite = snapshot.exists()
     ? {}
     : snapshotOnly(requireMedia(media));
 
@@ -208,14 +275,19 @@ export const setRating = async (uid, mediaType, id, rating, media) => {
   touchStats(uid);
 };
 
-export const toggleFavorite = async (uid, mediaType, id, media) => {
+export const toggleFavorite = async (
+  uid: string | null | undefined,
+  mediaType: MediaType,
+  id: number | string,
+  media: MediaInput | null | undefined
+): Promise<void> => {
   if (!uid) throw new Error("You must be signed in to favorite titles.");
 
   const ref = libraryRef(uid, mediaType, id);
   const snapshot = await getDoc(ref);
-  const data = snapshot.exists() ? snapshot.data() : null;
+  const data = snapshot.exists() ? (snapshot.data() as LibraryDocument) : null;
   const favorite = !data?.favorite;
-  const changes = { favorite, updatedAt: serverTimestamp() };
+  const changes: LibraryWrite = { favorite, updatedAt: serverTimestamp() };
 
   if (!snapshot.exists()) {
     Object.assign(changes, snapshotOnly(requireMedia(media)));
@@ -226,14 +298,19 @@ export const toggleFavorite = async (uid, mediaType, id, media) => {
   touchStats(uid);
 };
 
-export const toggleLiked = async (uid, mediaType, id, media) => {
+export const toggleLiked = async (
+  uid: string | null | undefined,
+  mediaType: MediaType,
+  id: number | string,
+  media: MediaInput | null | undefined
+): Promise<void> => {
   if (!uid) throw new Error("You must be signed in to like titles.");
 
   const ref = libraryRef(uid, mediaType, id);
   const snapshot = await getDoc(ref);
-  const data = snapshot.exists() ? snapshot.data() : null;
+  const data = snapshot.exists() ? (snapshot.data() as LibraryDocument) : null;
   const liked = !data?.liked;
-  const changes = { liked, updatedAt: serverTimestamp() };
+  const changes: LibraryWrite = { liked, updatedAt: serverTimestamp() };
 
   if (!snapshot.exists()) {
     Object.assign(changes, snapshotOnly(requireMedia(media)));
@@ -243,17 +320,27 @@ export const toggleLiked = async (uid, mediaType, id, media) => {
   await setDoc(ref, changes, { merge: true });
 };
 
-export const deleteLibraryEntry = async (uid, mediaType, id) => {
+export const deleteLibraryEntry = async (
+  uid: string | null | undefined,
+  mediaType: MediaType,
+  id: number | string
+): Promise<void> => {
   if (!uid) throw new Error("You must be signed in to change your library.");
   await deleteDoc(libraryRef(uid, mediaType, id));
   touchStats(uid);
 };
 
-export const setNote = async (uid, mediaType, id, note, media) => {
+export const setNote = async (
+  uid: string | null | undefined,
+  mediaType: MediaType,
+  id: number | string,
+  note: string | null | undefined,
+  media: MediaInput | null | undefined
+): Promise<void> => {
   if (!uid) throw new Error("You must be signed in to edit a title.");
   const ref = libraryRef(uid, mediaType, id);
   const snapshot = await getDoc(ref);
-  const changes = snapshot.exists()
+  const changes: LibraryWrite = snapshot.exists()
     ? {}
     : snapshotOnly(requireMedia(media));
   changes.note = String(note || "").slice(0, 2000);
@@ -261,11 +348,17 @@ export const setNote = async (uid, mediaType, id, note, media) => {
   await setDoc(ref, changes, { merge: true });
 };
 
-export const setTags = async (uid, mediaType, id, tags, media) => {
+export const setTags = async (
+  uid: string | null | undefined,
+  mediaType: MediaType,
+  id: number | string,
+  tags: string[] | null | undefined,
+  media: MediaInput | null | undefined
+): Promise<void> => {
   if (!uid) throw new Error("You must be signed in to edit a title.");
   const ref = libraryRef(uid, mediaType, id);
   const snapshot = await getDoc(ref);
-  const changes = snapshot.exists()
+  const changes: LibraryWrite = snapshot.exists()
     ? {}
     : snapshotOnly(requireMedia(media));
   changes.tags = Array.isArray(tags)

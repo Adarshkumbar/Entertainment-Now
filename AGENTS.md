@@ -128,7 +128,7 @@ diary entries, never set by `setRating` or `setStatus`. Public shares use the
 deterministic id `share_${uid}` with `rank` on each item.
 
 Canonical media identity uses `mediaKey`: `movie_<tmdbId>` or `tv_<tmdbId>`
-(for example, `movie_550`). Use `src/services/media.js`; never invent IDs.
+(for example, `movie_550`). Use `src/services/media.ts`; never invent IDs.
 
 ## Security invariants
 
@@ -162,7 +162,7 @@ Canonical media identity uses `mediaKey`: `movie_<tmdbId>` or `tv_<tmdbId>`
   exists.
 - Use `dayjs` for dates and follow the formatting patterns already used in
   `ReviewCard` and `MyList`.
-- Use `mediaKey` and `itemKey`/`normalizeMedia` from `src/services/media.js` for
+- Use `mediaKey` and `itemKey`/`normalizeMedia` from `src/services/media.ts` for
   TMDB/library identity.
 - New frontend files should be `.ts`/`.tsx`; existing `.js`/`.jsx` files
   convert in scoped increments per `.opencode/skills/typescript-migration/SKILL.md`.
