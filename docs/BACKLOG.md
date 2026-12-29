@@ -454,7 +454,10 @@ inconsistencies were fixed first; G1-G16 are fixed.
   - `[x]` Increment 10: converted the details page group (`Details`,
     `DetailsBanner`, `Cast`, `Playbtn`, `VideoSection`, `Similar`,
     `Recommendation`) and added shared TMDB detail, credits, and video types.
-  - `[ ]` Increment 11+: remaining pages.
+  - `[x]` Increment 11: converted the public and auth pages (`PageNotFound`,
+    `Contact`, `SearchResult`, `Reviews`, `Login`, `SignUp`) from `.jsx` to
+    `.tsx` and added the `typewriter-effect` `pauseFor` option augmentation.
+  - `[ ]` Increment 12+: remaining pages.
   - `[ ]` Final cleanup: convert remaining JS/JSX and remove `allowJs`.
 
 ## Done

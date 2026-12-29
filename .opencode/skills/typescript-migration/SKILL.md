@@ -55,8 +55,9 @@ services or data models change, and `netlify-backend` for server code.
    from `src/services/firestoreUtils.ts`, and `mediaKey`/`itemKey` helpers from
    `src/services/media.ts`.
 7. For untyped dependencies, add only the narrow local declaration needed under
-   `src/types/` (see `react-lazy-load-image-component.d.ts`). Do not add a
-   dependency for types without approval.
+   `src/types/` (see `react-lazy-load-image-component.d.ts`); for a typed
+   dependency missing a field, add a narrow module augmentation (see
+   `typewriter-effect.d.ts`). Do not add a dependency for types without approval.
 8. Do not change Firestore rules, indexes, or data shapes just for typing. If a
    real schema change is required, update rules, indexes, and emulator tests
    together.

@@ -12,9 +12,16 @@ import MovieCard from "../../components/movieCard/MovieCard";
 import ContentWrapper from "../../components/contentWrapper/contentWrapper";
 import Header from "../../components/header/Header";
 import Footer from "../../components/footer/Footer";
+import type { TmdbMedia } from "../../types/tmdb";
+
+type SearchResultsResponse = {
+  results?: TmdbMedia[] | null;
+  total_pages?: number | null;
+  total_results?: number | null;
+};
 
 function SearchResult() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState<SearchResultsResponse | null>(null);
   const [pageNum, setPageNum] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -29,8 +36,8 @@ function SearchResult() {
     setLoading(true);
     setError("");
 
-    fetchDataFromApi(
-      `/search/multi?query=${encodeURIComponent(query)}&page=1`
+    fetchDataFromApi<SearchResultsResponse>(
+      `/search/multi?query=${encodeURIComponent(query ?? "")}&page=1`
     )
       .then((res) => {
         if (!active) return;
@@ -53,8 +60,8 @@ function SearchResult() {
   const fetchNextPageData = () => {
     const requestId = requestIdRef.current;
     if (pageNum > 500) return;
-    fetchDataFromApi(
-      `/search/multi?query=${encodeURIComponent(query)}&page=${pageNum}`
+    fetchDataFromApi<SearchResultsResponse>(
+      `/search/multi?query=${encodeURIComponent(query ?? "")}&page=${pageNum}`
     )
       .then((res) => {
         if (requestId !== requestIdRef.current) return;
@@ -84,11 +91,11 @@ function SearchResult() {
           <ContentWrapper>
             {error ? (
               <span className="resultNotFound">{error}</span>
-            ) : data?.results?.length > 0 ? (
+            ) : (data?.results?.length ?? 0) > 0 ? (
               <>
                 <div className="pageTitle">
                   {`Search ${
-                    data?.total_results > 1 ? "results" : "result"
+                    (data?.total_results ?? 0) > 1 ? "results" : "result"
                   } of '${query}'`}
                 </div>
 
@@ -96,7 +103,9 @@ function SearchResult() {
                   className="content"
                   dataLength={data?.results?.length || 0}
                   next={fetchNextPageData}
-                  hasMore={pageNum <= Math.min(data?.total_pages || 0, 500)}
+                  hasMore={
+                    pageNum <= Math.min(data?.total_pages ?? 0, 500)
+                  }
                   loader={<Spinner />}
                 >
                   {data?.results?.map((item, index) => {
