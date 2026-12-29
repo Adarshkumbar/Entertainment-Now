@@ -443,3 +443,7 @@ inconsistencies were fixed first; G1-G14 are fixed.
   empty/revoked states, owner profile links, accessible tabpanels/keyboard
   cards, and mobile wrapping/tap-target/focus fixes across PublicProfile,
   SharedList, Lists, and ListDetail, plus header control overflow at 320/390px.
+- `[x]` Unified Library hub: `/lists` hosts Library, Diary, My Lists, and
+  Discover tabs; `/mylist` redirects into it; Header exposes one Library link;
+  profile/privacy controls live in an account menu; watchlist sharing sits in
+  the Library toolbar; card watchlist buttons now say Add/In Watchlist.

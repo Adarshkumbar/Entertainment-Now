@@ -273,7 +273,10 @@ export default function PublicProfile() {
             Try again
           </button>
         )}
-        <button type="button" onClick={() => navigate("/lists")}>
+        <button
+          type="button"
+          onClick={() => navigate("/lists?tab=discover")}
+        >
           Browse lists
         </button>
         <button type="button" onClick={() => navigate("/explore/movie")}>
@@ -367,7 +370,7 @@ export default function PublicProfile() {
                     <button
                       type="button"
                       className="shareBtn"
-                      onClick={() => navigate("/mylist")}
+                      onClick={() => navigate("/lists?tab=library")}
                     >
                       My library
                     </button>
@@ -415,7 +418,10 @@ export default function PublicProfile() {
                     later or explore public lists and titles.
                   </span>
                   <div className="emptyStateActions">
-                    <button type="button" onClick={() => navigate("/lists")}>
+                    <button
+                      type="button"
+                      onClick={() => navigate("/lists?tab=discover")}
+                    >
                       Browse lists
                     </button>
                     <button
@@ -650,7 +656,7 @@ export default function PublicProfile() {
                             <div className="emptyStateActions">
                               <button
                                 type="button"
-                                onClick={() => navigate("/lists")}
+                                onClick={() => navigate("/lists?tab=lists")}
                               >
                                 Go to my lists
                               </button>

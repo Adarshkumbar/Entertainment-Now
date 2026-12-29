@@ -1,21 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { signOut } from "firebase/auth";
 import { useSelector } from "react-redux";
 import dayjs from "dayjs";
 import {
-  FaChartBar,
   FaCopy,
   FaEdit,
-  FaGlobe,
   FaHeart,
-  FaList,
-  FaLock,
-  FaPen,
   FaRegThumbsUp,
   FaShareAlt,
-  FaShieldAlt,
-  FaSignOutAlt,
   FaSlidersH,
   FaStickyNote,
   FaThumbsUp,
@@ -24,18 +16,12 @@ import {
 } from "react-icons/fa";
 
 import "./mylist.scss";
-import Header from "../../components/header/Header";
-import Footer from "../../components/footer/Footer";
-import ContentWrapper from "../../components/contentWrapper/contentWrapper";
 import Img from "../../components/lazyLoadImage/Img";
 import Spinner from "../../components/spinner/Spinner";
 import PosterFallback from "../../assets/no-poster.png";
 import RatingStars from "../../components/rating/RatingStars";
 import LibraryNoteModal from "../../components/libraryNote/LibraryNoteModal";
-import ProfileFormModal from "../../components/profile/ProfileFormModal";
-import PrivacySettingsModal from "../../components/profile/PrivacySettingsModal";
 import WatchLogModal from "../../components/watchLog/WatchLogModal";
-import { firebaseAuth } from "../../utils/firebaseConfig";
 import { useAuth } from "../../context/AuthContext";
 import { deleteShare, publishShare } from "../../services/myList";
 import {
@@ -48,11 +34,6 @@ import {
   toggleLiked,
 } from "../../services/library";
 import { deleteWatchEntry, subscribeUserDiary } from "../../services/reviews";
-import {
-  sectionEnabled,
-  subscribeProfile,
-  updateProfile,
-} from "../../services/users";
 import {
   filterTitlesByMyServices,
   regionName,
@@ -68,7 +49,6 @@ const TABS = [
   { key: "dropped", label: "Dropped" },
   { key: "favorites", label: "Favorites" },
   { key: "rated", label: "Rated" },
-  { key: "diary", label: "Diary" },
 ];
 
 const EMPTY_COPY = {
@@ -256,15 +236,18 @@ function DiaryCard({ entry, onDelete, onEdit }) {
   );
 }
 
-export default function MyList() {
+export function LibraryPanel({ section = "library" }) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const isDiary = section === "diary";
 
   const [library, setLibrary] = useState([]);
   const [diary, setDiary] = useState([]);
-  const [profile, setProfile] = useState(null);
   const [tab, setTab] = useState("watchlist");
   const [loading, setLoading] = useState(true);
+  const [diaryLoading, setDiaryLoading] = useState(true);
+  const [libraryError, setLibraryError] = useState("");
+  const [diaryError, setDiaryError] = useState("");
   const [error, setError] = useState("");
   const [sharing, setSharing] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
@@ -276,14 +259,16 @@ export default function MyList() {
   const [serviceFilterError, setServiceFilterError] = useState("");
   const [editingNote, setEditingNote] = useState(null);
   const [editingEntry, setEditingEntry] = useState(null);
-  const [showProfileForm, setShowProfileForm] = useState(false);
-  const [showPrivacyForm, setShowPrivacyForm] = useState(false);
-  const { region, myProviders, resetWatchRegion } = useWatchRegion();
+  const { region, myProviders } = useWatchRegion();
+  const activeTab = isDiary ? "diary" : tab;
 
   useEffect(() => {
     if (!user) return undefined;
 
     setLoading(true);
+    setDiaryLoading(true);
+    setLibraryError("");
+    setDiaryError("");
     const unsubscribeLibrary = subscribeLibrary(
       user.uid,
       (data) => {
@@ -291,21 +276,27 @@ export default function MyList() {
         setLoading(false);
       },
       () => {
-        setError("Could not load your library. Please refresh and try again.");
+        setLibraryError(
+          "Could not load your library. Please refresh and try again."
+        );
         setLoading(false);
       }
     );
     const unsubscribeDiary = subscribeUserDiary(
       user.uid,
-      (data) => setDiary(data),
-      () => {}
+      (data) => {
+        setDiary(data);
+        setDiaryLoading(false);
+      },
+      () => {
+        setDiaryError("Could not load your diary. Please refresh and try again.");
+        setDiaryLoading(false);
+      }
     );
-    const unsubscribeProfile = subscribeProfile(user.uid, setProfile, () => {});
 
     return () => {
       unsubscribeLibrary();
       unsubscribeDiary();
-      unsubscribeProfile();
     };
   }, [user]);
 
@@ -349,8 +340,8 @@ export default function MyList() {
   );
   const filterSource = useMemo(
     () =>
-      servicesActive && tab !== "diary" ? baseItemsByTab[tab] || [] : null,
-    [servicesActive, tab, baseItemsByTab]
+      servicesActive && !isDiary ? baseItemsByTab[activeTab] || [] : null,
+    [servicesActive, isDiary, activeTab, baseItemsByTab]
   );
 
   useEffect(() => {
@@ -396,14 +387,16 @@ export default function MyList() {
 
   const itemsByTab = {
     ...baseItemsByTab,
-    ...(filterSource ? { [tab]: filteredTitles } : {}),
+    ...(filterSource ? { [activeTab]: filteredTitles } : {}),
   };
-  const items = itemsByTab[tab] || [];
-  const count = tab === "diary" ? diary.length : items.length;
+  const items = itemsByTab[activeTab] || [];
+  const count = isDiary ? diary.length : items.length;
+  const panelLoading = isDiary ? diaryLoading : loading;
+  const displayError = error || (isDiary ? diaryError : libraryError);
 
   const handleCardAction = async (item) => {
     if (
-      (tab === "all" || tab === "rated") &&
+      (activeTab === "all" || activeTab === "rated") &&
       !window.confirm(
         `Remove "${item.title}" from your library? This clears its status, rating, favorite, note, and tags.`
       )
@@ -412,11 +405,11 @@ export default function MyList() {
     }
     setError("");
     try {
-      if (tab === "watchlist") {
+      if (activeTab === "watchlist") {
         await removeFromWatchlist(user.uid, item.mediaType, item.tmdbId);
-      } else if (tab === "favorites") {
+      } else if (activeTab === "favorites") {
         await toggleFavorite(user.uid, item.mediaType, item.tmdbId, item);
-      } else if (STATUSES.includes(tab)) {
+      } else if (STATUSES.includes(activeTab)) {
         await setStatus(user.uid, item.mediaType, item.tmdbId, null, item);
       } else {
         await deleteLibraryEntry(user.uid, item.mediaType, item.tmdbId);
@@ -474,17 +467,6 @@ export default function MyList() {
     }
   };
 
-  const handleSignOut = async () => {
-    setError("");
-    try {
-      await signOut(firebaseAuth);
-      resetWatchRegion();
-      navigate("/");
-    } catch {
-      setError("Could not sign out. Please try again.");
-    }
-  };
-
   const copyShare = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -495,111 +477,40 @@ export default function MyList() {
     }
   };
 
-  const togglePublic = async () => {
-    setError("");
-    try {
-      await updateProfile(user.uid, { isPublic: !profile?.isPublic });
-    } catch {
-      setError("Could not update your profile visibility.");
-    }
-  };
-
   return (
-    <>
-      <Header />
-      <div className="myListPage">
-        <ContentWrapper>
-          <div className="myListHeader">
-            <div>
-              <h1>My Library</h1>
-              <p className="account">{profile?.displayName || user?.email}</p>
-            </div>
-            <div className="actions">
-              <button
-                type="button"
-                className="visibilityBtn"
-                onClick={() => setShowProfileForm(true)}
-              >
-                <FaPen aria-hidden="true" /> Edit profile
-              </button>
-              {profile && (
-                <button
-                  type="button"
-                  className="visibilityBtn"
-                  onClick={() => navigate(`/u/${user.uid}`)}
-                >
-                  {profile.isPublic ? (
-                    <FaGlobe aria-hidden="true" />
-                  ) : (
-                    <FaLock aria-hidden="true" />
-                  )}
-                  {profile.isPublic ? "View public profile" : "Preview profile"}
-                </button>
-              )}
-              <button
-                type="button"
-                className="visibilityBtn"
-                onClick={() => navigate("/lists")}
-              >
-                <FaList aria-hidden="true" /> My lists
-              </button>
-              <button
-                type="button"
-                className="visibilityBtn"
-                onClick={() => navigate("/stats")}
-              >
-                <FaChartBar aria-hidden="true" /> Stats
-              </button>
-              <button
-                type="button"
-                className={`visibilityBtn ${profile?.isPublic ? "isOn" : ""}`}
-                onClick={togglePublic}
-                title={
-                  profile?.isPublic
-                    ? sectionEnabled(profile, "library")
-                      ? "Profile is public and Library is visible - click to make private"
-                      : "Profile is public, Library tab is hidden - click to make private"
-                    : "Profile is private - click to make public (uses your section settings)"
-                }
-              >
-                {profile?.isPublic ? (
-                  <FaGlobe aria-hidden="true" />
-                ) : (
-                  <FaLock aria-hidden="true" />
-                )}
-                {profile?.isPublic ? "Public profile" : "Private profile"}
-              </button>
-              <button
-                type="button"
-                className="visibilityBtn"
-                onClick={() => setShowPrivacyForm(true)}
-                title="Choose which sections appear on your public profile"
-              >
-                <FaShieldAlt aria-hidden="true" /> Privacy
-              </button>
-              <button
-                type="button"
-                className="shareBtn"
-                onClick={handleShare}
-                disabled={!watchlist.length || sharing}
-              >
-                <FaShareAlt aria-hidden="true" />
-                {sharing
-                  ? "Saving..."
-                  : shareUrl
-                  ? "Update Shared Link"
-                  : "Share Watchlist"}
-              </button>
-              <button
-                type="button"
-                className="signOutBtn"
-                onClick={handleSignOut}
-              >
-                <FaSignOutAlt aria-hidden="true" /> Sign out
-              </button>
-            </div>
+    <div className="libraryPanel">
+      {!isDiary && (
+        <>
+          <div className="watchlistFilter libraryToolbar">
+            <button
+              type="button"
+              className={`servicesFilterBtn ${onlyMyServices ? "isActive" : ""}`}
+              aria-pressed={onlyMyServices}
+              onClick={toggleMyServices}
+            >
+              <FaSlidersH aria-hidden="true" />
+              Available on my services
+            </button>
+            {servicesActive && (
+              <span className="filterRegion">Region: {regionName(region)}</span>
+            )}
+            <button
+              type="button"
+              className="shareBtn libraryShareBtn"
+              onClick={handleShare}
+              disabled={!watchlist.length || sharing}
+            >
+              <FaShareAlt aria-hidden="true" />
+              {sharing
+                ? "Saving..."
+                : shareUrl
+                ? "Update Shared Link"
+                : "Share Watchlist"}
+            </button>
           </div>
-
+          {showServices && (
+            <MyServicesPicker onDone={() => setShowServices(false)} />
+          )}
           {shareUrl && (
             <div className="sharePanel">
               <span>Public link (top {Math.min(watchlist.length, 10)}):</span>
@@ -614,24 +525,6 @@ export default function MyList() {
               </button>
             </div>
           )}
-
-          <div className="watchlistFilter">
-            <button
-              type="button"
-              className={`servicesFilterBtn ${onlyMyServices ? "isActive" : ""}`}
-              aria-pressed={onlyMyServices}
-              onClick={toggleMyServices}
-            >
-              <FaSlidersH aria-hidden="true" />
-              Available on my services
-            </button>
-            {servicesActive && (
-              <span className="filterRegion">Region: {regionName(region)}</span>
-            )}
-          </div>
-          {showServices && (
-            <MyServicesPicker onDone={() => setShowServices(false)} />
-          )}
           {serviceFilterError && (
             <p className="myListError" role="alert">
               {serviceFilterError}
@@ -640,17 +533,14 @@ export default function MyList() {
 
           <div className="libraryTabs" role="tablist" aria-label="Library">
             {TABS.map((item) => {
-              const tabCount =
-                item.key === "diary"
-                  ? diary.length
-                  : (itemsByTab[item.key] || []).length;
+              const tabCount = (itemsByTab[item.key] || []).length;
               return (
                 <button
                   key={item.key}
                   type="button"
                   role="tab"
-                  aria-selected={tab === item.key}
-                  className={`tabBtn ${tab === item.key ? "isActive" : ""}`}
+                  aria-selected={activeTab === item.key}
+                  className={`tabBtn ${activeTab === item.key ? "isActive" : ""}`}
                   onClick={() => setTab(item.key)}
                 >
                   {item.label}
@@ -659,76 +549,76 @@ export default function MyList() {
               );
             })}
           </div>
+        </>
+      )}
 
-          {error && (
-            <p className="myListError" role="alert">
-              {error}
-            </p>
-          )}
+      {displayError && (
+        <p className="myListError" role="alert">
+          {displayError}
+        </p>
+      )}
 
-          {loading || (tab === "watchlist" && serviceFilterLoading) ? (
-            <Spinner />
-          ) : count ? (
-            <>
-              <p className="listCount">
-                {count} {tab === "diary" ? "diary entries" : "titles"}
-              </p>
-              {tab === "diary" ? (
-                <div className="diaryList">
-                  {diary.map((entry) => (
-                    <DiaryCard
-                      key={entry.id}
-                      entry={entry}
-                      onDelete={handleDiaryDelete}
-                      onEdit={setEditingEntry}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="mylistGrid">
-                  {items.map((item) => (
-                    <MyListCard
-                      key={item.id}
-                      item={item}
-                      tab={tab}
-                      onAction={handleCardAction}
-                      onEdit={setEditingNote}
-                      onToggleLike={handleToggleLike}
-                    />
-                  ))}
-                </div>
-              )}
-            </>
+      {panelLoading ||
+      (!isDiary && activeTab === "watchlist" && serviceFilterLoading) ? (
+        <Spinner />
+      ) : count ? (
+        <>
+          <p className="listCount">
+            {count} {isDiary ? "diary entries" : "titles"}
+          </p>
+          {isDiary ? (
+            <div className="diaryList">
+              {diary.map((entry) => (
+                <DiaryCard
+                  key={entry.id}
+                  entry={entry}
+                  onDelete={handleDiaryDelete}
+                  onEdit={setEditingEntry}
+                />
+              ))}
+            </div>
           ) : (
-            <div className="emptyState">
-              <p>
-                {servicesActive && tab !== "diary"
-                  ? "No matching titles in this tab."
-                  : tab === "diary"
-                  ? "Your diary is empty."
-                  : "Nothing here yet."}
-              </p>
-              <span>
-                {servicesActive && tab !== "diary"
-                  ? `None of these titles are listed on your services in ${regionName(
-                      region
-                    )}.`
-                  : EMPTY_COPY[tab]}
-              </span>
-              {servicesActive && tab !== "diary" ? (
-                <button type="button" onClick={() => setOnlyMyServices(false)}>
-                  Clear filter
-                </button>
-              ) : (
-                <button type="button" onClick={() => navigate("/explore/movie")}>
-                  Browse movies
-                </button>
-              )}
+            <div className="mylistGrid">
+              {items.map((item) => (
+                <MyListCard
+                  key={item.id}
+                  item={item}
+                  tab={activeTab}
+                  onAction={handleCardAction}
+                  onEdit={setEditingNote}
+                  onToggleLike={handleToggleLike}
+                />
+              ))}
             </div>
           )}
-        </ContentWrapper>
-      </div>
-      <Footer />
+        </>
+      ) : (
+        <div className="emptyState">
+          <p>
+            {servicesActive && !isDiary
+              ? "No matching titles in this tab."
+              : isDiary
+              ? "Your diary is empty."
+              : "Nothing here yet."}
+          </p>
+          <span>
+            {servicesActive && !isDiary
+              ? `None of these titles are listed on your services in ${regionName(
+                  region
+                )}.`
+              : EMPTY_COPY[activeTab]}
+          </span>
+          {servicesActive && !isDiary ? (
+            <button type="button" onClick={() => setOnlyMyServices(false)}>
+              Clear filter
+            </button>
+          ) : (
+            <button type="button" onClick={() => navigate("/explore/movie")}>
+              Browse movies
+            </button>
+          )}
+        </div>
+      )}
 
       <LibraryNoteModal
         show={!!editingNote}
@@ -748,20 +638,6 @@ export default function MyList() {
         media={editingEntry}
         initialRating={editingEntry?.rating ?? null}
       />
-
-      <ProfileFormModal
-        show={showProfileForm}
-        onClose={() => setShowProfileForm(false)}
-        uid={user?.uid}
-        profile={profile}
-      />
-
-      <PrivacySettingsModal
-        show={showPrivacyForm}
-        onClose={() => setShowPrivacyForm(false)}
-        uid={user?.uid}
-        profile={profile}
-      />
-    </>
+    </div>
   );
 }

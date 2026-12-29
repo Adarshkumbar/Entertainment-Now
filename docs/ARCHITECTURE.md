@@ -32,11 +32,11 @@ Routes are declared in `src/App.jsx`.
 | `/search/:query` | `SearchResult` | TMDB search. |
 | `/explore/:mediaType` | `Explore` | Movie or TV discovery. |
 | `/reviews` | `Reviews` | Public Recent/Popular feed with votes and comments. |
-| `/lists` | `Lists` | My lists and public Discover lists; create/edit/delete. |
+| `/lists` | `Library` | Unified hub with Library, Diary, My Lists, and Discover tabs (`?tab=`); signed-out visitors see Discover. |
 | `/lists/:listId` | `ListDetail` | Ordered items, notes, and owner reorder/remove. |
 | `/u/:uid` | `PublicProfile` | Visibility-aware public profile with stats and Library, Diary, Reviews, and Lists tabs; owners get preview, edit, and privacy actions. |
 | `/contact` | `Contact` | Static contact page. |
-| `/mylist` | `MyList` | Protected: All/library/diary tabs, profile identity editor, `isPublic` toggle, reusable/revocable share link. |
+| `/mylist` | Redirect | Protected legacy route; redirects to `/lists?tab=library`. |
 | `/list/:shareId` | `SharedList` | Public share snapshot. |
 | `/login` | `Login` | Email/password, Google, and GitHub sign in. |
 | `/signup` | `SignUp` | Email/password, Google, and GitHub account creation. |
@@ -78,8 +78,8 @@ vote-field migrations. Profile documents expose `displayName`, `bio`,
 profiles.
 
 - `ProfileFormModal` edits identity fields; `PrivacySettingsModal` edits
-  `isPublic` and section switches. Both are reachable from My List, and owners
-  also get Edit profile / Privacy actions on `/u/:uid`.
+  `isPublic` and section switches. Both are in the Library account menu, and
+  owners also get Edit profile / Privacy actions on `/u/:uid`.
 - `/u/:uid` renders only sections allowed by `visibility` for visitors; owners
   preview all tabs with Hidden badges and private/banner notice states.
 - Firestore `canReadSection` requires `isPublic == true` plus the matching
@@ -93,9 +93,11 @@ profiles.
 - `src/services/reviews.js` owns diary entries, public reviews, review comments,
   and title-level media comments.
 - Logging a watch writes a diary entry and, when review text exists, a public
-  review in the same batch; existing diary entries can be edited from My List.
-- `TitleActions` and `MyList` wire status, likes, private notes/tags, and
-  Watching/Dropped tabs through `src/services/library.js`.
+  review in the same batch; existing diary entries can be edited from the
+  Library hub Diary tab.
+- `TitleActions` and `LibraryPanel` wire status, likes, private notes/tags, and
+  Watching/Dropped tabs through `src/services/library.js`. The Library tab's
+  toolbar also owns the reusable/revocable top-10 watchlist share link.
 - `refreshStats` recomputes denormalized counters on the profile after writes.
 - Status and rating writes are explicit; `watchedAt`, `lastWatchedAt`, and
   `rewatchCount` are derived solely from diary entries to avoid double-counting.
@@ -106,10 +108,11 @@ profiles.
 
 ### Lists and shares
 
-- `src/services/lists.js` owns curated lists and ordered list items. `Lists`,
-  `ListDetail`, `ListFormModal`, and `AddToListModal` wire create/edit/delete,
-  ranked ordering, item notes, and entry points in Header, My List, and
-  TitleActions.
+- `src/services/lists.js` owns curated lists and ordered list items.
+  `ListsPanel`, `ListDetail`, `ListFormModal`, and `AddToListModal` wire
+  create/edit/delete, ranked ordering, and item notes. `ListsPanel` renders the
+  My Lists and Discover tabs inside the Library hub; other entry points are the
+  Header Library link and TitleActions.
 - `src/services/myList.js` publishes a deterministic `share_${uid}` public
   top-10 snapshot with `rank` fields and supports revoking it with `deleteShare`.
 - Public list access is controlled by `lists/{listId}.isPublic`; shares are
@@ -127,8 +130,8 @@ profiles.
 - `WhereToWatch` renders provider badges on detail pages with region selection,
   "my services" highlights, external TMDB link, and empty/error/loading states.
 - Explore filters `/discover/{mediaType}` with `with_watch_providers` and
-  `watch_region`; My List filters all library tabs (except Diary) client-side
-  with bounded, session-cached provider lookups. Both use OR semantics (`|` for
+  `watch_region`; the Library tab filters all library tabs client-side with
+  bounded, session-cached provider lookups. Both use OR semantics (`|` for
   TMDB `with_watch_providers`, `.some()` locally) across flatrate, free, rent,
   and buy, and toggling services preserves genre/sort.
 

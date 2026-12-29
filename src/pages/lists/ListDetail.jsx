@@ -49,6 +49,9 @@ export default function ListDetail() {
 
   const isOwner = !!user && !!list && user.uid === list.uid;
   const canView = !!list && (list.isPublic === true || isOwner);
+  const listsHubPath = isOwner
+    ? "/lists?tab=lists"
+    : "/lists?tab=discover";
 
   useEffect(() => {
     let active = true;
@@ -98,7 +101,7 @@ export default function ListDetail() {
     setActionError("");
     try {
       await deleteList(listId, user.uid);
-      navigate("/lists");
+      navigate("/lists?tab=lists");
     } catch (err) {
       setActionError(err?.message || "Could not delete this list.");
     }
@@ -159,7 +162,10 @@ export default function ListDetail() {
           ) : error ? (
             <div className="emptyState">
               <p>{error}</p>
-              <button type="button" onClick={() => navigate("/lists")}>
+              <button
+                type="button"
+                onClick={() => navigate("/lists?tab=discover")}
+              >
                 Back to lists
               </button>
             </div>
@@ -198,7 +204,7 @@ export default function ListDetail() {
                   <button
                     type="button"
                     className="shareBtn"
-                    onClick={() => navigate("/lists")}
+                    onClick={() => navigate(listsHubPath)}
                   >
                     All lists
                   </button>
