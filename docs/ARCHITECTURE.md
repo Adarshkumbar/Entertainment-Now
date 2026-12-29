@@ -23,7 +23,7 @@ Browser
 
 ## Routes
 
-Routes are declared in `src/App.jsx`.
+Routes are declared in `src/App.tsx`.
 
 | Path | Page | Notes |
 | --- | --- | --- |
@@ -51,8 +51,8 @@ Routes are declared in `src/App.jsx`.
 | Components | `src/components/*` | Feature UI grouped by domain. |
 | Profile | `src/components/profile/*` | Profile identity and per-section privacy modals. |
 | Services | `src/services/*` | All Firestore reads/writes and domain rules. |
-| Auth | `src/context/AuthContext.jsx` | Auth state, profile bootstrap, migrations. |
-| Watch providers | `src/services/watchProviders.ts`, `src/context/WatchRegionContext.jsx`, `src/components/watchProviders/*` | TMDB provider data, region/my-services preferences, badges and filters. |
+| Auth | `src/context/AuthContext.tsx` | Auth state, profile bootstrap, migrations. |
+| Watch providers | `src/services/watchProviders.ts`, `src/context/WatchRegionContext.tsx`, `src/components/watchProviders/*` | TMDB provider data, region/my-services preferences, badges and filters. |
 | Store | `src/store/*` | Home/explore TMDB state only (incrementally typed). |
 | Utilities | `src/utils/*` | API client, auth errors, Firebase config. |
 | Types | `src/types/*` | Shared domain models (`domain.ts`) and local declarations for untyped dependencies. |
@@ -75,7 +75,7 @@ through `src/services/firestoreUtils.ts`.
 
 ### TMDB content
 
-`App.jsx` loads image configuration and genres through `src/utils/api.ts`. The
+`App.tsx` loads image configuration and genres through `src/utils/api.ts`. The
 API client calls `/api/tmdb`; the Netlify function adds `TMDB_TOKEN` and forwards
 to `https://api.themoviedb.org/3`.
 

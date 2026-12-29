@@ -444,7 +444,14 @@ inconsistencies were fixed first; G1-G16 are fixed.
     `.tsx`.
   - `[x]` Increment 7: converted profile settings components
     (`ProfileFormModal`, `PrivacySettingsModal`) from `.jsx` to `.tsx`.
-  - `[ ]` Increment 8+: remaining feature components and pages.
+  - `[x]` Increment 8: converted watch-region context, watch-provider components,
+    and header navigation (`WatchRegionContext`, `MyServicesPicker`,
+    `WhereToWatch`, `Header`) from `.jsx` to `.tsx`.
+  - `[x]` Increment 9: converted the app shell and home page group (`App`,
+    `Home`, `HeroBanner`, `Upcoming`, `Popular`, `TopRated`, `Trending`,
+    `OnTheAir`) from `.jsx` to `.tsx`, updated entry imports, and made
+    `ProtectedRoute` return a fragment for TSX compatibility.
+  - `[ ]` Increment 10+: remaining pages.
   - `[ ]` Final cleanup: convert remaining JS/JSX and remove `allowJs`.
 
 ## Done

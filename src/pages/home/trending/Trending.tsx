@@ -3,16 +3,19 @@ import ContentWrapper from "../../../components/contentWrapper/contentWrapper";
 import SwitchTabs from "../../../components/switchTabs/SwitchTabs";
 import useFetch from "../../../hooks/useFetch";
 import Carousel from "../../../components/carousel/Carousel";
+import type { TmdbMedia } from "../../../types/tmdb";
 
 //css for all carousal is in Home style.scss
 
 const Trending = () => {
-  const [endpoint, setEndpoint] = useState("day"); //send this to api call
+  const [endpoint, setEndpoint] = useState<"day" | "week">("day"); //send this to api call
 
-  const { data, loading } = useFetch(`/trending/all/${endpoint}`);
+  const { data, loading } = useFetch<{ results?: TmdbMedia[] | null }>(
+    `/trending/all/${endpoint}`
+  );
 
   //for every tab change we call API
-  const onTabChange = (tab) => {
+  const onTabChange = (tab: string) => {
     setEndpoint(tab === "Day" ? "day" : "week");
   };
   return (

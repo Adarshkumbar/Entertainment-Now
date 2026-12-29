@@ -10,19 +10,30 @@ import {
   providerLogoUrl,
   regionName,
   WATCH_REGIONS,
+  type WatchProvider,
+  type WatchProviderResults,
 } from "../../services/watchProviders";
+import type { RootState } from "../../store/store";
 import Img from "../lazyLoadImage/Img";
 import MyServicesPicker from "./MyServicesPicker";
 import "./style.scss";
 
-const GROUPS = [
+type ProviderGroupKey = "flatrate" | "free" | "rent" | "buy";
+
+const GROUPS: { key: ProviderGroupKey; label: string }[] = [
   { key: "flatrate", label: "Stream" },
   { key: "free", label: "Free" },
   { key: "rent", label: "Rent" },
   { key: "buy", label: "Buy" },
 ];
 
-function ProviderTile({ provider, imageBase, owned }) {
+type ProviderTileProps = {
+  provider: WatchProvider;
+  imageBase?: string | null;
+  owned?: boolean;
+};
+
+function ProviderTile({ provider, imageBase, owned = false }: ProviderTileProps) {
   return (
     <div
       className={`providerTile ${owned ? "isOwned" : ""}`}
@@ -40,10 +51,15 @@ function ProviderTile({ provider, imageBase, owned }) {
   );
 }
 
-function WhereToWatch({ mediaType, tmdbId }) {
+type WhereToWatchProps = {
+  mediaType?: string | null;
+  tmdbId?: number | string | null;
+};
+
+function WhereToWatch({ mediaType, tmdbId }: WhereToWatchProps) {
   const { region, setRegion, myProviders } = useWatchRegion();
-  const { url } = useSelector((state) => state.home);
-  const [results, setResults] = useState({});
+  const { url } = useSelector((state: RootState) => state.home);
+  const [results, setResults] = useState<WatchProviderResults>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showServices, setShowServices] = useState(false);

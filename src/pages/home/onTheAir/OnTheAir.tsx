@@ -3,27 +3,37 @@ import ContentWrapper from "../../../components/contentWrapper/contentWrapper";
 import SwitchTabs from "../../../components/switchTabs/SwitchTabs";
 import useFetch from "../../../hooks/useFetch";
 import Carousel from "../../../components/carousel/Carousel";
-
+import type { MediaType } from "../../../types/domain";
+import type { TmdbMedia } from "../../../types/tmdb";
 //css for all carousal is in Home style.scss
+const Animation = () => {
+  const [endpoint, setEndpoint] = useState<MediaType>("movie"); //send this to api call
 
-const Popular = () => {
-  const [endpoint, setEndpoint] = useState("movie"); //send this to api call
-
-  const { data, loading } = useFetch(`/${endpoint}/popular`);
+  const { data, loading } = useFetch<{ results?: TmdbMedia[] | null }>(
+    `/discover/${endpoint}?with_genres=16`
+  );
 
   //for every tab change we call API
-  const onTabChange = (tab) => {
+  const onTabChange = (tab: string) => {
     setEndpoint(tab === "Movies" ? "movie" : "tv");
   };
+
   return (
     <div className="carouselSection">
       <ContentWrapper>
-        <span className="carouselTitle">Popular Now</span>
+        <span className="carouselTitle">Animation</span>
         <SwitchTabs data={["Movies", "Shows"]} onTabChange={onTabChange} />
         {/* above we can render more things to like year month etc && 1st onTabChange is prop and 2nd one is method we created*/}
       </ContentWrapper>
-      <Carousel data={data?.results} loading={loading} endpoint={endpoint} />
+    {/* {    console.log(data?.results) } */}
+          <Carousel
+            data={data?.results}
+            loading={loading}
+            endpoint={endpoint}
+          />
+       
     </div>
   );
 };
-export default Popular;
+
+export default Animation;

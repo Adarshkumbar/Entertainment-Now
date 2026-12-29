@@ -5,14 +5,20 @@ import { useWatchRegion } from "../../context/WatchRegionContext";
 import {
   fetchCombinedProviderCatalog,
   providerLogoUrl,
+  type WatchProvider,
 } from "../../services/watchProviders";
+import type { RootState } from "../../store/store";
 import Img from "../lazyLoadImage/Img";
 import "./style.scss";
 
-function MyServicesPicker({ onDone }) {
+type MyServicesPickerProps = {
+  onDone?: () => void;
+};
+
+function MyServicesPicker({ onDone }: MyServicesPickerProps) {
   const { myProviders, toggleMyProvider } = useWatchRegion();
-  const { url } = useSelector((state) => state.home);
-  const [catalog, setCatalog] = useState([]);
+  const { url } = useSelector((state: RootState) => state.home);
+  const [catalog, setCatalog] = useState<WatchProvider[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 

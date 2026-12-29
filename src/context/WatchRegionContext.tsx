@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { ReactNode } from "react";
 
 import { useAuth } from "./AuthContext";
 import {
@@ -17,13 +18,25 @@ import {
   saveRegion,
 } from "../services/watchProviders";
 
-const WatchRegionContext = createContext(null);
+export type WatchRegionContextValue = {
+  region: string;
+  setRegion: (code: string) => void;
+  myProviders: number[];
+  toggleMyProvider: (providerId: number | string) => void;
+  resetWatchRegion: () => void;
+};
 
-export function WatchRegionProvider({ children }) {
+type WatchRegionProviderProps = {
+  children: ReactNode;
+};
+
+const WatchRegionContext = createContext<WatchRegionContextValue | null>(null);
+
+export function WatchRegionProvider({ children }: WatchRegionProviderProps) {
   const { user } = useAuth();
-  const [region, setRegionState] = useState(getRegion);
-  const [myProviders, setMyProviders] = useState(getMyProviders);
-  const previousUidRef = useRef(user?.uid ?? null);
+  const [region, setRegionState] = useState<string>(getRegion);
+  const [myProviders, setMyProviders] = useState<number[]>(getMyProviders);
+  const previousUidRef = useRef<string | null>(user?.uid ?? null);
 
   const resetWatchRegion = useCallback(() => {
     clearWatchPreferences();
@@ -41,11 +54,11 @@ export function WatchRegionProvider({ children }) {
     }
   }, [user, resetWatchRegion]);
 
-  const setRegion = useCallback((code) => {
+  const setRegion = useCallback((code: string) => {
     setRegionState(saveRegion(code));
   }, []);
 
-  const toggleMyProvider = useCallback((providerId) => {
+  const toggleMyProvider = useCallback((providerId: number | string) => {
     const id = Number(providerId);
     if (!Number.isFinite(id)) return;
     setMyProviders((prev) =>
@@ -55,7 +68,7 @@ export function WatchRegionProvider({ children }) {
     );
   }, []);
 
-  const value = useMemo(
+  const value = useMemo<WatchRegionContextValue>(
     () => ({
       region,
       setRegion,
@@ -73,7 +86,7 @@ export function WatchRegionProvider({ children }) {
   );
 }
 
-export function useWatchRegion() {
+export function useWatchRegion(): WatchRegionContextValue {
   const context = useContext(WatchRegionContext);
   if (!context) {
     throw new Error("useWatchRegion must be used within WatchRegionProvider");
