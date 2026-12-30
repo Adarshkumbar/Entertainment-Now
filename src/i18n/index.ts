@@ -1,13 +1,23 @@
 import { useSyncExternalStore } from "react";
 import dayjs from "dayjs";
 import "dayjs/locale/en";
+import "dayjs/locale/es";
+import "dayjs/locale/fr";
 import "dayjs/locale/hi";
+import "dayjs/locale/ja";
+import "dayjs/locale/ko";
+import "dayjs/locale/zh-cn";
 
 import { en } from "./locales/en";
 import type { TranslationKey } from "./locales/en";
+import { es } from "./locales/es";
+import { fr } from "./locales/fr";
 import { hi } from "./locales/hi";
+import { ja } from "./locales/ja";
+import { ko } from "./locales/ko";
+import { zh } from "./locales/zh";
 
-export type Locale = "en" | "hi";
+export type Locale = "en" | "hi" | "ja" | "ko" | "zh" | "es" | "fr";
 
 export const LOCALES: ReadonlyArray<{
   code: Locale;
@@ -17,11 +27,34 @@ export const LOCALES: ReadonlyArray<{
 }> = [
   { code: "en", label: "English", tmdbLanguage: "en-US", dir: "ltr" },
   { code: "hi", label: "हिन्दी", tmdbLanguage: "hi-IN", dir: "ltr" },
+  { code: "ja", label: "日本語", tmdbLanguage: "ja-JP", dir: "ltr" },
+  { code: "ko", label: "한국어", tmdbLanguage: "ko-KR", dir: "ltr" },
+  { code: "zh", label: "简体中文", tmdbLanguage: "zh-CN", dir: "ltr" },
+  { code: "es", label: "Español", tmdbLanguage: "es-ES", dir: "ltr" },
+  { code: "fr", label: "Français", tmdbLanguage: "fr-FR", dir: "ltr" },
 ];
 
 const STORAGE_KEY = "enow:locale";
 const DEFAULT_LOCALE: Locale = "en";
-const catalogs: Record<Locale, Record<TranslationKey, string>> = { en, hi };
+const LOCALE_CODES: Locale[] = ["en", "hi", "ja", "ko", "zh", "es", "fr"];
+const DAYJS_LOCALES: Record<Locale, string> = {
+  en: "en",
+  hi: "hi",
+  ja: "ja",
+  ko: "ko",
+  zh: "zh-cn",
+  es: "es",
+  fr: "fr",
+};
+const catalogs: Record<Locale, Record<TranslationKey, string>> = {
+  en,
+  hi,
+  ja,
+  ko,
+  zh,
+  es,
+  fr,
+};
 
 type PluralKey = TranslationKey extends infer Key
   ? Key extends `${infer Base}_one`
@@ -32,7 +65,7 @@ type PluralKey = TranslationKey extends infer Key
 type TParams = Record<string, string | number>;
 
 const isLocale = (value: unknown): value is Locale =>
-  value === "en" || value === "hi";
+  typeof value === "string" && LOCALE_CODES.includes(value as Locale);
 
 const detectLocale = (): Locale => {
   if (typeof window === "undefined") return DEFAULT_LOCALE;
@@ -62,7 +95,7 @@ const listeners = new Set<() => void>();
 const pluralRules = new Map<Locale, Intl.PluralRules>();
 
 const applyLocale = (locale: Locale) => {
-  dayjs.locale(locale);
+  dayjs.locale(DAYJS_LOCALES[locale]);
   if (typeof document === "undefined") return;
   const meta = LOCALES.find((item) => item.code === locale) ?? LOCALES[0];
   document.documentElement.lang = locale;
