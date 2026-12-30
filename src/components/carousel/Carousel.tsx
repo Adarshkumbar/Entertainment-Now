@@ -13,6 +13,7 @@ import PosterFallback from "../../assets/no-poster.png";
 import CircleRating from "../cicleRating/CircleRating";
 import Genres from "../genres/Genres";
 import AddToListButton from "../addToList/AddToListButton";
+import { useI18n } from "../../i18n";
 
 import "./style.scss";
 import ContentWrapper from "../contentWrapper/contentWrapper";
@@ -26,6 +27,7 @@ type CarouselProps = {
 
 const Carousel = (props: CarouselProps) => {
   const { data, loading, endpoint, title } = props;
+  const { t } = useI18n();
   const carouselContainer = useRef<HTMLDivElement>(null);
   const { url } = useSelector((state: RootState) => state.home);
   const navigate = useNavigate();
@@ -65,10 +67,12 @@ const Carousel = (props: CarouselProps) => {
         <BsCaretLeft
           className=" carouselLefttNav arrow"
           onClick={() => navigation("left")}
+          aria-label={t("carousel.previous")}
         />
         <BsCaretRight
           className="carouselRighttNav arrow"
           onClick={() => navigation("right")}
+          aria-label={t("carousel.next")}
         />
         {!loading ? (
           <div className="carouselItems" ref={carouselContainer}>

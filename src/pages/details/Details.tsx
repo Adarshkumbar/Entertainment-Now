@@ -18,8 +18,10 @@ import ContentWrapper from "../../components/contentWrapper/contentWrapper";
 import TitleReviews from "../../components/reviews/TitleReviews";
 import TitleComments from "../../components/comments/TitleComments";
 import WhereToWatch from "../../components/watchProviders/WhereToWatch";
+import { useI18n } from "../../i18n";
 
 function Details() {
+  const { t } = useI18n();
   const { id } = useParams();
   const { pathname } = useLocation();
   const rawMediaType = pathname.split("/")[1];
@@ -44,13 +46,13 @@ function Details() {
             <div className="emptyState">
               <p>
                 {mediaError
-                  ? "Could not load this title."
-                  : "We couldn't find that page."}
+                  ? t("details.loadErrorTitle")
+                  : t("details.notFoundTitle")}
               </p>
               <span>
                 {mediaError
-                  ? "The TMDB service may be unavailable. Please try again later."
-                  : "Check the link or browse titles instead."}
+                  ? t("details.loadErrorBody")
+                  : t("details.notFoundBody")}
               </span>
             </div>
           </ContentWrapper>

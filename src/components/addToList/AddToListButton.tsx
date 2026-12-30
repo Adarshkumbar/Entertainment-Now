@@ -11,6 +11,7 @@ import {
   removeFromWatchlist,
 } from "../../services/library";
 import { getErrorMessage } from "../../utils/errors";
+import { useI18n } from "../../i18n";
 import "./style.scss";
 
 type AddToListButtonProps = {
@@ -34,6 +35,7 @@ function AddToListButton({
   showLabel = true,
 }: AddToListButtonProps) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -82,9 +84,7 @@ function AddToListButton({
     setError("");
     try {
       if (!mediaType || !id) {
-        throw new Error(
-          "This title is missing an id or type and can't be saved."
-        );
+        throw new Error(t("addToList.missingTitle"));
       }
       if (added) {
         await removeFromWatchlist(user.uid, mediaType, id);
@@ -98,14 +98,14 @@ function AddToListButton({
         setAdded(true);
       }
     } catch (err) {
-      setError(getErrorMessage(err, "Could not update your watchlist."));
+      setError(getErrorMessage(err, t("addToList.updateError")));
     } finally {
       setBusy(false);
     }
   };
 
   const Icon = added ? FaBookmark : FaRegBookmark;
-  const label = added ? "In Watchlist" : "Add to Watchlist";
+  const label = added ? t("addToList.inWatchlist") : t("addToList.addToWatchlist");
 
   return (
     <button
@@ -118,7 +118,7 @@ function AddToListButton({
       title={error || label}
     >
       <Icon aria-hidden="true" />
-      {showLabel && <span>{error ? "Retry" : label}</span>}
+      {showLabel && <span>{error ? t("common.retry") : label}</span>}
     </button>
   );
 }

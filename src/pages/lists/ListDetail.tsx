@@ -33,8 +33,11 @@ import {
 import type { RootState } from "../../store/store";
 import type { CuratedList, ListItem } from "../../types/domain";
 import { getErrorMessage } from "../../utils/errors";
+import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/locales/en";
 
 export default function ListDetail() {
+  const { t, tp } = useI18n();
   const { listId } = useParams<{ listId: string }>();
   const { user } = useAuth();
   const { url } = useSelector((state: RootState) => state.home);
@@ -44,7 +47,7 @@ export default function ListDetail() {
   const [items, setItems] = useState<ListItem[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingItems, setLoadingItems] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<TranslationKey | "">("");
   const [actionError, setActionError] = useState("");
   const [showEdit, setShowEdit] = useState(false);
   const [editingNote, setEditingNote] = useState<string | null>(null);
@@ -64,13 +67,13 @@ export default function ListDetail() {
       .then((data) => {
         if (!active) return;
         setList(data);
-        if (!data) setError("This list was not found.");
+        if (!data) setError("lists.notFound");
         else if (data.isPublic !== true && data.uid !== user?.uid) {
-          setError("This list is private.");
+          setError("lists.private");
         }
       })
       .catch(() => {
-        if (active) setError("Could not load this list.");
+        if (active) setError("lists.loadDetailError");
       })
       .finally(() => {
         if (active) setLoadingList(false);
@@ -93,32 +96,36 @@ export default function ListDetail() {
         setLoadingItems(false);
       },
       () => {
-        setActionError("Could not load the titles in this list.");
+        setActionError(t("lists.titlesLoadError"));
         setLoadingItems(false);
       }
     );
-  }, [listId, canView]);
+  }, [listId, canView, t]);
 
   const handleDeleteList = async () => {
     if (!listId || !list || !user) return;
-    if (!window.confirm(`Delete "${list.title}" and all of its items?`)) return;
+    if (!window.confirm(t("lists.deleteConfirm", { title: list.title }))) {
+      return;
+    }
     setActionError("");
     try {
       await deleteList(listId, user.uid);
       navigate("/lists?tab=lists");
     } catch (err) {
-      setActionError(getErrorMessage(err, "Could not delete this list."));
+      setActionError(getErrorMessage(err, t("lists.deleteError")));
     }
   };
 
   const handleRemoveItem = async (item: ListItem) => {
     if (!listId || !user) return;
-    if (!window.confirm(`Remove "${item.title}" from this list?`)) return;
+    if (!window.confirm(t("lists.removeConfirm", { title: item.title }))) {
+      return;
+    }
     setActionError("");
     try {
       await removeListItem(listId, user.uid, item.mediaKey);
     } catch (err) {
-      setActionError(getErrorMessage(err, "Could not remove that title."));
+      setActionError(getErrorMessage(err, t("lists.removeError")));
     }
   };
 
@@ -132,7 +139,7 @@ export default function ListDetail() {
       setEditingNote(null);
       setNoteDraft("");
     } catch (err) {
-      setActionError(getErrorMessage(err, "Could not save that note."));
+      setActionError(getErrorMessage(err, t("lists.noteSaveError")));
     }
   };
 
@@ -155,7 +162,7 @@ export default function ListDetail() {
         )
       );
     } catch (err) {
-      setActionError(getErrorMessage(err, "Could not reorder this list."));
+      setActionError(getErrorMessage(err, t("lists.reorderError")));
     }
   };
 
@@ -168,12 +175,12 @@ export default function ListDetail() {
             <Spinner />
           ) : error || !list ? (
             <div className="emptyState">
-              <p>{error || "This list was not found."}</p>
+              <p>{error ? t(error) : t("lists.notFound")}</p>
               <button
                 type="button"
                 onClick={() => navigate("/lists?tab=discover")}
               >
-                Back to lists
+                {t("lists.backToLists")}
               </button>
             </div>
           ) : (
@@ -183,7 +190,9 @@ export default function ListDetail() {
                   <h1>{list.title}</h1>
                   <p className="account">
                     {list.description ||
-                      `A list by ${list.owner?.displayName || "Member"}`}
+                      t("lists.by", {
+                        name: list.owner?.displayName || t("common.member"),
+                      })}
                   </p>
                   <div className="listMeta">
                     <span>
@@ -192,17 +201,22 @@ export default function ListDetail() {
                       ) : (
                         <FaLock aria-hidden="true" />
                       )}
-                      {list.isPublic ? " Public" : " Private"}
+                      {list.isPublic
+                        ? t("common.public")
+                        : t("common.private")}
                     </span>
-                    {list.isRanked && <span>Ranked</span>}
-                    <span>{items.length} titles</span>
+                    {list.isRanked && (
+                      <span>{t("common.ranked")}</span>
+                    )}
+                    <span>{tp("plural.title", items.length)}</span>
                     {list.uid && (
                       <button
                         type="button"
                         className="ownerLink"
                         onClick={() => navigate(`/u/${list.uid}`)}
                       >
-                        by {list.owner?.displayName || "Member"}
+                        {t("common.by")}{" "}
+                        {list.owner?.displayName || t("common.member")}
                       </button>
                     )}
                   </div>
@@ -213,7 +227,7 @@ export default function ListDetail() {
                     className="shareBtn"
                     onClick={() => navigate(listsHubPath)}
                   >
-                    All lists
+                    {t("lists.allLists")}
                   </button>
                   {isOwner && (
                     <>
@@ -222,21 +236,21 @@ export default function ListDetail() {
                         className="visibilityBtn"
                         onClick={() => setShowEdit(true)}
                       >
-                        <FaPen aria-hidden="true" /> Edit list
+                        <FaPen aria-hidden="true" /> {t("lists.editList")}
                       </button>
                       <button
                         type="button"
                         className="signOutBtn"
                         onClick={handleDeleteList}
                       >
-                        <FaTrash aria-hidden="true" /> Delete
+                        <FaTrash aria-hidden="true" /> {t("common.delete")}
                       </button>
                       <button
                         type="button"
                         className="shareBtn"
                         onClick={() => navigate("/explore/movie")}
                       >
-                        <FaPlus aria-hidden="true" /> Find titles
+                        <FaPlus aria-hidden="true" /> {t("lists.findTitles")}
                       </button>
                     </>
                   )}
@@ -253,15 +267,15 @@ export default function ListDetail() {
                 <div className="emptyState">
                   <p>
                     {isOwner
-                      ? "This list is empty. Open any title and choose Add to list."
-                      : "This list has no titles yet."}
+                      ? t("lists.emptyOwn")
+                      : t("lists.emptyOther")}
                   </p>
                   {isOwner && (
                     <button
                       type="button"
                       onClick={() => navigate("/explore/movie")}
                     >
-                      Explore titles
+                      {t("lists.exploreTitles")}
                     </button>
                   )}
                 </div>
@@ -306,7 +320,7 @@ export default function ListDetail() {
                           <span className="listItemMeta">
                             {item.releaseDate
                               ? item.releaseDate.slice(0, 4)
-                              : "TBA"}
+                              : t("common.tba")}
                             {item.voteAverage != null
                               ? ` • ⭐ ${Number(item.voteAverage).toFixed(1)}`
                               : ""}
@@ -320,18 +334,20 @@ export default function ListDetail() {
                                 onChange={(event) =>
                                   setNoteDraft(event.target.value)
                                 }
-                                aria-label={`Note for ${item.title}`}
+                                aria-label={t("lists.noteFor", {
+                                  title: item.title,
+                                })}
                               />
                               <button
                                 type="button"
                                 onClick={() => handleSaveNote(item)}
                               >
-                                Save
+                                {t("common.save")}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setEditingNote(null)}
-                                aria-label="Cancel note edit"
+                                aria-label={t("lists.cancelNoteEdit")}
                               >
                                 <FaTimes aria-hidden="true" />
                               </button>
@@ -346,7 +362,9 @@ export default function ListDetail() {
                               type="button"
                               disabled={index === 0}
                               onClick={() => handleMove(index, -1)}
-                              aria-label={`Move ${item.title} up`}
+                              aria-label={t("lists.moveUp", {
+                                title: item.title,
+                              })}
                             >
                               <FaArrowUp aria-hidden="true" />
                             </button>
@@ -354,7 +372,9 @@ export default function ListDetail() {
                               type="button"
                               disabled={index === items.length - 1}
                               onClick={() => handleMove(index, 1)}
-                              aria-label={`Move ${item.title} down`}
+                              aria-label={t("lists.moveDown", {
+                                title: item.title,
+                              })}
                             >
                               <FaArrowDown aria-hidden="true" />
                             </button>
@@ -364,14 +384,18 @@ export default function ListDetail() {
                                 setEditingNote(item.mediaKey);
                                 setNoteDraft(item.note || "");
                               }}
-                              aria-label={`Edit note for ${item.title}`}
+                              aria-label={t("lists.editNoteFor", {
+                                title: item.title,
+                              })}
                             >
                               <FaPen aria-hidden="true" />
                             </button>
                             <button
                               type="button"
                               onClick={() => handleRemoveItem(item)}
-                              aria-label={`Remove ${item.title}`}
+                              aria-label={t("lists.removeTitle", {
+                                title: item.title,
+                              })}
                             >
                               <FaTrash aria-hidden="true" />
                             </button>

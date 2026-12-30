@@ -24,6 +24,7 @@ import Stats from "./pages/stats/Stats";
 import LoadingReact from "./components/spinner/LoadingReact";
 import ProtectedRoute from "./components/protectedRoute/ProtectedRoute";
 import { WatchRegionProvider } from "./context/WatchRegionContext";
+import { useI18n } from "./i18n";
 
 type TmdbConfigurationResponse = {
   images?: {
@@ -37,6 +38,7 @@ type GenreListResponse = {
 
 function App() {
   const dispatch = useDispatch<AppDispatch>();
+  const { locale } = useI18n();
 
   useEffect(() => {
     let active = true;
@@ -60,6 +62,16 @@ function App() {
       }
     };
 
+    fetchApiConfig();
+
+    return () => {
+      active = false;
+    };
+  }, [dispatch]);
+
+  useEffect(() => {
+    let active = true;
+
     const genresCall = async () => {
       try {
         const [tv, movie] = await Promise.all([
@@ -76,13 +88,12 @@ function App() {
       }
     };
 
-    fetchApiConfig();
     genresCall();
 
     return () => {
       active = false;
     };
-  }, [dispatch]);
+  }, [dispatch, locale]);
 
   return (
     <WatchRegionProvider>

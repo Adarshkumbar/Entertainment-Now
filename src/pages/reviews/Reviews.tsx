@@ -14,24 +14,27 @@ import {
   subscribeRecentReviews,
 } from "../../services/reviews";
 import type { Review } from "../../types/domain";
+import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/locales/en";
 
 type ReviewTab = "recent" | "popular";
 
-const TABS: { key: ReviewTab; label: string }[] = [
-  { key: "recent", label: "Recent" },
-  { key: "popular", label: "Popular" },
+const TABS: { key: ReviewTab; labelKey: TranslationKey }[] = [
+  { key: "recent", labelKey: "reviews.tabRecent" },
+  { key: "popular", labelKey: "reviews.tabPopular" },
 ];
 
 export default function Reviews() {
+  const { t } = useI18n();
   const { user } = useAuth();
   const [tab, setTab] = useState<ReviewTab>("recent");
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<TranslationKey | null>(null);
 
   useEffect(() => {
     setLoading(true);
-    setError("");
+    setError(null);
     setReviews([]);
 
     const subscribe =
@@ -45,8 +48,8 @@ export default function Reviews() {
       () => {
         setError(
           tab === "popular"
-            ? "Could not load popular reviews. Try the Recent tab."
-            : "Could not load reviews right now."
+            ? "reviews.popularLoadError"
+            : "reviews.feedLoadError"
         );
         setLoading(false);
       }
@@ -60,20 +63,17 @@ export default function Reviews() {
         <ContentWrapper>
           <div className="reviewsHero">
             <span className="eyebrow">
-              <FaComments aria-hidden="true" /> Community
+              <FaComments aria-hidden="true" /> {t("reviews.feedCommunity")}
             </span>
-            <h1>What everyone is watching</h1>
-            <p>
-              Fresh diary entries, ratings, and reviews from the Entertainment
-              Now community.
-            </p>
+            <h1>{t("reviews.feedTitle")}</h1>
+            <p>{t("reviews.feedSubtitle")}</p>
           </div>
 
           <div className="reviewsToolbar">
             <div
               className="reviewsTabs"
               role="tablist"
-              aria-label="Review feed"
+              aria-label={t("reviews.feedAria")}
             >
               {TABS.map((item) => (
                 <button
@@ -86,7 +86,7 @@ export default function Reviews() {
                   }`}
                   onClick={() => setTab(item.key)}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                 </button>
               ))}
             </div>
@@ -96,14 +96,14 @@ export default function Reviews() {
                 to="/login"
                 state={{ from: "/reviews" }}
               >
-                Sign in to vote and comment
+                {t("reviews.signInToVote")}
               </Link>
             )}
           </div>
 
           {error && (
             <p className="reviewsError" role="alert">
-              {error}
+              {t(error)}
             </p>
           )}
 
@@ -121,16 +121,16 @@ export default function Reviews() {
             <div className="reviewsEmpty">
               <h2>
                 {tab === "popular"
-                  ? "Nothing popular yet"
-                  : "No reviews yet"}
+                  ? t("reviews.nothingPopular")
+                  : t("reviews.noReviewsYet")}
               </h2>
               <p>
                 {tab === "popular"
-                  ? "Votes will push the best reviews to the top. Be the first to upvote one."
-                  : "Log a watch on any movie or show to start the conversation."}
+                  ? t("reviews.nothingPopularBody")
+                  : t("reviews.noReviewsBody")}
               </p>
               <Link className="reviewsEmptyAction" to="/explore/movie">
-                Browse movies
+                {t("reviews.browseMovies")}
               </Link>
             </div>
           )}

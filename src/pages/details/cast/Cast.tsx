@@ -7,6 +7,7 @@ import Img from "../../../components/lazyLoadImage/Img";
 import avatar from "../../../assets/avatar.png";
 import type { RootState } from "../../../store/store";
 import type { TmdbCastMember } from "../../../types/tmdb";
+import { useI18n } from "../../../i18n";
 
 type CastProps = {
   data?: TmdbCastMember[] | null;
@@ -15,6 +16,7 @@ type CastProps = {
 
 const Cast = ({ data, loading }: CastProps) => {
   const { url } = useSelector((state: RootState) => state.home);
+  const { t } = useI18n();
 
   const skeleton = () => {
     return (
@@ -28,7 +30,7 @@ const Cast = ({ data, loading }: CastProps) => {
   return (
     <div className="castSection">
       <ContentWrapper>
-        <div className="sectionHeading">Cast</div>
+        <div className="sectionHeading">{t("details.cast")}</div>
         {!loading ? (
           <div className="listItems">
             {data?.map((item) => {

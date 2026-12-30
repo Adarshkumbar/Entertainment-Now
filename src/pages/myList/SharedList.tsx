@@ -13,14 +13,17 @@ import PosterFallback from "../../assets/no-poster.png";
 import { getShare } from "../../services/myList";
 import type { RootState } from "../../store/store";
 import type { ShareItem, ShareSnapshot } from "../../types/domain";
+import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/locales/en";
 
 type ShareError = {
-  title: string;
-  detail: string;
+  title: TranslationKey;
+  detail: TranslationKey;
   retry: boolean;
 };
 
 export default function SharedList() {
+  const { t } = useI18n();
   const { shareId } = useParams<{ shareId: string }>();
   const navigate = useNavigate();
   const { url } = useSelector((state: RootState) => state.home);
@@ -38,9 +41,8 @@ export default function SharedList() {
 
     if (!shareId) {
       setError({
-        title: "This list link is invalid or was removed.",
-        detail:
-          "The owner may have revoked this link. Discover public lists or explore titles instead.",
+        title: "share.invalidTitle",
+        detail: "share.invalidBody",
         retry: false,
       });
       setLoading(false);
@@ -53,9 +55,8 @@ export default function SharedList() {
         if (!data || !Array.isArray(data.items)) {
           setShare(null);
           setError({
-            title: "This list link is invalid or was removed.",
-            detail:
-              "The owner may have revoked this link. Discover public lists or explore titles instead.",
+            title: "share.invalidTitle",
+            detail: "share.invalidBody",
             retry: false,
           });
           return;
@@ -66,9 +67,8 @@ export default function SharedList() {
         if (active) {
           setShare(null);
           setError({
-            title: "Could not load this shared list.",
-            detail:
-              "Check your connection and try again, or browse public lists and titles.",
+            title: "share.loadError",
+            detail: "share.loadErrorBody",
             retry: true,
           });
         }
@@ -96,8 +96,8 @@ export default function SharedList() {
             <Spinner />
           ) : error ? (
             <div className="emptyState">
-              <p>{error.title}</p>
-              <span>{error.detail}</span>
+              <p>{t(error.title)}</p>
+              <span>{t(error.detail)}</span>
               <div className="emptyStateActions">
                 {error.retry && (
                   <button
@@ -105,17 +105,17 @@ export default function SharedList() {
                     className="primaryStateBtn"
                     onClick={() => setReloadKey((value) => value + 1)}
                   >
-                    Try again
+                    {t("share.tryAgain")}
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => navigate("/lists?tab=discover")}
                 >
-                  Browse lists
+                  {t("share.browseLists")}
                 </button>
                 <button type="button" onClick={() => navigate("/explore/movie")}>
-                  Explore titles
+                  {t("share.exploreTitles")}
                 </button>
               </div>
             </div>
@@ -123,11 +123,11 @@ export default function SharedList() {
             <>
               <div className="myListHeader">
                 <div>
-                  <h1>Shared Watchlist</h1>
+                  <h1>{t("share.title")}</h1>
                   <p className="account">
                     {items.length
-                      ? `Top ${items.length} picks shared on Entertainment Now`
-                      : "Shared on Entertainment Now"}
+                      ? t("share.topPicks", { count: items.length })
+                      : t("share.sharedOn")}
                   </p>
                 </div>
                 <div className="actions">
@@ -137,7 +137,7 @@ export default function SharedList() {
                       className="visibilityBtn"
                       onClick={() => navigate(`/u/${share.ownerUid}`)}
                     >
-                      <FaUser aria-hidden="true" /> View sharer&apos;s profile
+                      <FaUser aria-hidden="true" /> {t("share.viewProfile")}
                     </button>
                   )}
                   <button
@@ -145,31 +145,28 @@ export default function SharedList() {
                     className="shareBtn"
                     onClick={() => navigate("/mylist")}
                   >
-                    Build your own
+                    {t("share.buildOwn")}
                   </button>
                 </div>
               </div>
 
               {items.length === 0 ? (
                 <div className="emptyState">
-                  <p>This shared watchlist is empty.</p>
-                  <span>
-                    No titles have been added to this share yet. Explore movies
-                    and shows or build your own watchlist.
-                  </span>
+                  <p>{t("share.emptyTitle")}</p>
+                  <span>{t("share.emptyBody")}</span>
                   <div className="emptyStateActions">
                     <button
                       type="button"
                       onClick={() => navigate("/explore/movie")}
                     >
-                      Explore titles
+                      {t("share.exploreTitles")}
                     </button>
                     <button
                       type="button"
                       className="primaryStateBtn"
                       onClick={() => navigate("/mylist")}
                     >
-                      Build your own
+                      {t("share.buildOwn")}
                     </button>
                   </div>
                 </div>
@@ -201,12 +198,12 @@ export default function SharedList() {
                         </div>
                         <div className="textBlock">
                           <span className="title">
-                            {item.title || "Untitled"}
+                            {item.title || t("common.untitled")}
                           </span>
                           <span className="meta">
                             {item.releaseDate
                               ? item.releaseDate.slice(0, 4)
-                              : "TBA"}
+                              : t("common.tba")}
                             {item.voteAverage != null
                               ? ` - ${Number(item.voteAverage).toFixed(1)}/10`
                               : ""}

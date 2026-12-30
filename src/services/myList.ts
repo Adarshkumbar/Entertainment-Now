@@ -8,6 +8,7 @@ import type {
   ShareSnapshot,
 } from "../types/domain";
 import { withId } from "./firestoreUtils";
+import { t } from "../i18n";
 
 export { itemKey } from "./media";
 
@@ -17,8 +18,8 @@ export const publishShare = async (
   uid: string | null | undefined,
   items: readonly RequiredMediaSnapshot[]
 ): Promise<string> => {
-  if (!uid) throw new Error("You must be signed in to share a list.");
-  if (!items.length) throw new Error("Add some titles before sharing.");
+  if (!uid) throw new Error(t("errors.signInShare"));
+  if (!items.length) throw new Error(t("errors.shareNoTitles"));
 
   const shareId = shareIdForUser(uid);
   const ref = doc(db, "shares", shareId);
@@ -48,7 +49,7 @@ export const publishShare = async (
 export const deleteShare = async (
   uid: string | null | undefined
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to manage your share.");
+  if (!uid) throw new Error(t("errors.signInManageShare"));
   await deleteDoc(doc(db, "shares", shareIdForUser(uid)));
 };
 

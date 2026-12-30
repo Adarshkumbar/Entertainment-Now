@@ -21,6 +21,8 @@ import {
   updateProfile,
 } from "../../services/users";
 import { getErrorMessage } from "../../utils/errors";
+import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/locales/en";
 import "../lists/style.scss";
 import "./privacy.scss";
 
@@ -33,43 +35,40 @@ type PrivacySettingsModalProps = {
 
 type SectionOption = {
   key: ProfileSection;
-  label: string;
+  labelKey: TranslationKey;
   icon: typeof FaBookOpen;
-  description: string;
-  scope: string;
+  descriptionKey: TranslationKey;
+  scopeKey: TranslationKey;
 };
 
 const SECTION_OPTIONS: SectionOption[] = [
   {
     key: "library",
-    label: "Library",
+    labelKey: "privacy.libraryLabel",
     icon: FaBookOpen,
-    description: "Titles, statuses, and ratings on your profile.",
-    scope: "Enforced by Firestore rules. Notes and tags stay private.",
+    descriptionKey: "privacy.libraryDescription",
+    scopeKey: "privacy.libraryHint",
   },
   {
     key: "diary",
-    label: "Diary",
+    labelKey: "privacy.diaryLabel",
     icon: FaCalendarAlt,
-    description: "Watch dates, rewatches, and ratings on your profile.",
-    scope:
-      "Enforced by Firestore rules. Diary review text and tags are never shown.",
+    descriptionKey: "privacy.diaryDescription",
+    scopeKey: "privacy.diaryHint",
   },
   {
     key: "reviews",
-    label: "Reviews",
+    labelKey: "privacy.reviewsLabel",
     icon: FaStar,
-    description: "The Reviews tab on your profile.",
-    scope:
-      "Published reviews stay public on the Reviews feed and title pages.",
+    descriptionKey: "privacy.reviewsDescription",
+    scopeKey: "privacy.reviewsHint",
   },
   {
     key: "lists",
-    label: "Lists",
+    labelKey: "privacy.listsLabel",
     icon: FaList,
-    description: "Lists marked Public on your profile.",
-    scope:
-      "Only lists with their own Public setting on are ever shown to visitors.",
+    descriptionKey: "privacy.listsDescription",
+    scopeKey: "privacy.listsHint",
   },
 ];
 
@@ -79,6 +78,7 @@ export default function PrivacySettingsModal({
   uid,
   profile,
 }: PrivacySettingsModalProps) {
+  const { t } = useI18n();
   const [isPublic, setIsPublic] = useState(false);
   const [sections, setSections] = useState<ProfileVisibility>(
     defaultVisibility
@@ -132,7 +132,7 @@ export default function PrivacySettingsModal({
       await updateProfile(uid, { isPublic, visibility: sections });
       onClose?.();
     } catch (err) {
-      setError(getErrorMessage(err, "Could not save privacy settings."));
+      setError(getErrorMessage(err, t("privacy.saveError")));
     } finally {
       setBusy(false);
     }
@@ -169,20 +169,17 @@ export default function PrivacySettingsModal({
         }}
       >
         <div className="modalHead">
-          <h2 id="privacyModalTitle">Privacy settings</h2>
+          <h2 id="privacyModalTitle">{t("privacy.title")}</h2>
           <button
             type="button"
             className="iconBtn"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("common.close")}
           >
             <FaTimes aria-hidden="true" />
           </button>
         </div>
-        <p className="modalSubtitle">
-          Choose what visitors can see on your public profile. Changes apply
-          immediately after saving.
-        </p>
+        <p className="modalSubtitle">{t("privacy.body")}</p>
 
         <form onSubmit={submit}>
           <label className="privacyOption privacyMasterOption">
@@ -193,17 +190,15 @@ export default function PrivacySettingsModal({
                 ) : (
                   <FaLock aria-hidden="true" />
                 )}
-                Public profile
+                {t("privacy.publicProfile")}
               </span>
               <span className="privacyOptionDesc">
                 {isPublic
-                  ? "Visitors can open your profile and see the sections enabled below."
-                  : "Your profile page is hidden from visitors. Section switches below apply when you turn this on."}
+                  ? t("privacy.publicDescription")
+                  : t("privacy.privateDescription")}
               </span>
               <span className="privacyOptionScope">
-                Turning this off also blocks public library and diary reads in
-                Firestore. Shared watchlist links and individually public lists
-                or reviews still work.
+                {t("privacy.blockNote")}
               </span>
             </span>
             <input
@@ -212,7 +207,7 @@ export default function PrivacySettingsModal({
               className="privacySwitchInput"
               checked={isPublic}
               onChange={(event) => setIsPublic(event.target.checked)}
-              aria-label="Public profile"
+              aria-label={t("privacy.publicProfile")}
             />
             <span className="privacySwitch" aria-hidden="true" />
           </label>
@@ -224,17 +219,23 @@ export default function PrivacySettingsModal({
                 <label key={item.key} className="privacyOption">
                   <span className="privacyOptionText">
                     <span className="privacyOptionTitle">
-                      <Icon aria-hidden="true" /> {item.label}
+                      <Icon aria-hidden="true" /> {t(item.labelKey)}
                     </span>
-                    <span className="privacyOptionDesc">{item.description}</span>
-                    <span className="privacyOptionScope">{item.scope}</span>
+                    <span className="privacyOptionDesc">
+                      {t(item.descriptionKey)}
+                    </span>
+                    <span className="privacyOptionScope">
+                      {t(item.scopeKey)}
+                    </span>
                   </span>
                   <input
                     type="checkbox"
                     className="privacySwitchInput"
                     checked={sections[item.key]}
                     onChange={() => toggleSection(item.key)}
-                    aria-label={`Show ${item.label} on public profile`}
+                    aria-label={t("privacy.showOnProfile", {
+                      label: t(item.labelKey),
+                    })}
                   />
                   <span className="privacySwitch" aria-hidden="true" />
                 </label>
@@ -242,10 +243,7 @@ export default function PrivacySettingsModal({
             })}
           </div>
 
-          <p className="privacyNote">
-            Your email address, personal notes, tags, and diary review text are
-            never displayed on public profile pages.
-          </p>
+          <p className="privacyNote">{t("privacy.emailNote")}</p>
 
           {error && (
             <p className="formError" role="alert">
@@ -255,14 +253,14 @@ export default function PrivacySettingsModal({
 
           <div className="modalActions">
             <button type="button" className="ghostBtn" onClick={onClose}>
-              Cancel
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
               className="primaryBtn"
               disabled={busy || !dirty}
             >
-              {busy ? "Saving..." : "Save privacy"}
+              {busy ? t("common.saving") : t("privacy.savePrivacy")}
             </button>
           </div>
         </form>

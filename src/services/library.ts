@@ -25,6 +25,7 @@ import type {
 import { itemKey, isValidRating, normalizeMedia } from "./media";
 import { refreshStats } from "./users";
 import { listWithIds, withId } from "./firestoreUtils";
+import { t } from "../i18n";
 
 export const STATUSES: WatchStatus[] = [
   "watchlist",
@@ -71,9 +72,7 @@ const requireMedia = (
   media: MediaInput | null | undefined
 ): MediaInput => {
   if (!media) {
-    throw new Error(
-      "This title needs its TMDB snapshot before it can be saved."
-    );
+    throw new Error(t("errors.titleNeedsSnapshot"));
   }
   return media;
 };
@@ -161,10 +160,10 @@ export const addToWatchlist = async (
   uid: string | null | undefined,
   media: MediaInput | null | undefined
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to save titles.");
+  if (!uid) throw new Error(t("errors.signInSave"));
   const snapshot = normalizeMedia(media);
   if (!snapshot.tmdbId || !snapshot.mediaType) {
-    throw new Error("This title is missing an id or type and can't be saved.");
+    throw new Error(t("errors.missingTitleId"));
   }
 
   const ref = libraryRef(uid, snapshot.mediaType, snapshot.tmdbId);
@@ -192,7 +191,7 @@ export const removeFromWatchlist = async (
   mediaType: MediaType,
   id: number | string
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to change your list.");
+  if (!uid) throw new Error(t("errors.signInList"));
   const ref = libraryRef(uid, mediaType, id);
   const snapshot = await getDoc(ref);
   if (!snapshot.exists()) return;
@@ -227,9 +226,9 @@ export const setStatus = async (
   status: WatchStatus | null,
   media: MediaInput | null | undefined
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to change a title.");
+  if (!uid) throw new Error(t("errors.signInChangeTitle"));
   if (status !== null && !STATUSES.includes(status)) {
-    throw new Error("Unknown watch status.");
+    throw new Error(t("errors.unknownWatchStatus"));
   }
 
   const ref = libraryRef(uid, mediaType, id);
@@ -252,9 +251,9 @@ export const setRating = async (
   rating: number | null,
   media: MediaInput | null | undefined
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to rate titles.");
+  if (!uid) throw new Error(t("errors.signInRate"));
   if (!isValidRating(rating)) {
-    throw new Error("Ratings must be between 0.5 and 10 in half-point steps.");
+    throw new Error(t("errors.ratingRange"));
   }
 
   const ref = libraryRef(uid, mediaType, id);
@@ -281,7 +280,7 @@ export const toggleFavorite = async (
   id: number | string,
   media: MediaInput | null | undefined
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to favorite titles.");
+  if (!uid) throw new Error(t("errors.signInFavorite"));
 
   const ref = libraryRef(uid, mediaType, id);
   const snapshot = await getDoc(ref);
@@ -304,7 +303,7 @@ export const toggleLiked = async (
   id: number | string,
   media: MediaInput | null | undefined
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to like titles.");
+  if (!uid) throw new Error(t("errors.signInLike"));
 
   const ref = libraryRef(uid, mediaType, id);
   const snapshot = await getDoc(ref);
@@ -325,7 +324,7 @@ export const deleteLibraryEntry = async (
   mediaType: MediaType,
   id: number | string
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to change your library.");
+  if (!uid) throw new Error(t("errors.signInLibrary"));
   await deleteDoc(libraryRef(uid, mediaType, id));
   touchStats(uid);
 };
@@ -337,7 +336,7 @@ export const setNote = async (
   note: string | null | undefined,
   media: MediaInput | null | undefined
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to edit a title.");
+  if (!uid) throw new Error(t("errors.signInEditTitle"));
   const ref = libraryRef(uid, mediaType, id);
   const snapshot = await getDoc(ref);
   const changes: LibraryWrite = snapshot.exists()
@@ -355,7 +354,7 @@ export const setTags = async (
   tags: string[] | null | undefined,
   media: MediaInput | null | undefined
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to edit a title.");
+  if (!uid) throw new Error(t("errors.signInEditTitle"));
   const ref = libraryRef(uid, mediaType, id);
   const snapshot = await getDoc(ref);
   const changes: LibraryWrite = snapshot.exists()

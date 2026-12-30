@@ -8,6 +8,8 @@
 
 import axios from "axios";
 
+import { getTmdbLanguage, t } from "../i18n";
+
 const TMDB_PROXY_PATH = "/api/tmdb";
 
 const client = axios.create({
@@ -29,6 +31,7 @@ export const fetchDataFromApi = async <T = unknown>(
 ): Promise<T> => {
   const [path, queryString = ""] = String(endpoint).split("?");
   const mergedParams = {
+    language: getTmdbLanguage(),
     ...Object.fromEntries(new URLSearchParams(queryString)),
     ...params,
     endpoint: path,
@@ -43,10 +46,10 @@ export const fetchDataFromApi = async <T = unknown>(
     const message = axios.isAxiosError<{ error?: string }>(error)
       ? error.response?.data?.error ||
         error.message ||
-        "Unable to reach the entertainment service."
+        t("common.unableToReach")
       : error instanceof Error && error.message
       ? error.message
-      : "Unable to reach the entertainment service.";
+      : t("common.unableToReach");
     // Re-throw so callers can render an error state instead of silently
     // receiving a broken object.
     throw new Error(message);

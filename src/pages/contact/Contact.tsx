@@ -5,7 +5,9 @@ import { Link } from "react-router-dom";
 
 import Typewriter from "typewriter-effect";
 import Header from "../../components/header/Header";
+import { useI18n } from "../../i18n";
 const Contacts = () => {
+  const { t } = useI18n();
   return (
     <>
       <Header />
@@ -14,7 +16,7 @@ const Contacts = () => {
           <div className="title text-gradient">
             <Typewriter
               options={{
-                strings: ["HELLO 👋, I AM", " ADARSH KUMBAR "],
+                strings: [t("contact.greeting"), " ADARSH KUMBAR "],
                 autoStart: true,
                 loop: true,
                 deleteSpeed: 10,
@@ -23,7 +25,7 @@ const Contacts = () => {
             />
             {/* style={{ fontSize: "30px", margin: "100px 0px" }} */}
             <div className="info_1">
-              Click icons to Contact <br />
+              {t("contact.clickIcons")} <br />
               <br />
               👇
             </div>

@@ -11,6 +11,8 @@ import { fetchDataFromApi } from "../../utils/api";
 import type { ApiParams } from "../../utils/api";
 import type { TmdbGenre, TmdbMedia } from "../../types/tmdb";
 import { useWatchRegion } from "../../context/WatchRegionContext";
+import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/locales/en";
 
 import MovieCard from "../../components/movieCard/MovieCard";
 import MyServicesPicker from "../../components/watchProviders/MyServicesPicker";
@@ -19,6 +21,11 @@ import ContentWrapper from "../../components/contentWrapper/contentWrapper";
 import Header from "../../components/header/Header";
 
 type SortOption = {
+  value: string;
+  labelKey: TranslationKey;
+};
+
+type SortOptionLabel = {
   value: string;
   label: string;
 };
@@ -38,23 +45,28 @@ type ExploreFilters = {
 };
 
 const sortbyData: SortOption[] = [
-  { value: "popularity.desc", label: "Popularity" },
-  { value: "vote_average.desc", label: "Rating" },
+  { value: "popularity.desc", labelKey: "explore.sortPopularity" },
+  { value: "vote_average.desc", labelKey: "explore.sortRating" },
   {
     value: "primary_release_date.desc",
-    label: "Release Date Descending",
+    labelKey: "explore.sortReleaseDesc",
   },
-  { value: "primary_release_date.asc", label: "Release Date Ascending" },
-  { value: "original_title.asc", label: "Title (A-Z)" },
+  { value: "primary_release_date.asc", labelKey: "explore.sortReleaseAsc" },
+  { value: "original_title.asc", labelKey: "explore.sortTitleAZ" },
 ];
 
 const Explore = () => {
+  const { t } = useI18n();
   const [data, setData] = useState<ExploreResponse | null>(null);
   const [pageNum, setPageNum] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [genre, setGenre] = useState<MultiValue<TmdbGenre> | null>(null);
-  const [sortby, setSortby] = useState<SingleValue<SortOption>>(null);
+  const [sortby, setSortby] = useState<SingleValue<SortOptionLabel>>(null);
+  const sortOptions = useMemo<SortOptionLabel[]>(
+    () => sortbyData.map(({ value, labelKey }) => ({ value, label: t(labelKey) })),
+    [t]
+  );
   const [onlyMyServices, setOnlyMyServices] = useState(false);
   const [showServices, setShowServices] = useState(false);
   const { mediaType } = useParams();
@@ -92,13 +104,13 @@ const Explore = () => {
       })
       .catch(() => {
         if (requestId === requestIdRef.current) {
-          setError("Could not load results. Please retry.");
+          setError(t("explore.loadError"));
         }
       })
       .finally(() => {
         if (requestId === requestIdRef.current) setLoading(false);
       });
-  }, [mediaType, serviceParams]);
+  }, [mediaType, serviceParams, t]);
 
   const fetchNextPageData = () => {
     const requestId = requestIdRef.current;
@@ -122,7 +134,7 @@ const Explore = () => {
       })
       .catch(() => {
         if (requestId === requestIdRef.current) {
-          setError("Could not load more results.");
+          setError(t("explore.moreError"));
         }
       });
   };
@@ -155,8 +167,8 @@ const Explore = () => {
   };
 
   const handleSortChange = (
-    selectedItem: SingleValue<SortOption>,
-    action: ActionMeta<SortOption>
+    selectedItem: SingleValue<SortOptionLabel>,
+    action: ActionMeta<SortOptionLabel>
   ) => {
     setSortby(selectedItem);
     if (action.action !== "clear" && selectedItem) {
@@ -188,7 +200,9 @@ const Explore = () => {
         <ContentWrapper>
           <div className="pageHeader">
             <div className="pageTitle">
-              {mediaType === "tv" ? "Explore TV Shows" : "Explore Movies"}
+              {mediaType === "tv"
+                ? t("explore.exploreShows")
+                : t("explore.exploreMovies")}
             </div>
             <div className="filters">
               <Select
@@ -200,17 +214,17 @@ const Explore = () => {
                 getOptionLabel={(option) => option.name}
                 getOptionValue={(option) => String(option.id)}
                 onChange={handleGenreChange}
-                placeholder="Select genres"
+                placeholder={t("explore.selectGenres")}
                 className="react-select-container genresDD"
                 classNamePrefix="react-select"
               />
               <Select
                 name="sortby"
                 value={sortby}
-                options={sortbyData}
+                options={sortOptions}
                 onChange={handleSortChange}
                 isClearable={true}
-                placeholder="Sort by"
+                placeholder={t("explore.sortBy")}
                 className="react-select-container sortbyDD"
                 classNamePrefix="react-select"
               />
@@ -220,7 +234,7 @@ const Explore = () => {
                 aria-pressed={onlyMyServices}
                 onClick={toggleMyServices}
               >
-                On my services
+                {t("explore.onMyServices")}
               </button>
             </div>
           </div>
@@ -253,7 +267,7 @@ const Explore = () => {
                 </InfiniteScroll>
               ) : (
                 <span className="resultNotFound">
-                  Sorry, results not found!
+                  {t("explore.noResults")}
                 </span>
               )}
             </>

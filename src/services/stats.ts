@@ -13,8 +13,10 @@ import type {
 import { itemKey, RATING_MAX, RATING_MIN } from "./media";
 import { subscribeLibrary } from "./library";
 import { subscribeUserDiary } from "./reviews";
+import { getLocale, getTmdbLanguage, t } from "../i18n";
+import type { Locale } from "../i18n";
 
-const CACHE_KEY = "enow:titleDetails:v1";
+const cacheKeyFor = (locale: string) => `enow:titleDetails:v2:${locale}`;
 const CACHE_TTL = 30 * 24 * 60 * 60 * 1000;
 const DETAIL_CHUNK = 4;
 const MAX_ENRICH = 250;
@@ -147,6 +149,7 @@ export interface BuildStatsInput {
   details?: Record<string, TitleDetails>;
   profile?: Pick<UserProfile, "stats"> | null;
   year?: number | null;
+  locale?: Locale;
 }
 
 interface RawTitleDetails {
@@ -160,12 +163,21 @@ interface TitleDetailsCacheFile {
   items?: Record<string, TitleDetails>;
 }
 
-const detailsMemory = new Map<string, TitleDetails>();
+const detailsMemory = new Map<string, Map<string, TitleDetails>>();
 
-const readCache = (): Map<string, TitleDetails> => {
-  const result = new Map(detailsMemory);
+const memoryFor = (locale: string): Map<string, TitleDetails> => {
+  let memory = detailsMemory.get(locale);
+  if (!memory) {
+    memory = new Map();
+    detailsMemory.set(locale, memory);
+  }
+  return memory;
+};
+
+const readCache = (locale: string): Map<string, TitleDetails> => {
+  const result = new Map(memoryFor(locale));
   try {
-    const raw = localStorage.getItem(CACHE_KEY);
+    const raw = localStorage.getItem(cacheKeyFor(locale));
     if (!raw) return result;
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return result;
@@ -180,12 +192,13 @@ const readCache = (): Map<string, TitleDetails> => {
   return result;
 };
 
-const writeCache = (cache: Map<string, TitleDetails>): void => {
-  detailsMemory.clear();
-  cache.forEach((value, key) => detailsMemory.set(key, value));
+const writeCache = (locale: string, cache: Map<string, TitleDetails>): void => {
+  const memory = memoryFor(locale);
+  memory.clear();
+  cache.forEach((value, key) => memory.set(key, value));
   try {
     localStorage.setItem(
-      CACHE_KEY,
+      cacheKeyFor(locale),
       JSON.stringify({
         savedAt: Date.now(),
         items: Object.fromEntries(cache),
@@ -214,7 +227,8 @@ export const uniqueMediaKeys = (
 export const fetchTitleDetailsMap = async (
   items: readonly MediaKeyItem[] = []
 ): Promise<Map<string, TitleDetails>> => {
-  const cache = readCache();
+  const locale = getLocale();
+  const cache = readCache(locale);
   const missing: Array<MediaKeyItem & { key: string }> = [];
   const seen = new Set<string>();
 
@@ -236,7 +250,8 @@ export const fetchTitleDetailsMap = async (
         [string, TitleDetails]
       > => {
         const data = await fetchDataFromApi<RawTitleDetails>(
-          `/${mediaType}/${tmdbId}`
+          `/${mediaType}/${tmdbId}`,
+          { language: getTmdbLanguage(locale) }
         );
         return [
           key,
@@ -263,7 +278,7 @@ export const fetchTitleDetailsMap = async (
         changed = true;
       }
     });
-    if (changed) writeCache(cache);
+    if (changed) writeCache(locale, cache);
   }
 
   return cache;
@@ -365,6 +380,7 @@ export const buildStats = ({
   details = {},
   profile = null,
   year = null,
+  locale = getLocale(),
 }: BuildStatsInput = {}): StatsSummary => {
   const mediaByKey = new Map<string, StatsMediaRecord>();
   library.forEach((entry) => {
@@ -430,7 +446,7 @@ export const buildStats = ({
   const monthCounts: StatsMonthCount[] = Array.from(
     { length: 12 },
     (_, index) => ({
-      label: dayjs().month(index).format("MMM"),
+      label: dayjs().locale(locale).month(index).format("MMM"),
       count: 0,
     })
   );
@@ -546,7 +562,7 @@ export const buildStats = ({
         key,
         mediaType: entry?.mediaType || lib?.mediaType || "",
         tmdbId: entry?.tmdbId ?? lib?.tmdbId ?? null,
-        title: entry?.title || lib?.title || "Untitled",
+        title: entry?.title || lib?.title || t("common.untitled"),
         posterPath: entry?.posterPath || lib?.posterPath || "",
         releaseDate: entry?.releaseDate || lib?.releaseDate || "",
         rating,
@@ -565,7 +581,7 @@ export const buildStats = ({
       title:
         mediaByKey.get(key)?.title ||
         uniqueWatched.get(key)?.title ||
-        "Untitled",
+        t("common.untitled"),
       count,
     }))
     .sort((a, b) => b.count - a.count)[0];
@@ -608,13 +624,13 @@ export const buildStats = ({
     currentStreak,
     firstWatch: sortedByDate[0]
       ? {
-          title: sortedByDate[0].title || "Untitled",
+          title: sortedByDate[0].title || t("common.untitled"),
           date: millisOf(sortedByDate[0].watchedOn),
         }
       : null,
     lastWatch: sortedByDate.length
       ? {
-          title: sortedByDate[sortedByDate.length - 1].title || "Untitled",
+          title: sortedByDate[sortedByDate.length - 1].title || t("common.untitled"),
           date: millisOf(sortedByDate[sortedByDate.length - 1].watchedOn),
         }
       : null,

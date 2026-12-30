@@ -26,6 +26,7 @@ import type {
 } from "../types/domain";
 import { authorSnapshot, itemKey, RATING_MIN } from "./media";
 import { withId } from "./firestoreUtils";
+import { t } from "../i18n";
 
 export const profileRef = (uid: string) => doc(db, "users", uid);
 
@@ -154,7 +155,7 @@ export const updateProfile = async (
   uid: string | null | undefined,
   patch: ProfileUpdateInput
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to edit your profile.");
+  if (!uid) throw new Error(t("errors.signInEditProfile"));
   const changes: ProfileChanges = {};
   if (patch.displayName !== undefined) changes.displayName = patch.displayName;
   if (patch.photoURL !== undefined) changes.photoURL = patch.photoURL;
@@ -164,7 +165,7 @@ export const updateProfile = async (
     changes.isPublic !== undefined &&
     typeof changes.isPublic !== "boolean"
   ) {
-    throw new Error("Profile visibility must be true or false.");
+    throw new Error(t("errors.visibilityBoolean"));
   }
   if (patch.visibility !== undefined) {
     const visibility: unknown = patch.visibility;
@@ -173,7 +174,7 @@ export const updateProfile = async (
       typeof visibility !== "object" ||
       Array.isArray(visibility)
     ) {
-      throw new Error("Section visibility must be a set of true/false values.");
+      throw new Error(t("errors.sectionsBoolean"));
     }
     const keys = Object.keys(visibility);
     if (
@@ -183,9 +184,7 @@ export const updateProfile = async (
           typeof (visibility as Record<string, unknown>)[key] !== "boolean"
       )
     ) {
-      throw new Error(
-        "Section visibility only accepts true/false values for library, diary, reviews, and lists."
-      );
+      throw new Error(t("errors.sectionsInvalid"));
     }
     if (keys.length) {
       changes.visibility = { ...(visibility as Record<string, boolean>) };

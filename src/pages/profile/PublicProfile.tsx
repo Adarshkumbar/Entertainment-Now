@@ -43,26 +43,28 @@ import type {
   UserProfileWithId,
   WatchStatus,
 } from "../../types/domain";
+import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/locales/en";
 
 type ProfileTab = {
   key: ProfileSection;
-  label: string;
+  labelKey: TranslationKey;
 };
 
 type ProfileStatus = "loading" | "ready" | "unavailable" | "error";
 
 const TABS: ProfileTab[] = [
-  { key: "library", label: "Library" },
-  { key: "diary", label: "Diary" },
-  { key: "reviews", label: "Reviews" },
-  { key: "lists", label: "Lists" },
+  { key: "library", labelKey: "profile.library" },
+  { key: "diary", labelKey: "profile.diary" },
+  { key: "reviews", labelKey: "profile.reviews" },
+  { key: "lists", labelKey: "profile.lists" },
 ];
 
-const STATUS_LABELS: Record<WatchStatus, string> = {
-  watchlist: "Watchlist",
-  watching: "Watching",
-  watched: "Watched",
-  dropped: "Dropped",
+const STATUS_LABELS: Record<WatchStatus, TranslationKey> = {
+  watchlist: "profile.watchlist",
+  watching: "profile.watching",
+  watched: "profile.watched",
+  dropped: "profile.dropped",
 };
 
 const EMPTY_LOADED: Record<ProfileSection, boolean> = {
@@ -72,7 +74,7 @@ const EMPTY_LOADED: Record<ProfileSection, boolean> = {
   lists: false,
 };
 
-const EMPTY_ERRORS: Record<ProfileSection, string> = {
+const EMPTY_ERRORS: Record<ProfileSection, TranslationKey | ""> = {
   library: "",
   diary: "",
   reviews: "",
@@ -86,6 +88,7 @@ const mediaPath = (item: { mediaType: string; tmdbId: number | string }) =>
   `/${item.mediaType === "tv" ? "tv" : "movie"}/${item.tmdbId}`;
 
 export default function PublicProfile() {
+  const { t, tp } = useI18n();
   const { uid } = useParams<{ uid: string }>();
   const { user } = useAuth();
   const { url } = useSelector((state: RootState) => state.home);
@@ -101,7 +104,7 @@ export default function PublicProfile() {
   const [loadedSections, setLoadedSections] =
     useState<Record<ProfileSection, boolean>>(EMPTY_LOADED);
   const [sectionErrors, setSectionErrors] =
-    useState<Record<ProfileSection, string>>(EMPTY_ERRORS);
+    useState<Record<ProfileSection, TranslationKey | "">>(EMPTY_ERRORS);
   const [showEdit, setShowEdit] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -171,7 +174,7 @@ export default function PublicProfile() {
         setLoadedSections((prev) => ({ ...prev, library: true }));
         setSectionErrors((prev) => ({
           ...prev,
-          library: "Could not load library titles right now.",
+          library: "profile.libraryLoadError",
         }));
       }
     );
@@ -194,7 +197,7 @@ export default function PublicProfile() {
         setLoadedSections((prev) => ({ ...prev, diary: true }));
         setSectionErrors((prev) => ({
           ...prev,
-          diary: "Could not load diary entries right now.",
+          diary: "profile.diaryLoadError",
         }));
       }
     );
@@ -217,7 +220,7 @@ export default function PublicProfile() {
         setLoadedSections((prev) => ({ ...prev, reviews: true }));
         setSectionErrors((prev) => ({
           ...prev,
-          reviews: "Could not load reviews right now.",
+          reviews: "profile.reviewsLoadError",
         }));
       }
     );
@@ -238,7 +241,7 @@ export default function PublicProfile() {
       setLoadedSections((prev) => ({ ...prev, lists: true }));
       setSectionErrors((prev) => ({
         ...prev,
-        lists: "Could not load lists right now.",
+        lists: "profile.listsLoadError",
       }));
     };
     if (isOwner) return subscribeUserLists(uid, handleData, handleError);
@@ -251,7 +254,7 @@ export default function PublicProfile() {
       : PosterFallback;
 
   const stats: Partial<ProfileStats> = profile?.stats || {};
-  const name = profile?.displayName || "Member";
+  const name = profile?.displayName || t("common.member");
   const visibleTabs: ProfileTab[] = canView
     ? TABS.filter((item) => isOwner || sectionEnabled(profile, item.key))
     : [];
@@ -262,7 +265,7 @@ export default function PublicProfile() {
     : visibleTabs[0]?.key || null;
   const hiddenLabels = TABS.filter(
     (item) => !sectionEnabled(profile, item.key)
-  ).map((item) => item.label);
+  ).map((item) => t(item.labelKey));
 
   const openLogin = () =>
     navigate("/login", { state: { from: `/u/${uid}` } });
@@ -274,13 +277,13 @@ export default function PublicProfile() {
       </div>
       <p>
         {profileStatus === "error"
-          ? "Could not load this profile"
-          : "This profile is private"}
+          ? t("profile.loadErrorTitle")
+          : t("profile.privateTitle")}
       </p>
       <span>
         {profileStatus === "error"
-          ? "Something went wrong while loading this profile. Please try again later."
-          : "This profile is private or no longer available. You can still browse public lists and titles."}
+          ? t("profile.loadErrorBody")
+          : t("profile.privateBody")}
       </span>
       <div className="emptyStateActions">
         {profileStatus === "error" && (
@@ -289,17 +292,17 @@ export default function PublicProfile() {
             className="primaryStateBtn"
             onClick={() => setReloadKey((value) => value + 1)}
           >
-            Try again
+            {t("common.tryAgain")}
           </button>
         )}
         <button
           type="button"
           onClick={() => navigate("/lists?tab=discover")}
         >
-          Browse lists
+          {t("share.browseLists")}
         </button>
         <button type="button" onClick={() => navigate("/explore/movie")}>
-          Explore titles
+          {t("share.exploreTitles")}
         </button>
         {!user && profileStatus !== "error" && (
           <button
@@ -307,7 +310,7 @@ export default function PublicProfile() {
             className="primaryStateBtn"
             onClick={openLogin}
           >
-            Sign in
+            {t("common.signIn")}
           </button>
         )}
       </div>
@@ -343,28 +346,38 @@ export default function PublicProfile() {
                       <span>
                         {profile.isPublic ? (
                           <>
-                            <FaGlobe aria-hidden="true" /> Public profile
+                            <FaGlobe aria-hidden="true" />{" "}
+                            {t("profile.publicProfile")}
                           </>
                         ) : (
                           <>
-                            <FaLock aria-hidden="true" /> Private profile
+                            <FaLock aria-hidden="true" />{" "}
+                            {t("profile.privateProfile")}
                           </>
                         )}
                       </span>
                       {canReadLibrary && (
                         <>
-                          <span>{stats.watched ?? 0} watched</span>
-                          <span>{stats.watchlist ?? 0} watchlist</span>
-                          <span>{stats.ratings ?? 0} ratings</span>
+                          <span>
+                            {stats.watched ?? 0} {t("profile.statWatched")}
+                          </span>
+                          <span>
+                            {stats.watchlist ?? 0} {t("profile.statWatchlist")}
+                          </span>
+                          <span>
+                            {stats.ratings ?? 0} {t("profile.statRatings")}
+                          </span>
                         </>
                       )}
                       {canReadReviews && (
-                        <span>{stats.reviews ?? 0} reviews</span>
+                        <span>
+                          {stats.reviews ?? 0} {t("profile.statReviews")}
+                        </span>
                       )}
                       {canReadLists && (
                         <span>
                           {isOwner ? stats.lists ?? lists.length : lists.length}{" "}
-                          lists
+                          {t("profile.statLists")}
                         </span>
                       )}
                     </div>
@@ -377,21 +390,21 @@ export default function PublicProfile() {
                       className="visibilityBtn"
                       onClick={() => setShowPrivacy(true)}
                     >
-                      <FaShieldAlt aria-hidden="true" /> Privacy
+                      <FaShieldAlt aria-hidden="true" /> {t("profile.privacy")}
                     </button>
                     <button
                       type="button"
                       className="visibilityBtn"
                       onClick={() => setShowEdit(true)}
                     >
-                      <FaPen aria-hidden="true" /> Edit profile
+                      <FaPen aria-hidden="true" /> {t("profile.editProfile")}
                     </button>
                     <button
                       type="button"
                       className="shareBtn"
                       onClick={() => navigate("/lists?tab=library")}
                     >
-                      My library
+                      {t("profile.myLibrary")}
                     </button>
                   </div>
                 )}
@@ -401,17 +414,14 @@ export default function PublicProfile() {
                 <div className="profileNotice">
                   <FaLock aria-hidden="true" />
                   <div>
-                    <strong>Your profile is private.</strong>
-                    <span>
-                      Only you can see this page. Enable Public profile in
-                      Privacy settings to share the sections you choose.
-                    </span>
+                    <strong>{t("profile.privateNoticeTitle")}</strong>
+                    <span>{t("profile.privateNoticeBody")}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowPrivacy(true)}
                   >
-                    Privacy settings
+                    {t("profile.privacySettings")}
                   </button>
                 </div>
               )}
@@ -420,10 +430,10 @@ export default function PublicProfile() {
                 <div className="profileNotice">
                   <FaShieldAlt aria-hidden="true" />
                   <div>
-                    <strong>Some sections are hidden from visitors.</strong>
+                    <strong>{t("profile.hiddenNotice")}</strong>
                     <span>
-                      Hidden: {hiddenLabels.join(", ")}. Only you see these tabs
-                      with a Hidden badge.
+                      {t("profile.hiddenLabel")} {hiddenLabels.join(", ")}
+                      {t("profile.hiddenSuffix")}
                     </span>
                   </div>
                 </div>
@@ -431,23 +441,20 @@ export default function PublicProfile() {
 
               {visibleTabs.length === 0 ? (
                 <div className="emptyState">
-                  <p>No public sections on this profile yet.</p>
-                  <span>
-                    This member has turned off all profile sections. Check back
-                    later or explore public lists and titles.
-                  </span>
+                  <p>{t("profile.noSectionsTitle")}</p>
+                  <span>{t("profile.noSectionsBody")}</span>
                   <div className="emptyStateActions">
                     <button
                       type="button"
                       onClick={() => navigate("/lists?tab=discover")}
                     >
-                      Browse lists
+                      {t("share.browseLists")}
                     </button>
                     <button
                       type="button"
                       onClick={() => navigate("/explore/movie")}
                     >
-                      Explore titles
+                      {t("share.exploreTitles")}
                     </button>
                   </div>
                 </div>
@@ -456,7 +463,7 @@ export default function PublicProfile() {
                   <div
                     className="listTabs profileTabs"
                     role="tablist"
-                    aria-label="Profile sections"
+                    aria-label={t("profile.sectionsAria")}
                   >
                     {visibleTabs.map((item) => {
                       const isHiddenSection =
@@ -474,10 +481,10 @@ export default function PublicProfile() {
                           } ${isHiddenSection ? "isHiddenSection" : ""}`.trim()}
                           onClick={() => setTab(item.key)}
                         >
-                          {item.label}
+                          {t(item.labelKey)}
                           {isHiddenSection && (
                             <span className="hiddenTabBadge">
-                              <FaLock aria-hidden="true" /> Hidden
+                              <FaLock aria-hidden="true" /> {t("profile.hidden")}
                             </span>
                           )}
                         </button>
@@ -494,8 +501,8 @@ export default function PublicProfile() {
                     {activeTab === "library" &&
                     (sectionErrors.library ? (
                       <div className="emptyState">
-                        <p>Could not load library</p>
-                        <span>{sectionErrors.library}</span>
+                        <p>{t("profile.libraryErrorHeading")}</p>
+                        <span>{t(sectionErrors.library)}</span>
                       </div>
                     ) : !loadedSections.library ? (
                       <div className="sectionLoading">
@@ -505,21 +512,18 @@ export default function PublicProfile() {
                       <div className="emptyState">
                         <p>
                           {isOwner
-                            ? "No library titles to show yet."
-                            : "No library titles to show."}
+                            ? t("profile.noLibrary")
+                            : t("profile.noLibraryOther")}
                         </p>
                         {isOwner && (
                           <>
-                            <span>
-                              Add titles from any movie or show page to build
-                              your library.
-                            </span>
+                            <span>{t("profile.addTitlesHint")}</span>
                             <div className="emptyStateActions">
                               <button
                                 type="button"
                                 onClick={() => navigate("/explore/movie")}
                               >
-                                Explore titles
+                                {t("lists.exploreTitles")}
                               </button>
                             </div>
                           </>
@@ -535,11 +539,11 @@ export default function PublicProfile() {
                             onClick={() => navigate(mediaPath(item))}
                           >
                             <Img src={posterFor(item)} />
-                            <strong>{item.title || "Untitled"}</strong>
+                            <strong>{item.title || t("common.untitled")}</strong>
                             <span className="listItemMeta">
                               {item.status
-                                ? STATUS_LABELS[item.status]
-                                : "Untracked"}
+                                ? t(STATUS_LABELS[item.status])
+                                : t("profile.untracked")}
                               {item.rating != null
                                 ? ` - ${Number(item.rating).toFixed(1)}/10`
                                 : ""}
@@ -552,8 +556,8 @@ export default function PublicProfile() {
                   {activeTab === "diary" &&
                     (sectionErrors.diary ? (
                       <div className="emptyState">
-                        <p>Could not load diary</p>
-                        <span>{sectionErrors.diary}</span>
+                        <p>{t("profile.diaryErrorHeading")}</p>
+                        <span>{t(sectionErrors.diary)}</span>
                       </div>
                     ) : !loadedSections.diary ? (
                       <div className="sectionLoading">
@@ -563,8 +567,8 @@ export default function PublicProfile() {
                       <div className="emptyState">
                         <p>
                           {isOwner
-                            ? "No diary entries yet."
-                            : "No diary entries to show."}
+                            ? t("profile.noDiary")
+                            : t("profile.noDiaryOther")}
                         </p>
                       </div>
                     ) : (
@@ -594,7 +598,7 @@ export default function PublicProfile() {
                                 className="listItemTitle"
                                 onClick={() => navigate(mediaPath(item))}
                               >
-                                {item.title || "Untitled"}
+                                {item.title || t("common.untitled")}
                               </button>
                               <div className="listItemMeta profileDiaryMeta">
                                 <span>{formatDate(item.watchedOn)}</span>
@@ -603,13 +607,15 @@ export default function PublicProfile() {
                                     {Number(item.rating).toFixed(1)}/10
                                   </span>
                                 )}
-                                {item.rewatch && <span>Rewatch</span>}
+                                {item.rewatch && (
+                                  <span>{t("profile.rewatch")}</span>
+                                )}
                                 {item.review?.trim() && (
                                   <span
                                     className="diaryReviewFlag"
-                                    title="Diary review text is not shown on profile pages"
+                                    title={t("profile.diaryReviewTitle")}
                                   >
-                                    Diary review
+                                    {t("profile.diaryReview")}
                                   </span>
                                 )}
                               </div>
@@ -622,8 +628,8 @@ export default function PublicProfile() {
                   {activeTab === "reviews" &&
                     (sectionErrors.reviews ? (
                       <div className="emptyState">
-                        <p>Could not load reviews</p>
-                        <span>{sectionErrors.reviews}</span>
+                        <p>{t("profile.reviewsErrorHeading")}</p>
+                        <span>{t(sectionErrors.reviews)}</span>
                       </div>
                     ) : !loadedSections.reviews ? (
                       <div className="sectionLoading">
@@ -633,8 +639,8 @@ export default function PublicProfile() {
                       <div className="emptyState">
                         <p>
                           {isOwner
-                            ? "No reviews published yet."
-                            : "No published reviews to show."}
+                            ? t("profile.noReviews")
+                            : t("profile.noReviewsOther")}
                         </p>
                       </div>
                     ) : (
@@ -652,8 +658,8 @@ export default function PublicProfile() {
                   {activeTab === "lists" &&
                     (sectionErrors.lists ? (
                       <div className="emptyState">
-                        <p>Could not load lists</p>
-                        <span>{sectionErrors.lists}</span>
+                        <p>{t("profile.listsErrorHeading")}</p>
+                        <span>{t(sectionErrors.lists)}</span>
                       </div>
                     ) : !loadedSections.lists ? (
                       <div className="sectionLoading">
@@ -663,21 +669,18 @@ export default function PublicProfile() {
                       <div className="emptyState">
                         <p>
                           {isOwner
-                            ? "No lists created yet."
-                            : "No public lists to show."}
+                            ? t("profile.noLists")
+                            : t("profile.noListsOther")}
                         </p>
                         {isOwner && (
                           <>
-                            <span>
-                              Only lists you mark Public appear to visitors on
-                              this tab.
-                            </span>
+                            <span>{t("profile.publicListsHint")}</span>
                             <div className="emptyStateActions">
                               <button
                                 type="button"
                                 onClick={() => navigate("/lists?tab=lists")}
                               >
-                                Go to my lists
+                                {t("profile.goToMyLists")}
                               </button>
                             </div>
                           </>
@@ -708,7 +711,7 @@ export default function PublicProfile() {
                                 }
                               />
                               <span className="listCountBadge">
-                                {list.itemCount || 0} titles
+                                {tp("plural.title", list.itemCount || 0)}
                               </span>
                             </div>
                             <div className="listCardBody">
@@ -718,15 +721,19 @@ export default function PublicProfile() {
                                 <span>
                                   {list.isPublic ? (
                                     <>
-                                      <FaGlobe aria-hidden="true" /> Public
+                                      <FaGlobe aria-hidden="true" />{" "}
+                                      {t("profile.public")}
                                     </>
                                   ) : (
                                     <>
-                                      <FaLock aria-hidden="true" /> Private
+                                      <FaLock aria-hidden="true" />{" "}
+                                      {t("profile.private")}
                                     </>
                                   )}
                                 </span>
-                                {list.isRanked && <span>Ranked</span>}
+                                {list.isRanked && (
+                                  <span>{t("profile.ranked")}</span>
+                                )}
                               </div>
                             </div>
                           </div>

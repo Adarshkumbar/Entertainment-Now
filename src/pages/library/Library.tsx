@@ -30,40 +30,42 @@ import { useWatchRegion } from "../../context/WatchRegionContext";
 import type { UserProfileWithId } from "../../types/domain";
 import { LibraryPanel } from "../myList/MyList";
 import { ListsPanel } from "../lists/Lists";
+import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/locales/en";
 
 type HubTabKey = "library" | "diary" | "lists" | "discover";
 
 type HubTab = {
   key: HubTabKey;
-  label: string;
-  title: string;
-  subtitle: string;
+  labelKey: TranslationKey;
+  titleKey: TranslationKey;
+  subtitleKey: TranslationKey;
 };
 
 const HUB_TABS: HubTab[] = [
   {
     key: "library",
-    label: "Library",
-    title: "Your Library",
-    subtitle: "Your saved titles, ratings, and watch states",
+    labelKey: "library.hubTitle",
+    titleKey: "library.yourLibrary",
+    subtitleKey: "library.yourLibrarySubtitle",
   },
   {
     key: "diary",
-    label: "Diary",
-    title: "Your Diary",
-    subtitle: "A dated history of what you've watched",
+    labelKey: "library.diary",
+    titleKey: "library.yourDiary",
+    subtitleKey: "library.yourDiarySubtitle",
   },
   {
     key: "lists",
-    label: "My Lists",
-    title: "My Lists",
-    subtitle: "Curated collections you've created",
+    labelKey: "library.myLists",
+    titleKey: "library.myLists",
+    subtitleKey: "library.myListsSubtitle",
   },
   {
     key: "discover",
-    label: "Discover",
-    title: "Discover Lists",
-    subtitle: "Public collections from the community",
+    labelKey: "library.discover",
+    titleKey: "library.discoverLists",
+    subtitleKey: "library.discoverSubtitle",
   },
 ];
 
@@ -75,11 +77,12 @@ type AccountMenuProps = {
 };
 
 function AccountMenu({ user }: AccountMenuProps) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { resetWatchRegion } = useWatchRegion();
   const [open, setOpen] = useState(false);
   const [profile, setProfile] = useState<UserProfileWithId | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<TranslationKey | "">("");
   const [signingOut, setSigningOut] = useState(false);
   const [showProfileForm, setShowProfileForm] = useState(false);
   const [showPrivacyForm, setShowPrivacyForm] = useState(false);
@@ -110,7 +113,7 @@ function AccountMenu({ user }: AccountMenuProps) {
     if (!user) return undefined;
     setProfile(null);
     return subscribeProfile(user.uid, setProfile, () => {
-      setError("Could not load your profile. Please refresh and try again.");
+      setError("library.profileLoadError");
     });
   }, [user]);
 
@@ -119,7 +122,7 @@ function AccountMenu({ user }: AccountMenuProps) {
     try {
       await updateProfile(user.uid, { isPublic: !profile?.isPublic });
     } catch {
-      setError("Could not update your profile visibility.");
+      setError("library.visibilityError");
     }
   };
 
@@ -132,14 +135,14 @@ function AccountMenu({ user }: AccountMenuProps) {
       setOpen(false);
       navigate("/");
     } catch {
-      setError("Could not sign out. Please try again.");
+      setError("library.signOutError");
     } finally {
       setSigningOut(false);
     }
   };
 
   const displayName =
-    profile?.displayName || user.displayName || user.email || "Account";
+    profile?.displayName || user.displayName || user.email || t("nav.account");
 
   return (
     <div className="accountMenu" ref={menuRef}>
@@ -159,9 +162,15 @@ function AccountMenu({ user }: AccountMenuProps) {
       </button>
 
       {open && (
-        <div className="accountMenuPanel" role="menu" aria-label="Account menu">
+        <div
+          className="accountMenuPanel"
+          role="menu"
+          aria-label={t("library.accountMenu")}
+        >
           <div className="accountMenuIdentity">
-            <strong>{profile?.displayName || user.displayName || "Member"}</strong>
+            <strong>
+              {profile?.displayName || user.displayName || t("common.member")}
+            </strong>
             {user.email && <span>{user.email}</span>}
           </div>
 
@@ -174,7 +183,7 @@ function AccountMenu({ user }: AccountMenuProps) {
             }}
             disabled={!profile}
           >
-            <FaPen aria-hidden="true" /> Edit profile
+            <FaPen aria-hidden="true" /> {t("library.editProfile")}
           </button>
 
           <button
@@ -190,7 +199,9 @@ function AccountMenu({ user }: AccountMenuProps) {
             ) : (
               <FaLock aria-hidden="true" />
             )}
-            {profile?.isPublic ? "View public profile" : "Preview profile"}
+            {profile?.isPublic
+              ? t("library.viewPublicProfile")
+              : t("library.previewProfile")}
           </button>
 
           <button
@@ -201,9 +212,9 @@ function AccountMenu({ user }: AccountMenuProps) {
             title={
               profile?.isPublic
                 ? sectionEnabled(profile, "library")
-                  ? "Profile is public and Library is visible - click to make private"
-                  : "Profile is public, Library tab is hidden - click to make private"
-                : "Profile is private - click to make public (uses your section settings)"
+                  ? t("library.visibilityPublic")
+                  : t("library.visibilityPublicLibraryHidden")
+                : t("library.visibilityPrivate")
             }
           >
             {profile?.isPublic ? (
@@ -211,7 +222,8 @@ function AccountMenu({ user }: AccountMenuProps) {
             ) : (
               <FaLock aria-hidden="true" />
             )}
-            Profile visibility: {profile?.isPublic ? "Public" : "Private"}
+            {t("library.profileVisibility")}{" "}
+            {profile?.isPublic ? t("common.public") : t("common.private")}
           </button>
 
           <button
@@ -222,9 +234,9 @@ function AccountMenu({ user }: AccountMenuProps) {
               setShowPrivacyForm(true);
             }}
             disabled={!profile}
-            title="Choose which sections appear on your public profile"
+            title={t("library.privacyTitle")}
           >
-            <FaShieldAlt aria-hidden="true" /> Privacy settings
+            <FaShieldAlt aria-hidden="true" /> {t("library.privacySettings")}
           </button>
 
           <div className="accountMenuDivider" />
@@ -236,12 +248,12 @@ function AccountMenu({ user }: AccountMenuProps) {
             disabled={signingOut}
           >
             <FaSignOutAlt aria-hidden="true" />
-            {signingOut ? "Signing out..." : "Sign out"}
+            {signingOut ? t("library.signingOut") : t("library.signOut")}
           </button>
 
           {error && (
             <p className="accountMenuError" role="alert">
-              {error}
+              {t(error)}
             </p>
           )}
         </div>
@@ -265,6 +277,7 @@ function AccountMenu({ user }: AccountMenuProps) {
 }
 
 export default function Library() {
+  const { t } = useI18n();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -274,7 +287,8 @@ export default function Library() {
     ? requestedTab
     : "library";
   const activeTab: HubTabKey = user ? validRequested : "discover";
-  const currentTab = HUB_TABS.find((tab) => tab.key === activeTab) || HUB_TABS[0];
+  const currentTab =
+    HUB_TABS.find((tab) => tab.key === activeTab) || HUB_TABS[0];
 
   const handleTabClick = (key: HubTabKey) => {
     if (!user && key !== "discover") {
@@ -292,10 +306,10 @@ export default function Library() {
           <div className="myListHeader libraryHubHeader">
             <div>
               <p className="libraryEyebrow">
-                {user ? "Your space" : "Public collections"}
+                {user ? t("library.yourSpace") : t("library.publicCollections")}
               </p>
-              <h1>{currentTab.title}</h1>
-              <p className="account">{currentTab.subtitle}</p>
+              <h1>{t(currentTab.titleKey)}</h1>
+              <p className="account">{t(currentTab.subtitleKey)}</p>
             </div>
             <div className="actions">
               {user ? (
@@ -310,13 +324,17 @@ export default function Library() {
                     })
                   }
                 >
-                  Sign in
+                  {t("common.signIn")}
                 </button>
               )}
             </div>
           </div>
 
-          <div className="hubTabs" role="tablist" aria-label="Library sections">
+          <div
+            className="hubTabs"
+            role="tablist"
+            aria-label={t("library.sectionsAria")}
+          >
             {HUB_TABS.map((tab) => {
               const requiresAuth = !user && tab.key !== "discover";
               return (
@@ -326,13 +344,17 @@ export default function Library() {
                   role="tab"
                   aria-selected={activeTab === tab.key}
                   className={`hubTab ${activeTab === tab.key ? "isActive" : ""}`}
-                  title={requiresAuth ? "Sign in to view" : undefined}
+                  title={requiresAuth ? t("library.signInToView") : undefined}
                   aria-label={
-                    requiresAuth ? `${tab.label} (sign in required)` : undefined
+                    requiresAuth
+                      ? t("library.signInRequired", {
+                          label: t(tab.labelKey),
+                        })
+                      : undefined
                   }
                   onClick={() => handleTabClick(tab.key)}
                 >
-                  {tab.label}
+                  {t(tab.labelKey)}
                   {requiresAuth && <FaLock aria-hidden="true" />}
                 </button>
               );

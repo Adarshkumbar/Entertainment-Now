@@ -5,23 +5,25 @@ import { Link } from "react-router-dom";
 
 import "./style.scss";
 import ContentWrapper from "../contentWrapper/contentWrapper";
+import { useI18n } from "../../i18n";
 
 const Footer = () => {
+  const { t } = useI18n();
+
   return (
     <footer className="footer">
       <ContentWrapper>
         <ul className="menuItems">
-          <li className="menuItem">Terms & Conditions </li>
-          <li className="menuItem">Privacy-Policy</li>
-          <li className="menuItem">About</li>
+          <li className="menuItem">{t("footer.terms")} </li>
+          <li className="menuItem">{t("footer.privacy")}</li>
+          <li className="menuItem">{t("footer.about")}</li>
           {/* <li className="menuItem">Blog</li> */}
-          <li className="menuItem">FAQ</li>
+          <li className="menuItem">{t("footer.faq")}</li>
         </ul>
         <div className="infoText">
-          The Movies and Shows pages of Entertainment Now are accessible to all
-          users, but only registered and logged-in users can submit new material
-          Add to list and Share<br></br>
-          Made with ❤️ by Adarsh Kumbar
+          {t("footer.notice")}
+          <br></br>
+          {t("footer.madeWith")}
         </div>
         <div className="socialIcons">
           <a

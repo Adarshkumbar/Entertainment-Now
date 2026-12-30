@@ -1,5 +1,7 @@
 import { fetchDataFromApi } from "../utils/api";
 import type { MediaType } from "../types/domain";
+import { t } from "../i18n";
+import type { TranslationKey } from "../i18n/locales/en";
 
 export interface WatchRegion {
   code: string;
@@ -66,6 +68,33 @@ const REGION_NAMES: Record<string, string> = Object.fromEntries(
   WATCH_REGIONS.map((region): [string, string] => [region.code, region.name])
 );
 
+const REGION_NAME_KEYS: Record<string, TranslationKey> = {
+  US: "watchRegions.US",
+  GB: "watchRegions.GB",
+  CA: "watchRegions.CA",
+  AU: "watchRegions.AU",
+  IN: "watchRegions.IN",
+  DE: "watchRegions.DE",
+  FR: "watchRegions.FR",
+  ES: "watchRegions.ES",
+  IT: "watchRegions.IT",
+  NL: "watchRegions.NL",
+  SE: "watchRegions.SE",
+  NO: "watchRegions.NO",
+  DK: "watchRegions.DK",
+  FI: "watchRegions.FI",
+  PL: "watchRegions.PL",
+  BR: "watchRegions.BR",
+  MX: "watchRegions.MX",
+  JP: "watchRegions.JP",
+  KR: "watchRegions.KR",
+  SG: "watchRegions.SG",
+  NZ: "watchRegions.NZ",
+  IE: "watchRegions.IE",
+  ZA: "watchRegions.ZA",
+  AE: "watchRegions.AE",
+};
+
 const isRegionCode = (value: unknown): value is string =>
   typeof value === "string" && /^[A-Z]{2}$/.test(value);
 
@@ -106,10 +135,9 @@ export const saveRegion = (code: string | null | undefined): string => {
 
 export const regionName = (code: string | null | undefined): string => {
   const normalized = code || "";
-  return (
-    REGION_NAMES[normalized] ||
-    (isRegionCode(normalized) ? normalized : DEFAULT_REGION)
-  );
+  const nameKey = REGION_NAME_KEYS[normalized];
+  if (nameKey) return t(nameKey);
+  return isRegionCode(normalized) ? normalized : t("watchRegions.US");
 };
 
 export const getMyProviders = (): number[] => {

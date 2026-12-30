@@ -5,6 +5,7 @@ import { FaTimes } from "react-icons/fa";
 import type { MediaInput, MediaType } from "../../types/domain";
 import { setNote, setTags } from "../../services/library";
 import { getErrorMessage } from "../../utils/errors";
+import { useI18n } from "../../i18n";
 import "./style.scss";
 
 type LibraryNoteModalProps = {
@@ -41,6 +42,7 @@ export default function LibraryNoteModal({
   initialNote = "",
   initialTags = [],
 }: LibraryNoteModalProps) {
+  const { t } = useI18n();
   const [note, setNoteValue] = useState("");
   const [tags, setTagsValue] = useState("");
   const [busy, setBusy] = useState(false);
@@ -91,7 +93,7 @@ export default function LibraryNoteModal({
       ]);
       onClose?.();
     } catch (err) {
-      setError(getErrorMessage(err, "Could not save your note and tags."));
+      setError(getErrorMessage(err, t("note.saveError")));
     } finally {
       setBusy(false);
     }
@@ -129,16 +131,16 @@ export default function LibraryNoteModal({
       >
         <div className="modalHead">
           <div>
-            <h2 id="libraryNoteTitle">Private note &amp; tags</h2>
+            <h2 id="libraryNoteTitle">{t("note.title")}</h2>
             <p className="modalSubtitle">
-              {media?.title || media?.name || "This title"}
+              {media?.title || media?.name || t("common.thisTitle")}
             </p>
           </div>
           <button
             type="button"
             className="iconBtn"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("common.close")}
           >
             <FaTimes aria-hidden="true" />
           </button>
@@ -146,7 +148,7 @@ export default function LibraryNoteModal({
 
         <form onSubmit={submit}>
           <div className="formRow">
-            <label htmlFor="libraryNoteText">Note (private)</label>
+            <label htmlFor="libraryNoteText">{t("note.noteLabel")}</label>
             <textarea
               ref={fieldRef}
               id="libraryNoteText"
@@ -154,22 +156,25 @@ export default function LibraryNoteModal({
               maxLength={MAX_NOTE}
               value={note}
               onChange={(event) => setNoteValue(event.target.value)}
-              placeholder="Why did you watch it? What stood out?"
+              placeholder={t("note.notePlaceholder")}
             />
             <span className="fieldHint">{note.length} / {MAX_NOTE}</span>
           </div>
 
           <div className="formRow">
-            <label htmlFor="libraryNoteTags">Tags (comma separated)</label>
+            <label htmlFor="libraryNoteTags">{t("note.tagsLabel")}</label>
             <input
               id="libraryNoteTags"
               type="text"
               value={tags}
               onChange={(event) => setTagsValue(event.target.value)}
-              placeholder="rewatch, cozy, sci-fi"
+              placeholder={t("note.tagsPlaceholder")}
             />
             <span className="fieldHint">
-              {parsedTags.length} / {MAX_TAGS} tags
+              {t("note.tagsHint", {
+                count: parsedTags.length,
+                max: MAX_TAGS,
+              })}
             </span>
             {parsedTags.length > 0 && (
               <div className="tagPreview">
@@ -190,10 +195,10 @@ export default function LibraryNoteModal({
 
           <div className="modalActions">
             <button type="button" className="ghostBtn" onClick={onClose}>
-              Cancel
+              {t("common.cancel")}
             </button>
             <button type="submit" className="primaryBtn" disabled={busy}>
-              {busy ? "Saving…" : "Save note"}
+              {busy ? t("common.saving") : t("note.saveNote")}
             </button>
           </div>
         </form>

@@ -13,6 +13,7 @@ import ContentWrapper from "../../components/contentWrapper/contentWrapper";
 import Header from "../../components/header/Header";
 import Footer from "../../components/footer/Footer";
 import type { TmdbMedia } from "../../types/tmdb";
+import { useI18n } from "../../i18n";
 
 type SearchResultsResponse = {
   results?: TmdbMedia[] | null;
@@ -21,6 +22,7 @@ type SearchResultsResponse = {
 };
 
 function SearchResult() {
+  const { t, tp, locale } = useI18n();
   const [data, setData] = useState<SearchResultsResponse | null>(null);
   const [pageNum, setPageNum] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -45,7 +47,7 @@ function SearchResult() {
         setPageNum(2);
       })
       .catch(() => {
-        if (active) setError("Could not load search results. Please retry.");
+        if (active) setError(t("search.loadError"));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -55,7 +57,7 @@ function SearchResult() {
       active = false;
       if (requestId === requestIdRef.current) requestIdRef.current += 1;
     };
-  }, [query]);
+  }, [query, t, locale]);
 
   const fetchNextPageData = () => {
     const requestId = requestIdRef.current;
@@ -77,7 +79,7 @@ function SearchResult() {
       })
       .catch(() => {
         if (requestId === requestIdRef.current) {
-          setError("Could not load more results.");
+          setError(t("search.moreError"));
         }
       });
   };
@@ -94,9 +96,9 @@ function SearchResult() {
             ) : (data?.results?.length ?? 0) > 0 ? (
               <>
                 <div className="pageTitle">
-                  {`Search ${
-                    (data?.total_results ?? 0) > 1 ? "results" : "result"
-                  } of '${query}'`}
+                  {tp("plural.searchResult", data?.total_results ?? 0, {
+                    query: query ?? "",
+                  })}
                 </div>
 
                 <InfiniteScroll
@@ -119,7 +121,7 @@ function SearchResult() {
             ) : (
               <div className="resultNotFound">
                 <img src={noResults} alt="" />
-                <span>No results found for '{query}'.</span>
+                <span>{t("search.noResults", { query: query ?? "" })}</span>
               </div>
             )}
           </ContentWrapper>

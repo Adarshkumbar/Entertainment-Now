@@ -11,12 +11,15 @@ import "./style.scss";
 import logo from "../../assets/logo.svg";
 import ContentWrapper from "../contentWrapper/contentWrapper";
 import { useAuth } from "../../context/AuthContext";
+import { LOCALES, useI18n } from "../../i18n";
+import type { Locale } from "../../i18n";
 
 type HeaderScrollState = "top" | "show" | "hide";
 type NavType = "movie" | "tv" | "reviews" | "library" | "stats" | "contact";
 
 const Header = () => {
   const { user } = useAuth();
+  const { locale, setLocale, t } = useI18n();
   const [show, setShow] = useState<HeaderScrollState>("top"); // creating scrolling effect with this
   const lastScrollY = useRef(0);
   const [mobileMenu, setMobileMenu] = useState(false); // hamberger munu
@@ -130,25 +133,25 @@ useEffect(()=>{
               className={`menuItem ${isActive("movie") ? "isActive" : ""}`}
               onClick={() => navigationHandler("movie")}
             >
-              Movies
+              {t("nav.movies")}
             </li>
             <li
               className={`menuItem ${isActive("tv") ? "isActive" : ""}`}
               onClick={() => navigationHandler("tv")}
             >
-              Shows
+              {t("nav.shows")}
             </li>
             <li
               className={`menuItem ${isActive("reviews") ? "isActive" : ""}`}
               onClick={() => navigationHandler("reviews")}
             >
-              Reviews
+              {t("nav.reviews")}
             </li>
             <li
               className={`menuItem ${isActive("library") ? "isActive" : ""}`}
               onClick={() => navigationHandler("library")}
             >
-              Library
+              {t("nav.library")}
             </li>
             <li
               className={`menuItem statsNavItem ${
@@ -156,16 +159,38 @@ useEffect(()=>{
               }`}
               onClick={() => navigationHandler("stats")}
             >
-              Stats
+              {t("nav.stats")}
             </li>
             <li
               className={`menuItem ${isActive("contact") ? "isActive" : ""}`}
               onClick={() => navigationHandler("contact")}
             >
-              Contact
+              {t("nav.contact")}
+            </li>
+            <li className="menuItem languageItem">
+              <select
+                className="languageSelect"
+                value={locale}
+                onChange={(event) => setLocale(event.target.value as Locale)}
+                aria-label={t("nav.selectLanguage")}
+                title={t("nav.language")}
+              >
+                {LOCALES.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
             </li>
             <li className="menuItem">
-              <HiOutlineSearch onClick={openSearch} />
+              <button
+                type="button"
+                className="iconBtn"
+                aria-label={t("nav.openSearch")}
+                onClick={openSearch}
+              >
+                <HiOutlineSearch aria-hidden="true" />
+              </button>
             </li>
           </ul>
 
@@ -176,18 +201,41 @@ useEffect(()=>{
               setMobileMenu(false);
               navigate(user ? "/lists?tab=library" : "/login");
             }}
-            aria-label={user ? "Open your account" : "Sign in"}
+            aria-label={user ? t("nav.openAccount") : t("common.signIn")}
           >
             <FaUserCircle aria-hidden="true" />
-            <span>{user ? user.displayName || "Account" : "Sign in"}</span>
+            <span>
+              {user ? user.displayName || t("nav.account") : t("common.signIn")}
+            </span>
           </button>
 
           <div className="mobileMenuItems">
-            <HiOutlineSearch onClick={openSearch} />
+            <button
+              type="button"
+              className="iconBtn"
+              aria-label={t("nav.openSearch")}
+              onClick={openSearch}
+            >
+              <HiOutlineSearch aria-hidden="true" />
+            </button>
             {mobileMenu ? (
-              <VscChromeClose onClick={() => setMobileMenu(false)} />
+              <button
+                type="button"
+                className="iconBtn"
+                aria-label={t("nav.closeMenu")}
+                onClick={() => setMobileMenu(false)}
+              >
+                <VscChromeClose aria-hidden="true" />
+              </button>
             ) : (
-              <SlMenu onClick={openMobileMenu} />
+              <button
+                type="button"
+                className="iconBtn"
+                aria-label={t("nav.openMenu")}
+                onClick={openMobileMenu}
+              >
+                <SlMenu aria-hidden="true" />
+              </button>
             )}
           </div>
         </ContentWrapper>
@@ -197,16 +245,22 @@ useEffect(()=>{
               <div className="searchInput">
                 <input
                   type="text"
-                  placeholder="Search for a movie or show ......"
+                  placeholder={t("nav.searchPlaceholder")}
+                  aria-label={t("nav.openSearch")}
                   onKeyUp={searchQueryHandler}
                   onChange={(e) => setQuery(e.target.value)}
                 />
-                <VscChromeClose
+                <button
+                  type="button"
+                  className="iconBtn"
+                  aria-label={t("nav.closeSearch")}
                   onClick={() => {
                     setQuery("");
                     setShowSearch(false);
                   }}
-                />
+                >
+                  <VscChromeClose aria-hidden="true" />
+                </button>
               </div>
             </ContentWrapper>
           </div>

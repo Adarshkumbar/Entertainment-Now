@@ -9,6 +9,7 @@ import Img from "../lazyLoadImage/Img";
 import AddToListButton from "../addToList/AddToListButton";
 
 import PosterFallback from "../../assets/no-poster.png";
+import { useI18n } from "../../i18n";
 
 type MovieCardProps = {
   data: TmdbMedia;
@@ -18,6 +19,7 @@ type MovieCardProps = {
 
 const MovieCard = ({ data, mediaType }: MovieCardProps) => {
   const { url } = useSelector((state: RootState) => state.home);
+  const { t } = useI18n();
   const navigate = useNavigate();
 
   const resolvedMediaType = data.media_type || mediaType;
@@ -56,7 +58,9 @@ const MovieCard = ({ data, mediaType }: MovieCardProps) => {
       <div className="textBlock">
         <span className="title">{data.title || data.name}</span>
         <span className="date">
-          {dateValue ? dayjs(dateValue).format("MMM D, YYYY") : "TBA"}
+          {dateValue
+            ? dayjs(dateValue).format("MMM D, YYYY")
+            : t("movieCard.tba")}
         </span>
       </div>
     </div>

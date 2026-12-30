@@ -48,6 +48,7 @@ import {
 } from "./media";
 import { refreshStats } from "./users";
 import { listWithIds, withId } from "./firestoreUtils";
+import { t } from "../i18n";
 
 export interface WatchEntryOptions {
   watchedOn?: TimeInput;
@@ -210,11 +211,11 @@ export const addWatchEntry = async (
   media: MediaInput | null | undefined,
   options: WatchEntryOptions = {}
 ): Promise<string> => {
-  if (!uid) throw new Error("You must be signed in to log a watch.");
+  if (!uid) throw new Error(t("errors.signInLogWatch"));
 
   const snapshot = normalizeMedia(media);
   if (!isResolvedMedia(snapshot)) {
-    throw new Error("This title is missing an id or type.");
+    throw new Error(t("errors.missingTitleIdShort"));
   }
 
   const {
@@ -227,7 +228,7 @@ export const addWatchEntry = async (
   } = options;
 
   if (!isValidRating(rating)) {
-    throw new Error("Ratings must be between 0.5 and 10 in half-point steps.");
+    throw new Error(t("errors.ratingRange"));
   }
 
   const body = cleanReview(review);
@@ -319,14 +320,14 @@ export const updateWatchEntry = async (
   entryId: string,
   updates: WatchEntryUpdates = {}
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to edit a watch.");
+  if (!uid) throw new Error(t("errors.signInEditWatch"));
   if (updates.rating !== undefined && !isValidRating(updates.rating)) {
-    throw new Error("Ratings must be between 0.5 and 10 in half-point steps.");
+    throw new Error(t("errors.ratingRange"));
   }
 
   const entryRef = diaryRef(uid, entryId);
   const existingEntry = await getDoc(entryRef);
-  if (!existingEntry.exists()) throw new Error("That watch entry was not found.");
+  if (!existingEntry.exists()) throw new Error(t("errors.watchNotFound"));
   const previous = existingEntry.data() as DiaryEntryDocument;
   const previousMediaKey =
     previous.mediaKey || itemKey(previous.mediaType, previous.tmdbId);
@@ -343,7 +344,7 @@ export const updateWatchEntry = async (
 
   await runTransaction(db, async (transaction) => {
     const entrySnapshot = await transaction.get(entryRef);
-    if (!entrySnapshot.exists()) throw new Error("That watch entry was not found.");
+    if (!entrySnapshot.exists()) throw new Error(t("errors.watchNotFound"));
     const current = entrySnapshot.data() as DiaryEntryDocument;
 
     const body =
@@ -472,7 +473,7 @@ export const deleteWatchEntry = async (
   uid: string | null | undefined,
   entryId: string
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to delete a watch.");
+  if (!uid) throw new Error(t("errors.signInDeleteWatch"));
   const entryRef = diaryRef(uid, entryId);
   const entrySnapshot = await getDoc(entryRef);
   if (!entrySnapshot.exists()) return;
@@ -649,7 +650,7 @@ export const subscribeMyVote = (
 const cleanVote = (value: unknown): VoteValue => {
   const vote = Number(value);
   if (vote !== 1 && vote !== -1) {
-    throw new Error("Votes must be an upvote or a downvote.");
+    throw new Error(t("errors.voteInvalid"));
   }
   return vote;
 };
@@ -659,14 +660,14 @@ export const castVote = async (
   uid: string | null | undefined,
   value: number | string
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to vote.");
+  if (!uid) throw new Error(t("errors.signInVote"));
   const next = cleanVote(value);
 
   await runTransaction(db, async (transaction) => {
     const parentRef = reviewRef(reviewId);
     const parentSnapshot = await transaction.get(parentRef);
     if (!parentSnapshot.exists()) {
-      throw new Error("That review no longer exists.");
+      throw new Error(t("errors.reviewMissing"));
     }
 
     const currentSnapshot = await transaction.get(voteRef(reviewId, uid));
@@ -711,13 +712,13 @@ export const removeVote = async (
   reviewId: string,
   uid: string | null | undefined
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to vote.");
+  if (!uid) throw new Error(t("errors.signInVote"));
 
   await runTransaction(db, async (transaction) => {
     const parentRef = reviewRef(reviewId);
     const parentSnapshot = await transaction.get(parentRef);
     if (!parentSnapshot.exists()) {
-      throw new Error("That review no longer exists.");
+      throw new Error(t("errors.reviewMissing"));
     }
 
     const currentSnapshot = await transaction.get(voteRef(reviewId, uid));
@@ -792,7 +793,7 @@ const addComment = (
   const text = String(body || "")
     .trim()
     .slice(0, MAX_COMMENT);
-  if (!text) throw new Error("Write something before posting.");
+  if (!text) throw new Error(t("errors.commentEmpty"));
   const ref = doc(col);
   return setDoc(ref, {
     uid,
@@ -829,7 +830,7 @@ export const addReviewComment = (
   body: string | null | undefined,
   options?: CommentOptions
 ): Promise<string> => {
-  if (!uid) throw new Error("You must be signed in to comment.");
+  if (!uid) throw new Error(t("errors.signInComment"));
   return addComment(
     collection(db, "reviews", reviewId, "comments"),
     uid,
@@ -858,11 +859,11 @@ export const deleteReviewComment = async (
   const ref = doc(db, "reviews", reviewId, "comments", commentId);
   const snapshot = await getDoc(ref);
   if (!snapshot.exists()) {
-    throw new Error("You can only delete your own comment.");
+    throw new Error(t("errors.ownCommentOnly"));
   }
   const data = snapshot.data() as CommentDocument;
   if (data.uid !== uid) {
-    throw new Error("You can only delete your own comment.");
+    throw new Error(t("errors.ownCommentOnly"));
   }
   await deleteDoc(ref);
 };
@@ -875,7 +876,7 @@ export const addTitleComment = (
   body: string | null | undefined,
   options?: CommentOptions
 ): Promise<string> => {
-  if (!uid) throw new Error("You must be signed in to comment.");
+  if (!uid) throw new Error(t("errors.signInComment"));
   return addComment(
     collection(db, "media", mediaKey, "comments"),
     uid,
@@ -904,11 +905,11 @@ export const deleteTitleComment = async (
   const ref = doc(db, "media", mediaKey, "comments", commentId);
   const snapshot = await getDoc(ref);
   if (!snapshot.exists()) {
-    throw new Error("You can only delete your own comment.");
+    throw new Error(t("errors.ownCommentOnly"));
   }
   const data = snapshot.data() as CommentDocument;
   if (data.uid !== uid) {
-    throw new Error("You can only delete your own comment.");
+    throw new Error(t("errors.ownCommentOnly"));
   }
   await deleteDoc(ref);
 };

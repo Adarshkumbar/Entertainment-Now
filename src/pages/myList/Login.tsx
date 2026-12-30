@@ -14,6 +14,7 @@ import csm from "../../gifs/csm power.gif";
 import { firebaseAuth } from "../../utils/firebaseConfig";
 import { getAuthErrorMessage } from "../../utils/authErrors";
 import { useAuth } from "../../context/AuthContext";
+import { useI18n } from "../../i18n";
 
 const googleProvider = new GoogleAuthProvider();
 const githubProvider = new GithubAuthProvider();
@@ -30,6 +31,7 @@ type LoginFormValues = {
 };
 
 function Login() {
+  const { t } = useI18n();
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -92,17 +94,17 @@ function Login() {
       </div>
       <div className="content">
         <button className="authHomeBtn" onClick={() => navigate("/")}>
-          Go Home
+          {t("common.goHome")}
         </button>
-        <div className="signUp">Login</div>
-        <h2>Login to add movies to your list</h2>
+        <div className="signUp">{t("auth.loginTitle")}</div>
+        <h2>{t("auth.loginSubtitle")}</h2>
 
         <div className="forForm">
           <form className="form" onSubmit={handleLogIn}>
             <input
               type="email"
               name="email"
-              placeholder="Email Id"
+              placeholder={t("auth.emailPlaceholder")}
               autoComplete="email"
               required
               value={formValues.email}
@@ -111,7 +113,7 @@ function Login() {
             <input
               type="password"
               name="password"
-              placeholder="Password"
+              placeholder={t("auth.passwordPlaceholder")}
               autoComplete="current-password"
               required
               value={formValues.password}
@@ -123,10 +125,10 @@ function Login() {
               </p>
             )}
             <button type="submit" disabled={submitting || Boolean(providerLoading)}>
-              {submitting ? "Logging in..." : "Login"}
+              {submitting ? t("auth.loggingIn") : t("auth.loginButton")}
             </button>
             <div className="authDivider">
-              <span>or</span>
+              <span>{t("common.or")}</span>
             </div>
             <button
               type="button"
@@ -134,7 +136,9 @@ function Login() {
               onClick={() => handleProviderSignIn(googleProvider, "google")}
               disabled={submitting || Boolean(providerLoading)}
             >
-              {providerLoading === "google" ? "Connecting..." : "Continue with Google"}
+              {providerLoading === "google"
+                ? t("common.connecting")
+                : t("auth.continueGoogle")}
             </button>
             <button
               type="button"
@@ -142,10 +146,12 @@ function Login() {
               onClick={() => handleProviderSignIn(githubProvider, "github")}
               disabled={submitting || Boolean(providerLoading)}
             >
-              {providerLoading === "github" ? "Connecting..." : "Continue with GitHub"}
+              {providerLoading === "github"
+                ? t("common.connecting")
+                : t("auth.continueGitHub")}
             </button>
             <p className="authSwitch">
-              No account? <Link to="/signup">Sign up</Link>
+              {t("auth.noAccount")} <Link to="/signup">{t("auth.signUpLink")}</Link>
             </p>
           </form>
         </div>

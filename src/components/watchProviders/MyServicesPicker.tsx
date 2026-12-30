@@ -9,6 +9,7 @@ import {
 } from "../../services/watchProviders";
 import type { RootState } from "../../store/store";
 import Img from "../lazyLoadImage/Img";
+import { useI18n } from "../../i18n";
 import "./style.scss";
 
 type MyServicesPickerProps = {
@@ -17,6 +18,7 @@ type MyServicesPickerProps = {
 
 function MyServicesPicker({ onDone }: MyServicesPickerProps) {
   const { myProviders, toggleMyProvider } = useWatchRegion();
+  const { t } = useI18n();
   const { url } = useSelector((state: RootState) => state.home);
   const [catalog, setCatalog] = useState<WatchProvider[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +33,7 @@ function MyServicesPicker({ onDone }: MyServicesPickerProps) {
         if (active) setCatalog(providers);
       })
       .catch(() => {
-        if (active) setError("Could not load streaming services. Please retry.");
+        if (active) setError(t("watchProviders.servicesLoadError"));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -39,17 +41,17 @@ function MyServicesPicker({ onDone }: MyServicesPickerProps) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [t]);
 
   useEffect(() => load(), [load]);
 
   return (
     <div className="servicesPicker">
       <div className="servicesPickerHeader">
-        <span>Choose the streaming services you use</span>
+        <span>{t("watchProviders.chooseServices")}</span>
         {onDone && (
           <button type="button" className="servicesDoneBtn" onClick={onDone}>
-            Done
+            {t("common.done")}
           </button>
         )}
       </div>
@@ -65,7 +67,7 @@ function MyServicesPicker({ onDone }: MyServicesPickerProps) {
         <div className="servicesPickerError" role="alert">
           <span>{error}</span>
           <button type="button" onClick={load}>
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}

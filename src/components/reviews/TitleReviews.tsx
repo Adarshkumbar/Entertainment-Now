@@ -7,6 +7,7 @@ import { useAuth } from "../../context/AuthContext";
 import { subscribeMediaReviews } from "../../services/reviews";
 import ReviewCard from "./ReviewCard";
 import WatchLogModal from "../watchLog/WatchLogModal";
+import { useI18n } from "../../i18n";
 import "./style.scss";
 
 type TitleReviewsProps = {
@@ -26,6 +27,7 @@ const toMedia = (media?: MediaInput | null): MediaInput => ({
 
 export default function TitleReviews({ mediaKey, media }: TitleReviewsProps) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -44,17 +46,17 @@ export default function TitleReviews({ mediaKey, media }: TitleReviewsProps) {
         setLoading(false);
       },
       () => {
-        setError("Could not load reviews.");
+        setError(t("reviews.loadError"));
         setLoading(false);
       }
     );
-  }, [mediaKey]);
+  }, [mediaKey, t]);
 
   return (
     <section className="communitySection titleReviews">
       <div className="sectionHead">
         <h2>
-          Reviews &amp; ratings
+          {t("reviews.reviewsRatings")}
           {reviews.length > 0 && <span className="count">({reviews.length})</span>}
         </h2>
         {user ? (
@@ -63,7 +65,7 @@ export default function TitleReviews({ mediaKey, media }: TitleReviewsProps) {
             className="communityAction"
             onClick={() => setShowLog(true)}
           >
-            <FaPen aria-hidden="true" /> Log a watch / review
+            <FaPen aria-hidden="true" /> {t("reviews.logWatchReview")}
           </button>
         ) : (
           <button
@@ -75,7 +77,7 @@ export default function TitleReviews({ mediaKey, media }: TitleReviewsProps) {
               })
             }
           >
-            Sign in to review
+            {t("reviews.signInToReview")}
           </button>
         )}
       </div>
@@ -87,7 +89,7 @@ export default function TitleReviews({ mediaKey, media }: TitleReviewsProps) {
       )}
 
       {loading ? (
-        <p className="sectionEmpty">Loading reviews…</p>
+        <p className="sectionEmpty">{t("reviews.loading")}</p>
       ) : reviews.length ? (
         <div className="reviewList">
           {reviews.map((review) => (
@@ -95,10 +97,7 @@ export default function TitleReviews({ mediaKey, media }: TitleReviewsProps) {
           ))}
         </div>
       ) : (
-        <p className="sectionEmpty">
-          No reviews yet. Log a watch to be the first to rate or review this
-          title.
-        </p>
+        <p className="sectionEmpty">{t("reviews.noReviewsTitle")}</p>
       )}
 
       <WatchLogModal

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchDataFromApi } from "../utils/api";
+import { useI18n } from "../i18n";
 
 export type UseFetchResult<T> = {
   data: T | null;
@@ -10,6 +11,7 @@ export type UseFetchResult<T> = {
 const useFetch = <T = unknown>(
   url: string | null | undefined
 ): UseFetchResult<T> => {
+  const { locale, t } = useI18n();
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,13 +37,13 @@ const useFetch = <T = unknown>(
       .catch(() => {
         if (!active) return;
         setLoading(false);
-        setError("Something went wrong!");
+        setError(t("common.somethingWentWrong"));
       });
 
     return () => {
       active = false;
     };
-  }, [url]);
+  }, [url, locale, t]);
 
   return { data, loading, error };
 };

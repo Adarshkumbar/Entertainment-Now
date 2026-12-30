@@ -15,6 +15,7 @@ import {
   subscribeTitleComments,
 } from "../../services/reviews";
 import { getErrorMessage } from "../../utils/errors";
+import { useI18n } from "../../i18n";
 import "./style.scss";
 
 type CommentBodyProps = {
@@ -23,6 +24,7 @@ type CommentBodyProps = {
 };
 
 function CommentBody({ containsSpoilers, text }: CommentBodyProps) {
+  const { t } = useI18n();
   const [revealed, setRevealed] = useState(false);
 
   if (containsSpoilers && !revealed) {
@@ -32,7 +34,7 @@ function CommentBody({ containsSpoilers, text }: CommentBodyProps) {
         className="spoilerToggle"
         onClick={() => setRevealed(true)}
       >
-        Contains spoilers — tap to reveal
+        {t("comments.containsSpoilers")}
       </button>
     );
   }
@@ -45,7 +47,8 @@ type AvatarProps = {
 };
 
 function Avatar({ comment }: AvatarProps) {
-  const name = comment.author?.displayName || "Anonymous";
+  const { t } = useI18n();
+  const name = comment.author?.displayName || t("common.anonymous");
   if (comment.author?.photoURL) {
     return (
       <img className="commentAvatar" src={comment.author.photoURL} alt="" />
@@ -72,6 +75,7 @@ export default function CommentThread({
   emptyText,
 }: CommentThreadProps) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -89,9 +93,9 @@ export default function CommentThread({
     return subscribe(
       id,
       (data) => setComments(data),
-      () => setError("Could not load the discussion.")
+      () => setError(t("comments.loadError"))
     );
-  }, [kind, id]);
+  }, [kind, id, t]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -119,7 +123,7 @@ export default function CommentThread({
       setContainsSpoilers(false);
       setReplyTo(null);
     } catch (err) {
-      setError(getErrorMessage(err, "Could not post your comment."));
+      setError(getErrorMessage(err, t("comments.postError")));
     } finally {
       setBusy(false);
     }
@@ -136,7 +140,7 @@ export default function CommentThread({
         await deleteTitleComment(id, comment.id, user.uid);
       }
     } catch (err) {
-      setError(getErrorMessage(err, "Could not delete your comment."));
+      setError(getErrorMessage(err, t("comments.deleteError")));
     } finally {
       setBusy(false);
     }
@@ -151,7 +155,7 @@ export default function CommentThread({
     const createdAt =
       comment.createdAt && "toDate" in comment.createdAt
         ? dayjs(comment.createdAt.toDate()).format("MMM D, YYYY")
-        : "just now";
+        : t("common.justNow");
     return (
       <div
         key={comment.id}
@@ -161,7 +165,7 @@ export default function CommentThread({
         <div className="commentMain">
           <div className="commentMeta">
             <span className="author">
-              {comment.author?.displayName || "Anonymous"}
+              {comment.author?.displayName || t("common.anonymous")}
             </span>
             <span className="date">{createdAt}</span>
           </div>
@@ -176,7 +180,7 @@ export default function CommentThread({
                 className="actionBtn"
                 onClick={() => setReplyTo(comment)}
               >
-                <FaReply aria-hidden="true" /> Reply
+                <FaReply aria-hidden="true" /> {t("comments.reply")}
               </button>
             )}
             {mine && (
@@ -186,7 +190,7 @@ export default function CommentThread({
                 onClick={() => remove(comment)}
                 disabled={busy}
               >
-                <FaTrashAlt aria-hidden="true" /> Delete
+                <FaTrashAlt aria-hidden="true" /> {t("comments.delete")}
               </button>
             )}
           </div>
@@ -203,9 +207,10 @@ export default function CommentThread({
       <form className="commentForm" onSubmit={submit}>
         {replyTo && (
           <div className="replyingTo">
-            Replying to {replyTo.author?.displayName || "comment"}
+            {t("comments.replyingTo")}{" "}
+            {replyTo.author?.displayName || t("comments.commentFallback")}
             <button type="button" onClick={() => setReplyTo(null)}>
-              cancel
+              {t("comments.cancel")}
             </button>
           </div>
         )}
@@ -215,7 +220,9 @@ export default function CommentThread({
           maxLength={5000}
           rows={3}
           placeholder={
-            user ? "Add a comment…" : "Sign in to join the discussion…"
+            user
+              ? t("comments.addPlaceholder")
+              : t("comments.signInPlaceholder")
           }
           onFocus={() => {
             if (!user) {
@@ -232,10 +239,10 @@ export default function CommentThread({
               checked={containsSpoilers}
               onChange={(event) => setContainsSpoilers(event.target.checked)}
             />
-            Spoilers
+            {t("comments.spoilers")}
           </label>
           <button type="submit" className="postBtn" disabled={busy || !body.trim()}>
-            {busy ? "Posting…" : "Post"}
+            {busy ? t("comments.posting") : t("comments.post")}
           </button>
         </div>
       </form>
@@ -251,7 +258,9 @@ export default function CommentThread({
           {topLevel.map((comment) => renderComment(comment))}
         </div>
       ) : (
-        <p className="commentEmpty">{emptyText || "No comments yet. Be the first!"}</p>
+        <p className="commentEmpty">
+          {emptyText || t("comments.noComments")}
+        </p>
       )}
     </div>
   );

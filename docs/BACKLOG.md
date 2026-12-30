@@ -521,3 +521,6 @@ inconsistencies were fixed first; G1-G16 are fixed.
   Discover tabs; `/mylist` redirects into it; Header exposes one Library link;
   profile/privacy controls live in an account menu; watchlist sharing sits in
   the Library toolbar; card watchlist buttons now say Add/In Watchlist.
+- `[x]` English/Hindi localization: dependency-free i18n layer, header language
+  selector, translated pages/components/services, localized TMDB requests and
+  stats caches, localized dates/number plurals, and `docs/LOCALIZATION.md`.

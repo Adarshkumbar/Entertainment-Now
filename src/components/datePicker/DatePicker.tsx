@@ -10,6 +10,7 @@ import {
 } from "react-icons/fa";
 
 import "./style.scss";
+import { useI18n } from "../../i18n";
 
 type DatePickerProps = {
   id?: string;
@@ -26,7 +27,6 @@ type PopoverPosition = {
   width: number;
 };
 
-const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const POPOVER_HEIGHT = 356;
 const MARGIN = 8;
 
@@ -67,8 +67,16 @@ export default function DatePicker({
   onChange,
   max,
   min,
-  ariaLabel = "Choose a date",
+  ariaLabel,
 }: DatePickerProps) {
+  const { locale, t } = useI18n();
+  const resolvedAriaLabel = ariaLabel ?? t("datePicker.chooseDate");
+  const weekdayFormatter = new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+  });
+  const weekdays = Array.from({ length: 7 }, (_, index) =>
+    weekdayFormatter.format(new Date(2024, 0, 1 + index))
+  );
   const today = new Date();
   const todayISO = toISO(today);
   const maxISO = max || todayISO;
@@ -288,15 +296,17 @@ export default function DatePicker({
         aria-expanded={open}
         aria-label={
           selectedDate
-            ? `${ariaLabel}: ${dayjs(selectedDate).format("MMMM D, YYYY")}`
-            : ariaLabel
+            ? `${resolvedAriaLabel}: ${dayjs(selectedDate).format(
+                "MMMM D, YYYY"
+              )}`
+            : resolvedAriaLabel
         }
       >
         <FaCalendarAlt aria-hidden="true" />
         <span className={selectedDate ? "" : "placeholder"}>
           {selectedDate
             ? dayjs(selectedDate).format("MMM D, YYYY")
-            : "Select a date"}
+            : t("datePicker.selectDate")}
         </span>
         <FaChevronDown className="chevron" aria-hidden="true" />
       </button>
@@ -308,7 +318,7 @@ export default function DatePicker({
             ref={popoverRef}
             className="datePickerPopover"
             role="dialog"
-            aria-label={ariaLabel}
+            aria-label={resolvedAriaLabel}
             tabIndex={-1}
             style={{
               top: `${position.top}px`,
@@ -323,7 +333,7 @@ export default function DatePicker({
                 className="dpNav"
                 onClick={() => shiftMonth(-1)}
                 disabled={!canGoPrev}
-                aria-label="Previous month"
+                aria-label={t("datePicker.previousMonth")}
               >
                 <FaChevronLeft aria-hidden="true" />
               </button>
@@ -335,19 +345,23 @@ export default function DatePicker({
                 className="dpNav"
                 onClick={() => shiftMonth(1)}
                 disabled={!canGoNext}
-                aria-label="Next month"
+                aria-label={t("datePicker.nextMonth")}
               >
                 <FaChevronRight aria-hidden="true" />
               </button>
             </div>
 
             <div className="dpWeekdays" aria-hidden="true">
-              {WEEKDAYS.map((day) => (
+              {weekdays.map((day) => (
                 <span key={day}>{day}</span>
               ))}
             </div>
 
-            <div className="dpGrid" role="group" aria-label="Calendar days">
+            <div
+              className="dpGrid"
+              role="group"
+              aria-label={t("datePicker.calendarDays")}
+            >
               {days.map((date) => {
                 const iso = toISO(date);
                 const outside = date.getMonth() !== viewMonth.getMonth();
@@ -389,7 +403,7 @@ export default function DatePicker({
                 onClick={() => pick(today)}
                 disabled={todayDisabled}
               >
-                Today
+                {t("common.today")}
               </button>
             </div>
           </div>,
