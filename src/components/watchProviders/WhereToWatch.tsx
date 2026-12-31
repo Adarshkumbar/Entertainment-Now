@@ -63,23 +63,24 @@ type WhereToWatchProps = {
 
 function WhereToWatch({ mediaType, tmdbId }: WhereToWatchProps) {
   const { region, setRegion, myProviders } = useWatchRegion();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { url } = useSelector((state: RootState) => state.home);
   const [results, setResults] = useState<WatchProviderResults>({});
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
+  const error = errorKey ? t(errorKey) : "";
   const [showServices, setShowServices] = useState(false);
 
   const load = useCallback(() => {
     let active = true;
     setLoading(true);
-    setError("");
-    fetchWatchProviders(mediaType, tmdbId)
+    setErrorKey(null);
+    fetchWatchProviders(mediaType, tmdbId, locale)
       .then((data) => {
         if (active) setResults(data);
       })
       .catch(() => {
-        if (active) setError(t("watchProviders.loadError"));
+        if (active) setErrorKey("watchProviders.loadError");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -87,21 +88,21 @@ function WhereToWatch({ mediaType, tmdbId }: WhereToWatchProps) {
     return () => {
       active = false;
     };
-  }, [mediaType, tmdbId, t]);
+  }, [locale, mediaType, tmdbId]);
 
   useEffect(() => load(), [load]);
 
-  const regionOptions = useMemo(() => {
-    const codes = new Set([
+  const regionCodes = [
+    ...new Set([
       ...WATCH_REGIONS.map((item) => item.code),
       region,
       ...Object.keys(results || {}),
-    ]);
-    return [...codes]
-      .filter(Boolean)
-      .sort()
-      .map((code) => ({ code, name: regionName(code) }));
-  }, [region, results]);
+    ]),
+  ];
+  const regionOptions = regionCodes
+    .filter(Boolean)
+    .sort()
+    .map((code) => ({ code, name: regionName(code) }));
 
   const grouped = useMemo(
     () => groupProviders(results?.[region]),

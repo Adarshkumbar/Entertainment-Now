@@ -359,25 +359,27 @@ export default function PublicProfile() {
                       {canReadLibrary && (
                         <>
                           <span>
-                            {stats.watched ?? 0} {t("profile.statWatched")}
+                            {tp("plural.watchedTitle", stats.watched ?? 0)}
                           </span>
                           <span>
-                            {stats.watchlist ?? 0} {t("profile.statWatchlist")}
+                            {tp("plural.watchlistItem", stats.watchlist ?? 0)}
                           </span>
                           <span>
-                            {stats.ratings ?? 0} {t("profile.statRatings")}
+                            {tp("plural.rating", stats.ratings ?? 0)}
                           </span>
                         </>
                       )}
                       {canReadReviews && (
                         <span>
-                          {stats.reviews ?? 0} {t("profile.statReviews")}
+                          {tp("plural.review", stats.reviews ?? 0)}
                         </span>
                       )}
                       {canReadLists && (
                         <span>
-                          {isOwner ? stats.lists ?? lists.length : lists.length}{" "}
-                          {t("profile.statLists")}
+                          {tp(
+                            "plural.list",
+                            isOwner ? stats.lists ?? lists.length : lists.length
+                          )}
                         </span>
                       )}
                     </div>

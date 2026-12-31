@@ -7,7 +7,7 @@ import Typewriter from "typewriter-effect";
 import Header from "../../components/header/Header";
 import { useI18n } from "../../i18n";
 const Contacts = () => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <>
       <Header />
@@ -15,6 +15,7 @@ const Contacts = () => {
         <div className="contact">
           <div className="title text-gradient">
             <Typewriter
+              key={locale}
               options={{
                 strings: [t("contact.greeting"), " ADARSH KUMBAR "],
                 autoStart: true,

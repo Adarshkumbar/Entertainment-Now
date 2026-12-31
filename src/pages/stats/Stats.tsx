@@ -36,6 +36,7 @@ import type { StatsData, TitleDetails } from "../../services/stats";
 import type { ApiConfigurationUrls } from "../../store/homeSlice";
 import type { RootState } from "../../store/store";
 import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/locales/en";
 
 type BarListItem = {
   label?: string;
@@ -121,13 +122,14 @@ export default function Stats() {
   const [details, setDetails] = useState<Record<string, TitleDetails>>({});
   const [loading, setLoading] = useState(true);
   const [enriching, setEnriching] = useState(false);
-  const [error, setError] = useState("");
+  const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
+  const error = errorKey ? t(errorKey) : "";
   const [year, setYear] = useState<number | null>(null);
 
   useEffect(() => {
     if (!user?.uid) return undefined;
     setLoading(true);
-    setError("");
+    setErrorKey(null);
     return subscribeStatsData(
       user.uid,
       (next) => {
@@ -135,11 +137,11 @@ export default function Stats() {
         setLoading(false);
       },
       () => {
-        setError(t("stats.loadError"));
+        setErrorKey("stats.loadError");
         setLoading(false);
       }
     );
-  }, [user?.uid, t]);
+  }, [user?.uid]);
 
   const mediaItems = useMemo(
     () => uniqueMediaKeys(data.library, data.diary),
@@ -367,7 +369,7 @@ export default function Stats() {
                       >
                         {value}
                         <span>
-                          {yearLogCounts[value] || 0} {t("stats.logs")}
+                          {tp("plural.log", yearLogCounts[value] || 0)}
                         </span>
                       </button>
                     ))}
@@ -425,9 +427,8 @@ export default function Stats() {
                     <>
                       <div className="reviewHighlights">
                         <span>
-                          <strong>{stats.watches}</strong>{" "}
-                          {t("stats.watchesBullet")} {stats.uniqueTitles}{" "}
-                          {t("stats.titles")}
+                          {tp("plural.watch", stats.watches)} ·{" "}
+                          {tp("plural.title", stats.uniqueTitles)}
                         </span>
                         <span>
                           <strong>

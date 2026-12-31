@@ -13,7 +13,7 @@ import type {
 import { itemKey, RATING_MAX, RATING_MIN } from "./media";
 import { subscribeLibrary } from "./library";
 import { subscribeUserDiary } from "./reviews";
-import { getLocale, getTmdbLanguage, t } from "../i18n";
+import { getDayjsLocale, getLocale, getTmdbLanguage, t } from "../i18n";
 import type { Locale } from "../i18n";
 
 const cacheKeyFor = (locale: string) => `enow:titleDetails:v2:${locale}`;
@@ -446,7 +446,7 @@ export const buildStats = ({
   const monthCounts: StatsMonthCount[] = Array.from(
     { length: 12 },
     (_, index) => ({
-      label: dayjs().locale(locale).month(index).format("MMM"),
+      label: dayjs().locale(getDayjsLocale(locale)).month(index).format("MMM"),
       count: 0,
     })
   );

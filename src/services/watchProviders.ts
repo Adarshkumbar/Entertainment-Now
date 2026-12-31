@@ -1,6 +1,7 @@
 import { fetchDataFromApi } from "../utils/api";
 import type { MediaType } from "../types/domain";
-import { t } from "../i18n";
+import { getLocale, getTmdbLanguage, t } from "../i18n";
+import type { Locale } from "../i18n";
 import type { TranslationKey } from "../i18n/locales/en";
 
 export interface WatchRegion {
@@ -261,15 +262,17 @@ export const providerLogoUrl = (
 /** Fetch watch providers for a single title; cached for the current session. */
 export const fetchWatchProviders = async (
   mediaType: MediaType | string | null | undefined,
-  tmdbId: number | string | null | undefined
+  tmdbId: number | string | null | undefined,
+  locale: Locale = getLocale()
 ): Promise<WatchProviderResults> => {
   if (!mediaType || !tmdbId) return {};
-  const key = `${mediaType}_${tmdbId}`;
+  const key = `${locale}_${mediaType}_${tmdbId}`;
   const cached = resultsCache.get(key);
   if (cached) return cached;
 
   const request = fetchDataFromApi<{ results?: WatchProviderResults }>(
-    `/${mediaType}/${tmdbId}/watch/providers`
+    `/${mediaType}/${tmdbId}/watch/providers`,
+    { language: getTmdbLanguage(locale) }
   ).then((res) => res?.results || {});
 
   resultsCache.set(key, request);
@@ -291,12 +294,17 @@ export const fetchProviderCatalog = async (
   return dedupeProviders(res?.results);
 };
 
-export const fetchCombinedProviderCatalog = async (): Promise<
-  WatchProvider[]
-> => {
+export const fetchCombinedProviderCatalog = async (
+  locale: Locale = getLocale()
+): Promise<WatchProvider[]> => {
+  const language = getTmdbLanguage(locale);
   const [movies, tv] = await Promise.all([
-    fetchDataFromApi<{ results?: WatchProvider[] }>("/watch/providers/movie"),
-    fetchDataFromApi<{ results?: WatchProvider[] }>("/watch/providers/tv"),
+    fetchDataFromApi<{ results?: WatchProvider[] }>("/watch/providers/movie", {
+      language,
+    }),
+    fetchDataFromApi<{ results?: WatchProvider[] }>("/watch/providers/tv", {
+      language,
+    }),
   ]);
   return dedupeProviders([
     ...(movies?.results || []),

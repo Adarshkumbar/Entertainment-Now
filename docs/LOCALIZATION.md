@@ -12,8 +12,9 @@ a lightweight, dependency-free i18n layer.
   `Record<TranslationKey, string>` so missing or extra keys fail typechecking.
 - `src/i18n/index.ts` owns locale state (`en`, `hi`, `ja`, `ko`, `zh`, `es`,
   `fr`), persistence under `enow:locale`, translation helpers (`t`, `tp`,
-  `useI18n`), dayjs/document updates (`zh` maps to dayjs `zh-cn`), and the TMDB
-  language map (`en-US`, `hi-IN`, `ja-JP`, `ko-KR`, `zh-CN`, `es-ES`, `fr-FR`).
+  `useI18n`), dayjs/document updates (`zh` maps to dayjs `zh-cn` through
+  `getDayjsLocale`), and the TMDB language map (`en-US`, `hi-IN`, `ja-JP`,
+  `ko-KR`, `zh-CN`, `es-ES`, `fr-FR`).
 - Browser locale detection uses the primary language code (for example
   `ja-JP` -> `ja`, `zh-CN` -> `zh`, `es-MX` -> `es`) and falls back to `en`.
 - The header language selector sets the locale; React views subscribe through
@@ -39,16 +40,20 @@ a lightweight, dependency-free i18n layer.
 
 ## Dates and TMDB data
 
-- `setLocale` updates dayjs (`dayjs.locale(locale)`), `<html lang>`, and
+- `setLocale` updates dayjs via `getDayjsLocale(locale)`, `<html lang>`, and
   `document.documentElement.dir`.
 - `fetchDataFromApi` sends the active TMDB language unless the caller overrides
-  `language`. `useFetch` and page data effects depend on `locale` so requests
-  refetch after a language change.
+  `language`. `useFetch`, Explore, and watch-provider components depend on
+  `locale` so requests refetch after a language change.
 - Stats title-details caches (memory and localStorage) are scoped by locale
   (`enow:titleDetails:v2:<locale>`) and fetch with that locale so cached genre
   names do not leak across languages.
+- Watch-provider results are cached per locale (`<locale>_<type>_<id>`), and
+  the provider catalog is fetched with the active locale.
 - Region names in `src/services/watchProviders.ts` are localized through
   `watchRegions.*` keys while region codes remain stable.
+- Value-bearing counts use `tp()` (for example watches, logs, ratings, reviews,
+  and lists) so English and inflected languages get the right plural form.
 
 ## Verification
 

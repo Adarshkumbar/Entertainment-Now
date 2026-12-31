@@ -3,13 +3,62 @@
 .castSection {
     position: relative;
     margin-bottom: 50px;
+    .contentWrapper {
+        position: relative;
+    }
     .sectionHeading {
         font-size: 24px;
         color: white;
         margin-bottom: 25px;
     }
+    .castArrow {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.45);
+        color: white;
+        font-size: 26px;
+        position: absolute;
+        top: 44%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        opacity: 0.9;
+        z-index: 2;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        transition: opacity 0.2s ease, background-color 0.2s ease,
+            color 0.2s ease;
+        @include md {
+            display: flex;
+        }
+        &:hover:not(:disabled) {
+            opacity: 1;
+            background: rgba(0, 0, 0, 0.75);
+            color: var(--orange);
+        }
+        &:focus-visible {
+            outline: 2px solid var(--orange);
+            outline-offset: 2px;
+        }
+        &:disabled {
+            opacity: 0;
+            pointer-events: none;
+        }
+    }
+    .castArrowLeft {
+        left: 4px;
+    }
+    .castArrowRight {
+        right: 4px;
+    }
     .listItems {
         display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: flex-start;
         gap: 20px;
         overflow-x: auto;
         overflow-y: hidden;
@@ -19,6 +68,10 @@
         @include md {
             margin: 0;
             padding: 0;
+        }
+        &:focus-visible {
+            outline: 2px solid var(--orange);
+            outline-offset: 4px;
         }
         .listItem {
             text-align: center;

@@ -13,7 +13,7 @@ import type { RootState } from "../../../store/store";
 import type { TmdbMedia } from "../../../types/tmdb";
 import { useI18n } from "../../../i18n";
 const HeroBanner = () => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [background, setBackground] = useState(""); // sets background img of HOME PAGE
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
@@ -67,6 +67,7 @@ const HeroBanner = () => {
         <div className="heroBannerContent">
           <span className="title">
             <Typewriter
+              key={locale}
               options={{
                 strings: ["❤️", ` ${t("home.heroWelcome")}`],
                 autoStart: true,

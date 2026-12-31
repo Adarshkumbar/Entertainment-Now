@@ -11,7 +11,7 @@ import { fetchDataFromApi } from "../../utils/api";
 import type { ApiParams } from "../../utils/api";
 import type { TmdbGenre, TmdbMedia } from "../../types/tmdb";
 import { useWatchRegion } from "../../context/WatchRegionContext";
-import { useI18n } from "../../i18n";
+import { getTmdbLanguage, useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n/locales/en";
 
 import MovieCard from "../../components/movieCard/MovieCard";
@@ -56,17 +56,18 @@ const sortbyData: SortOption[] = [
 ];
 
 const Explore = () => {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [data, setData] = useState<ExploreResponse | null>(null);
   const [pageNum, setPageNum] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [genre, setGenre] = useState<MultiValue<TmdbGenre> | null>(null);
-  const [sortby, setSortby] = useState<SingleValue<SortOptionLabel>>(null);
-  const sortOptions = useMemo<SortOptionLabel[]>(
-    () => sortbyData.map(({ value, labelKey }) => ({ value, label: t(labelKey) })),
-    [t]
+  const [sortbyValue, setSortbyValue] = useState<string | null>(null);
+  const sortOptions: SortOptionLabel[] = sortbyData.map(
+    ({ value, labelKey }) => ({ value, label: t(labelKey) })
   );
+  const sortby =
+    sortOptions.find((option) => option.value === sortbyValue) ?? null;
   const [onlyMyServices, setOnlyMyServices] = useState(false);
   const [showServices, setShowServices] = useState(false);
   const { mediaType } = useParams();
@@ -89,6 +90,20 @@ const Explore = () => {
     `/genre/${mediaType}/list`
   );
 
+  useEffect(() => {
+    if (!genresData?.genres) return;
+    setGenre((prev) =>
+      prev
+        ? prev.map(
+            (item) =>
+              genresData.genres?.find(
+                (genreItem) => genreItem.id === item.id
+              ) ?? item
+          )
+        : prev
+    );
+  }, [genresData]);
+
   const fetchInitialData = useCallback(() => {
     const requestId = ++requestIdRef.current;
     setLoading(true);
@@ -96,6 +111,7 @@ const Explore = () => {
     fetchDataFromApi<ExploreResponse>(`/discover/${mediaType}`, {
       ...filtersRef.current,
       ...serviceParams,
+      language: getTmdbLanguage(locale),
     })
       .then((res) => {
         if (requestId !== requestIdRef.current) return;
@@ -110,7 +126,7 @@ const Explore = () => {
       .finally(() => {
         if (requestId === requestIdRef.current) setLoading(false);
       });
-  }, [mediaType, serviceParams, t]);
+  }, [locale, mediaType, serviceParams, t]);
 
   const fetchNextPageData = () => {
     const requestId = requestIdRef.current;
@@ -118,6 +134,7 @@ const Explore = () => {
     fetchDataFromApi<ExploreResponse>(`/discover/${mediaType}`, {
       ...filtersRef.current,
       ...serviceParams,
+      language: getTmdbLanguage(locale),
       page: pageNum,
     })
       .then((res) => {
@@ -141,7 +158,7 @@ const Explore = () => {
 
   useEffect(() => {
     filtersRef.current = {};
-    setSortby(null);
+    setSortbyValue(null);
     setGenre(null);
   }, [mediaType]);
 
@@ -170,7 +187,7 @@ const Explore = () => {
     selectedItem: SingleValue<SortOptionLabel>,
     action: ActionMeta<SortOptionLabel>
   ) => {
-    setSortby(selectedItem);
+    setSortbyValue(selectedItem?.value ?? null);
     if (action.action !== "clear" && selectedItem) {
       filtersRef.current.sort_by = selectedItem.value;
     } else {

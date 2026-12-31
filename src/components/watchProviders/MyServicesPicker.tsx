@@ -10,6 +10,7 @@ import {
 import type { RootState } from "../../store/store";
 import Img from "../lazyLoadImage/Img";
 import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/locales/en";
 import "./style.scss";
 
 type MyServicesPickerProps = {
@@ -18,22 +19,23 @@ type MyServicesPickerProps = {
 
 function MyServicesPicker({ onDone }: MyServicesPickerProps) {
   const { myProviders, toggleMyProvider } = useWatchRegion();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { url } = useSelector((state: RootState) => state.home);
   const [catalog, setCatalog] = useState<WatchProvider[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
+  const error = errorKey ? t(errorKey) : "";
 
   const load = useCallback(() => {
     let active = true;
     setLoading(true);
-    setError("");
-    fetchCombinedProviderCatalog()
+    setErrorKey(null);
+    fetchCombinedProviderCatalog(locale)
       .then((providers) => {
         if (active) setCatalog(providers);
       })
       .catch(() => {
-        if (active) setError(t("watchProviders.servicesLoadError"));
+        if (active) setErrorKey("watchProviders.servicesLoadError");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -41,7 +43,7 @@ function MyServicesPicker({ onDone }: MyServicesPickerProps) {
     return () => {
       active = false;
     };
-  }, [t]);
+  }, [locale]);
 
   useEffect(() => load(), [load]);
 

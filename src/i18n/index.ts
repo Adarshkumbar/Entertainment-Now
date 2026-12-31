@@ -94,8 +94,11 @@ let currentLocale: Locale = detectLocale();
 const listeners = new Set<() => void>();
 const pluralRules = new Map<Locale, Intl.PluralRules>();
 
+export const getDayjsLocale = (locale: Locale = currentLocale): string =>
+  DAYJS_LOCALES[locale];
+
 const applyLocale = (locale: Locale) => {
-  dayjs.locale(DAYJS_LOCALES[locale]);
+  dayjs.locale(getDayjsLocale(locale));
   if (typeof document === "undefined") return;
   const meta = LOCALES.find((item) => item.code === locale) ?? LOCALES[0];
   document.documentElement.lang = locale;
