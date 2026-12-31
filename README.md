@@ -1,16 +1,16 @@
 # Entertainment Now
 
-A movie & TV show discovery app built with **React + Vite**, powered by the
-[TMDB API](https://developer.themoviedb.org/), with **Firebase Authentication**,
-a **Firestore-backed personal watchlist** ("My List"), and an auth-verified
-**AI backend** ready for chat + recommendations.
+A personal movie & TV tracker and discovery app built with **React + Vite +
+TypeScript**, powered by the [TMDB API](https://developer.themoviedb.org/), with
+**Firebase Authentication**, a **Firestore-backed library and diary**, public
+profiles, and an auth-verified **AI backend** for chat and recommendations.
 
 [Live Demo](https://entertainmentnow.netlify.app/)
 
 ![React](https://img.shields.io/badge/React-18-61dafb)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6)
 ![Vite](https://img.shields.io/badge/Vite-4-646cff)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth%20%2B%20Firestore-ffca28)
-![TypeScript](https://img.shields.io/badge/Backend-TypeScript%20%2F%20Node-3178c6)
 
 > **For AI coding agents:** read [`AGENTS.md`](AGENTS.md) first and follow its
 > required coding-agent workflow. Task-specific guidance lives in
@@ -19,27 +19,31 @@ a **Firestore-backed personal watchlist** ("My List"), and an auth-verified
 
 ## Features
 
-- Browse **Trending**, **Top Rated**, **Popular**, **Animation**, and **Upcoming**
+- Browse **Trending**, **Top Rated**, **Animation**, **Popular**, and **Upcoming**
   titles with day/week and movie/TV toggles (Upcoming is movie-only).
 - Rich **title details**: overview, rating, cast, crew, production companies,
   official trailers (YouTube), similar titles, and recommendations.
-- **Rate, favorite, log and discuss**: 0.5–10 ratings, favorites, a watch-log
-  modal with reviews and spoiler flags, review discussions, and title-level
-  threads.
-- **Explore** with multi-genre filters and sorting, plus infinite scroll.
-- **Search** across movies and TV with infinite scroll.
-
+- **Library hub** at `/lists`: Library, Diary, My Lists, and Discover tabs with
+  watch status, 0.5–10 ratings, favorites, likes, private notes/tags, and
+  filtering by your streaming services.
+- **Watch logging and reviews**: dated diary entries with rewatches, optional
+  public reviews with spoiler flags, votes, review comments, and title-level
+  discussions.
+- **Curated lists** at `/lists`: public/private, ranked or unranked collections
+  with item notes, reordering, and links from title pages.
+- **Public profiles** at `/u/:uid`: visibility-aware Library, Diary, Reviews, and
+  Lists tabs, profile stats, owner preview states, and separate section privacy
+  controls.
+- **Stats** at `/stats`: all-time and yearly metrics, monthly activity,
+  genre/decade/rating charts, and a private Year in Review.
+- **Shareable top-10 watchlist** at `/list/:shareId`: a reusable, revocable
+  public snapshot.
 - **Where to watch**: streaming, free, rent, and buy providers by region on every
-  title page, with a persisted region and "my services" selection plus an
-  "available on my services" filter in Explore and My List.
+  title page, with persisted region and "my services" preferences plus an
+  "available on my services" filter in Explore and the Library hub.
+- **Explore** with multi-genre filters, sorting, and infinite scroll; **Search**
+  across movies and TV with infinite scroll.
 - **Authentication** via Firebase: email/password, Google, and GitHub sign-in.
-- **My List**: bookmark any title, then manage it from a library dashboard with
-  **All / Watchlist / Watching / Watched / Dropped / Favorites / Rated / Diary**
-  tabs, a public/private profile toggle, an identity editor, and a reusable,
-  revocable **shareable public top-10 watchlist** link.
-- **Personal library data layer**: watch status, 0.5–10 ratings, favorites,
-  likes, private notes/tags, a diary/watch log with rewatches, reviews, review
-  and title-level comments, and curated public/private lists with in-app UI.
 - **Localization** in seven languages (English, Hindi, Japanese, Korean,
   Simplified Chinese, Spanish, French) with a persisted header selector,
   localized TMDB metadata, dates, and pluralization; see
@@ -51,8 +55,8 @@ a **Firestore-backed personal watchlist** ("My List"), and an auth-verified
 
 ## Tech stack
 
-**Frontend:** React 18 · Vite 4 · React Router 6 · Redux Toolkit · Axios ·
-Firebase (Auth + Firestore) · SCSS · react-select · react-player
+**Frontend:** React 18 · Vite 4 · TypeScript 6 · React Router 6 · Redux Toolkit ·
+Axios · Firebase (Auth + Firestore) · SCSS · react-select · react-player · dayjs
 
 **Backend:** TypeScript on Netlify Functions (Node runtime) · Vercel AI SDK
 (OpenAI-compatible) · `jose` for Firebase ID-token verification
@@ -105,7 +109,7 @@ mock data, so you can build the UI first and add real keys later.
 
    …or paste the contents of `firestore.rules` into the Firestore Rules editor
    in the console. The composite indexes live in `firestore.indexes.json` and
-   are required by the library, reviews and lists queries.
+   are required by the library, reviews, and lists queries.
 
 ### 4. Run
 
@@ -120,7 +124,7 @@ The AI endpoints are Netlify Functions, so to run them locally use the Netlify
 CLI (it serves the app **and** the functions/redirects):
 
 ```bash
-npx netlify dev
+npx netlify-cli@latest dev --site entertainmentnow
 ```
 
 ## AI backend
@@ -146,9 +150,9 @@ netlify/
 | `/api/recommend` | POST | `Authorization: Bearer <firebase-id-token>` | `{ items?, prompt?, limit? }` | `{ source, recommendations[] }` |
 
 Unwired client helpers (ready for a future UI) live in
-[`src/services/ai.js`](src/services/ai.js):
+[`src/services/ai.ts`](src/services/ai.ts):
 
-```js
+```ts
 import { streamChat, recommend } from "./services/ai";
 
 // Streaming chat
@@ -183,14 +187,15 @@ const { source, recommendations } = await recommend({
 ## Data model
 
 User data lives in Firestore. Every title is keyed as
-`"<mediaType>_<tmdbId>"` (e.g. `movie_550`).
+`"<mediaType>_<tmdbId>"` (e.g. `movie_550`). See
+[`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) for full field-level details.
 
 | Collection | Purpose |
 | --- | --- |
-| `users/{uid}` | profile (`isPublic`, bio) + denormalized `stats` counters |
+| `users/{uid}` | profile (`isPublic`, `visibility`, `displayName`, `bio`, `photoURL`) + denormalized `stats` |
 | `users/{uid}/library/{mediaKey}` | one doc per title: `status` (`watchlist`/`watching`/`watched`/`dropped`), `favorite`, `liked`, `rating` (0.5–10 half points), `note`, `tags`, watch timestamps |
-| `users/{uid}/diary/{entryId}` | watch log; each watch/rewatch with date, rating, and optional review |
-| `reviews/{entryId}` | public review created from a diary entry (multiple per title allowed) |
+| `users/{uid}/diary/{entryId}` | dated watch log; each watch/rewatch with rating, review, and tags |
+| `reviews/{reviewId}` | public review created from a diary entry (multiple per title allowed), with votes/comments subcollections |
 | `reviews/{reviewId}/comments/{id}` | comments + one-level replies on a review |
 | `media/{mediaKey}/comments/{id}` | title-level discussion threads |
 | `lists/{listId}` + `/items/{mediaKey}` | curated public/private lists, ordered items |
@@ -198,12 +203,12 @@ User data lives in Firestore. Every title is keyed as
 
 - Watch history (`watchedAt`, `lastWatchedAt`, `rewatchCount`) is derived from
   diary entries; rating or changing status alone never creates watch history.
-- `library` and `diary` are readable by others only when the profile's
-  `isPublic` flag is `true`; `reviews` and comments are public.
-- Client services: [`library.js`](src/services/library.js),
-  [`reviews.js`](src/services/reviews.js), [`lists.js`](src/services/lists.js),
-  [`users.js`](src/services/users.js), [`media.js`](src/services/media.js),
-  [`watchProviders.js`](src/services/watchProviders.js).
+- Public library and diary reads require `isPublic == true` and the matching
+  `visibility` section not set to `false`; reviews, public lists, and shares are
+  public. Notes and tags are never rendered on public views.
+- Client services live in [`src/services`](src/services): `library.ts`,
+  `reviews.ts`, `lists.ts`, `users.ts`, `media.ts`, `watchProviders.ts`,
+  `myList.ts`, `stats.ts`, and `ai.ts`.
 - **Migration:** on first sign-in after upgrading, `migrateLegacyList` copies any
   old `users/{uid}/list` docs into `library` (as watchlist entries) and removes
   the legacy docs. It is idempotent and stores a flag on the profile.
@@ -223,26 +228,27 @@ User data lives in Firestore. Every title is keyed as
 - **Secrets are never committed.** `.env` is git-ignored; `.env.example` contains
   placeholders only.
 - **Firestore Security Rules** (`firestore.rules`) enforce that only the owner
-  writes their profile, library, diary, reviews, comments and lists. Library and
-  diary reads are public only when `users/{uid}.isPublic` is `true`; reviews and
-  comments are public; list items follow their parent list's visibility. Ratings
-   are validated to the 0.5–10 half-point scale, along with profile `stats`,
-   media identity, and diary `watchedOn`; default deny covers everything else.
-   A review author can delete child votes/comments during cascade cleanup.
-   Public share snapshots are read-only, owner-managed, and revocable.
+  writes their profile, library, diary, reviews, comments, and lists. Library and
+  diary reads are public only when `users/{uid}.isPublic` is `true` and the
+  matching `visibility` section is enabled; reviews and comments are public; list
+  items follow their parent list's visibility. Ratings are validated to the
+  0.5–10 half-point scale, along with profile `stats`, media identity, and diary
+  `watchedOn`; default deny covers everything else. A review author can delete
+  child votes/comments during cascade cleanup. Public share snapshots are
+  read-only, owner-managed, and revocable.
 - **Firebase web config is public by design** — it only identifies the project.
   Protect it by restricting the API key (Google Cloud console), enabling App
   Check, and keeping strict Firestore rules. Do **not** treat it as a secret.
 
-> ⚠️ **Rotate the TMDB token** if it was ever committed to git history. A token
-> was present in this repository's history; treat it as compromised and create
-> a new one.
+> ⚠️ **Rotate the TMDB token** if it was ever committed to history. A token was
+> present in this repository's history; treat it as compromised and create a new
+> one.
 
 ## Deploying to Netlify
 
 `netlify.toml` configures the build, functions directory, SPA fallback, the
 `/api/tmdb` / `/api/chat` / `/api/recommend` redirects, and security headers.
-The build script runs a backend type-check (`tsc`) before `vite build`.
+The build script runs frontend and server type-checks before `vite build`.
 
 1. Deploy via the Netlify CLI (this site is CLI-deployed, not Git-linked by
    default): `npx netlify-cli@latest deploy --build --prod --context production --site entertainmentnow`.
@@ -260,27 +266,31 @@ The build script runs a backend type-check (`tsc`) before `vite build`.
 
 ```
 src/
-  components/        reusable UI (carousel, cards, header, add-to-list button…)
-  context/           AuthContext (Firebase auth state), WatchRegionContext
+  components/        reusable UI grouped by feature
+  context/           AuthContext, WatchRegionContext
   hooks/             useFetch
   i18n/              locale catalogs, detection, translation helpers
-  pages/             home, details, explore, search, myList, reviews, contact, 404
-  services/          library, reviews, lists, users, media, watchProviders, myList, ai
+  pages/             home, details, explore, searchResult, library, lists,
+                     myList, profile, reviews, stats, contact, 404
+  services/          library, reviews, lists, users, media, watchProviders,
+                     myList, stats, ai
   store/             Redux Toolkit slice
-  utils/             api client, firebase config, auth error mapping
+  types/             shared domain and TMDB types plus local declarations
+  utils/             api client, firebase config, auth/error helpers
 netlify/
   functions/         tmdb, chat, recommend (TypeScript serverless functions)
   lib/               env, http, auth (token verification), ai (model + mocks)
 firestore.rules          Firestore security rules
 firestore.indexes.json   Firestore composite indexes
 netlify.toml             build, functions, redirects, headers
-tsconfig.server.json backend TypeScript config
+tsconfig.json            frontend TypeScript config
+tsconfig.server.json     server TypeScript config
 ```
 
 ## Verification
 
 ```bash
-npm run typecheck   # backend TypeScript
+npm run typecheck   # frontend + server TypeScript
 npm run lint        # frontend ESLint
 npm run build       # typecheck + production build
 npm run test:rules  # Firestore rules tests against the emulator (requires Java)
@@ -288,8 +298,11 @@ npm run test:rules  # Firestore rules tests against the emulator (requires Java)
 
 ## Roadmap
 
-See [`docs/BACKLOG.md`](docs/BACKLOG.md) for the current prioritized roadmap.
-`PROJECT_ANALYSIS.md` is a historical June 2023 analysis, not current truth.
+See [`docs/BACKLOG.md`](docs/BACKLOG.md) for the prioritized roadmap. The next
+planned feature is **#10 Import/export**, specified in
+[`docs/IMPORT_EXPORT.md`](docs/IMPORT_EXPORT.md). For the December 2026
+competitor review and the reasoning behind priorities, see
+[`docs/COMPETITOR_RESEARCH.md`](docs/COMPETITOR_RESEARCH.md).
 
 ## Acknowledgements
 

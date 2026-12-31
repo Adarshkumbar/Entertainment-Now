@@ -13,35 +13,39 @@ task/spec markdown instead of reimplementing it.
 - `[~]` in progress
 - `[x]` done
 
+## Next up
+
+- **#10 Import/export (Letterboxd-compatible CSV)** is the next unchecked High
+  priority task. See [`IMPORT_EXPORT.md`](IMPORT_EXPORT.md) for the delivery
+  spec and phased increments.
+- **#8 TV episode tracking and release calendar** is the highest-priority feature
+  gap after #10. See the competitor research for the evidence.
+
 ## Research notes (December 2026)
 
-Compared with Letterboxd, Trakt, Simkl, Serializd, JustWatch, Limelight, and
-Reelgood:
+See [`COMPETITOR_RESEARCH.md`](COMPETITOR_RESEARCH.md) for the full
+comparison matrix, dated findings, and sources. Key conclusions:
 
 - Table stakes we already have: dated diary, half-point ratings, public reviews
-  with votes/comments, watchlist, where-to-watch by region/my services, plus the
-  core library controls shipped in PR #7 (status, likes, notes/tags, diary edit).
-- 2026 market signals: TV Time shut down on July 15, 2026; Trakt made new API
-  apps VIP-only and blocked Simkl's API import; Trakt doubled VIP pricing and
-  capped free watchlists/lists/connected apps. **CSV/ZIP import + export is now
-  table stakes**, not a nice-to-have (bump #10 to High).
-- Competitor baseline: episode check-offs, next-episode state, air-date calendar
-  and alerts (Trakt, Simkl, Serializd, Moviebase, Limelight); public profiles,
-  follows/friends activity, curated and smart lists (Letterboxd, Trakt, Simkl);
-  all-time stats, heatmaps, streaks, and year/month in review (Simkl free,
-  Letterboxd Pro, Trakt VIP); JustWatch-style service arrival alerts.
-- 2026 competitor direction: Trakt's "Why this?", Mixtape, Smart Lists templates,
-  granular sharing controls, follow suggestions, and opt-in AI/MCP; Letterboxd's
-  Year in Review (≥10 dated logs) and streaming filters.
-- Sources: https://roadmap.trakt.tv/roadmap,
-  https://roadmap.trakt.tv/changelog/rocket-trakt-product-update-november-2026,
-  https://letterboxd.com/journal/2026-year-in-review-faq/,
-  https://letterboxd.com/pro/,
-  https://www.omniphile.app/blog/simkl-vs-trakt,
-  https://trackpile.io/compare/trakt-alternatives,
-  https://www.thelimelight.app/best-movie-tracker-apps,
-  https://getrefract.app/best-cross-media-tracker,
-  https://www.resetera.com/threads/following-the-tv-time-shutdown-letterboxd-confirms-they-are-still-working-on-adding-tv-shows-to-their-platform.1567171/.
+  with votes/comments, watchlist, where-to-watch by region/my services, public
+  profiles/lists, and all-time/yearly stats with a private Year in Review.
+- 2026 market signals: TV Time shut down after July 15, 2026; Trakt raised VIP
+  pricing, capped free lists/watchlists/connected apps and media-server sync, and
+  changed third-party API rules; Simkl limits Trakt/TV Time imports to PRO/VIP.
+  **Free CSV/ZIP import and export is now table stakes**, so #10 remains the next
+  task.
+- Largest functional gap: episode/season progress, next-episode state, release
+  calendars, and alerts (Trakt, Simkl, Serializd, JustWatch, Reelgood). Letterboxd
+  remains films-only. Bump #8 to High.
+- Retention and discovery patterns: recurring Year/Month in Review (Letterboxd,
+  Trakt, Simkl), explainable recommendations and mood mixing (Trakt's "Why
+  this?" and Mixtape), smart-list templates/recipes, and watchlist availability
+  alerts. These map to #18, #5, #4, #11, and #12.
+- Social/planning patterns: follows/activity feeds, reviews at episode and season
+  level, list collaboration, and group "what should we watch" decisions. These
+  keep #6 and #7 at Medium.
+- Avoid copying subscription gating or building automatic scrobbling first:
+  scrobbling needs a separate backend/security design, so #17 is Low for now.
 
 ## Existing-feature gaps (fix before new features)
 
@@ -225,15 +229,15 @@ inconsistencies were fixed first; G1-G16 are fixed.
 ### 1. Curated lists UI - High
 
 - Status: `[x]` (PR #9)
-- Why: `src/services/lists.js`, `firestore.rules`, and composite indexes are
-  complete, yet zero UI imports them. Public/private curated lists are central
-  to Letterboxd and Trakt.
-- Shipped: `/lists` (My lists + Discover), `/lists/:listId` (ranked item order,
-  notes, reorder, remove), create/edit modals, and entry points in Header,
-  My List, and TitleActions.
+- Why: `src/services/lists.ts`, `firestore.rules`, and composite indexes existed,
+  but no UI imported them. Public/private curated lists are central to
+  Letterboxd and Trakt.
+- Shipped: My Lists and Discover tabs in the Library hub, `/lists/:listId`
+  (ranked item order, notes, reorder, remove), create/edit modals, and entry
+  points in Header, the Library hub, and TitleActions.
 - Includes: create/edit/delete public/private ranked or unranked lists,
   add/remove/reorder items with per-item notes, list detail route, and entry
-  points from Details and My List.
+  points from Details and the Library hub.
 - Acceptance: list and item visibility follows `lists/{listId}.isPublic`; ordering
   persists; signed-out users see public lists only; no new rules/indexes needed.
 
@@ -281,29 +285,35 @@ inconsistencies were fixed first; G1-G16 are fixed.
 
 - Status: `[ ]`
 - Why: watchlists get long; a fast personal pick reduces scrolling (Trakt
-  Mixtape, Seenit, FlickPicker).
+  Mixtape, Reelgood Roulette, FlickPicker). Trakt's 2026 Mixtape mixes a few
+  liked titles into swappable suggestions rather than only filtering a list.
 - Includes: pick from the signed-in user's watchlist/library using mood, runtime,
   genre, and optionally provider filters; show one confident suggestion plus a
-  few swappable alternatives with reasons.
+  few swappable alternatives with reasons; allow starting from a few liked
+  titles.
 - Acceptance: works from existing library data, respects watched/dropped state,
   handles empty watchlist, and does not require a new backend unless approved.
 
 ### 5. Smarter recommendations with "why this" - Medium
 
 - Status: `[ ]`
-- Why: recommendations are more trusted when they explain the match; Trakt
-  shipped "Why this?" in 2026.
+- Why: recommendations are more trusted when they explain the match; Trakt's
+  November 2026 update expanded "Why this?" to directors, actors, creators, and
+  example titles from the user's history, alongside disliked-genre preferences.
 - Includes: render a "Why this?" panel using the `reason` signals already
-  returned by `/api/recommend`, wire `src/services/ai.js` into a UI, and
-  optionally add a chat entry point via `/api/chat`.
-- Acceptance: each recommendation shows at least one concrete reason; fallback
-  works when OpenAI is not configured; no secrets exposed.
+  returned by `/api/recommend`, wire `src/services/ai.ts` into a UI, and
+  optionally add a chat entry point via `/api/chat`. Keep the existing
+  deterministic mock path usable without an AI key.
+- Acceptance: each recommendation shows at least one concrete reason or example
+  from the user's history; fallback works when OpenAI is not configured; no
+  secrets exposed.
 
 ### 6. Follows and friends activity feed - Medium
 
 - Status: `[ ]`
-- Why: Letterboxd, Trakt, and Serializd are built around following people with
-  similar taste; Trakt is actively testing follow suggestions and a social hub.
+- Why: Letterboxd, Trakt, Simkl, and Serializd are built around following people
+  with similar taste. Serializd shows demand for a review-first TV community;
+  Trakt continues to invest in social discovery and sharing controls.
 - Includes: `follows` collection with rules/indexes, follow/unfollow actions on
   public profiles, suggested users based on overlapping ratings, and a friends
   activity feed.
@@ -313,69 +323,87 @@ inconsistencies were fixed first; G1-G16 are fixed.
 ### 7. Shared/collaborative watch planning - Medium
 
 - Status: `[ ]`
-- Why: people often pick movies with friends/partners; Trakt added list
-  collaborators in 2026.
+- Why: people often pick movies with friends or partners; Trakt has shared and
+  collaborative lists plus "Watch with", Simkl has "Watch with friends", and
+  FlickPicker builds group voting around the decision itself.
 - Includes: collaborative list membership or a lightweight "watch together"
   session that compares overlapping watchlists and lets participants vote/pick.
+  Reuse the #4 picker logic where possible.
 - Acceptance: only invited/authenticated participants can modify; public/private
   visibility is explicit; Firestore rules/tests cover access.
 
-### 8. TV episode tracking and release calendar - Medium
+### 8. TV episode tracking and release calendar - High
 
 - Status: `[ ]`
-- Why: TV tracking is a major retention feature in competitors (Trakt, Simkl,
-  Serializd) and the biggest functional gap for show viewers.
+- Why: TV episode progress, next-episode state, and calendars are standard in
+  Trakt, Simkl, Serializd, JustWatch, and Reelgood, and are the biggest
+  functional gap for show viewers. TV Time's July 2026 shutdown left a large
+  audience looking for episode-level replacements; Letterboxd remains films-only.
 - Includes: episode/season progress, next-episode state, upcoming episode/release
-  calendar, and optional `.ics` export or reminders.
+  calendar, and optional `.ics` export or reminders. Support catching up without
+  inventing individual watch dates for every episode.
 - Acceptance: progress is per-user and queryable; calendar handles time zones and
-  missing air dates; rules/indexes/tests added for new collections.
+  missing air dates; rules/indexes/tests added for new collections. TMDB episode
+  calls go through the allow-listed `/api/tmdb` proxy.
 
 ### 9. Stats dashboard and year in review - Medium
 
 - Status: `[x]`
-- Why: `refreshStats` computes denormalized counters but My List never renders
-  them; annual/all-time stats and Year in Review are standard in Letterboxd,
+- Why: `refreshStats` computes denormalized counters but the Library hub did not
+  render them; annual/all-time stats and Year in Review are standard in Letterboxd,
   Trakt, and Simkl (Letterboxd requires ≥10 dated logs).
 - Includes: all-time and yearly stats from diary/library data (counts, hours,
   ratings, genres, decades, streaks), a private year-in-review view, and
   optional list stats.
 - Acceptance: stats match stored library/diary entries; handles rewatches and
   missing dates; requires sign-in.
-- Implementation: `src/services/stats.js` subscribes to the existing library
+- Implementation: `src/services/stats.ts` subscribes to the existing library
   and diary collections and caches TMDB `/movie/:id` and `/tv/:id` details in
-  localStorage (30-day TTL) for genres and runtime. `/stats` (`ProtectedRoute`)
+  locale-scoped localStorage (30-day TTL) for genres and runtime. `/stats`
+  (`ProtectedRoute`)
   shows all-time/yearly metrics, monthly activity, genre/decade/rating charts,
   library snapshot, and a private Year in Review unlocked at ≥10 dated logs
   with a top-10 ranked recap. No rule, index, or data-model changes.
 
 ### 10. Import/export (Letterboxd-compatible CSV) - High
 
-- Status: `[ ]`
-- Why: import lowers switching cost and export protects user data. After TV Time's
-  July 2026 shutdown and Trakt's VIP-only API app restriction, CSV/ZIP portability
-  is table stakes across every 2026 tracker.
+- Status: `[ ]` (next up)
+- Spec: [`IMPORT_EXPORT.md`](IMPORT_EXPORT.md)
+- Why: import lowers switching cost and export protects user data. After TV
+  Time's July 2026 shutdown, Simkl's PRO/VIP gate on Trakt/TV Time imports, and
+  tighter third-party API rules, CSV/ZIP portability is table stakes across every
+  2026 tracker.
 - Includes: validated idempotent CSV import by `mediaKey` (diary dates, ratings,
   reviews, tags, watchlist) and full library/diary CSV/ZIP export.
 - Acceptance: re-importing the same file creates no duplicates; TMDB matching
   reports unmatched rows; no writes to `media/{mediaKey}`.
+- Delivery: native/Letterboxd export and CSV utilities first; Letterboxd import
+  with bounded TMDB matching and preview report second; native round-trip,
+  replace-mode confirmation, and optional ZIP packaging last.
 
-### 11. Smart lists and saved filters - Low
+### 11. Smart lists and saved filters - Medium
 
 - Status: `[ ]`
-- Why: users want dynamic lists without manual maintenance (Trakt Smart Lists
-  templates and Recipe view).
+- Why: users want dynamic lists without manual maintenance. Trakt's November
+  2026 update added official Smart Lists templates (such as Still Running and
+  Best of the Year) and a Recipe view that exposes the active filters.
 - Includes: saved filters/templates such as high-rated unwatched, still running,
-  recently added, or leaving a selected service; reusable on My List/discover.
+  recently added, or leaving a selected service; a readable filter summary;
+  reusable in the Library hub and Discover.
 - Acceptance: filters are deterministic, persist per user, and handle empty
-  results/loading states.
+  results/loading states. Keep rule definitions understandable and avoid hidden
+  ranking logic.
 
-### 12. Watchlist streaming-availability alerts - Low
+### 12. Watchlist streaming-availability alerts - Medium
 
 - Status: `[ ]`
-- Why: JustWatch and Letterboxd Pro notify when a watchlist title lands on one
-  of your services; we already have region and "my services" preferences.
+- Why: Letterboxd Pro notifies when a watchlist film arrives on a favorite
+  service, and JustWatch/Reelgood treat new-episode and new-title alerts as core
+  retention features. Entertainment Now already stores region and "my services"
+  preferences.
 - Includes: in-app "new on my services" digest/badge backed by cached TMDB
-  provider lookups for the user's watchlist, with opt-out.
+  provider lookups for the user's watchlist, with opt-out. Evaluate whether
+  email/push is worth a later backend increment after the in-app digest ships.
 - Acceptance: no secret leaked to client; bounded TMDB calls; graceful empty and
   error states; user can dismiss or disable alerts.
 
@@ -469,6 +497,37 @@ inconsistencies were fixed first; G1-G16 are fixed.
   - `[x]` Final cleanup: removed `allowJs` and `checkJs` from `tsconfig.json`;
     no JS/JSX remains under `src`.
 
+### 17. Automatic tracking and media-server scrobbling - Low (future)
+
+- Status: `[ ]`
+- Why: Trakt (Plex/Jellyfin), Simkl, and newer trackers automatically log plays
+  from media servers and streaming services. This removes manual logging, but it
+  is a large backend/security project rather than a UI feature.
+- Includes: decide the integration model (for example Plex/Jellyfin webhooks or
+  polling), server-side credential/token handling, opt-in per user, deduplication
+  against manual diary entries, and a revocable connection.
+- Acceptance: a user can connect and revoke access; each play creates at most one
+  diary entry; retries are idempotent; secrets stay server-side; rules/indexes
+  and tests cover any new collections.
+- Note: requires a separate design and explicit approval. Do not fold this into
+  #8 episode tracking; manual progress must work first.
+
+### 18. Shareable annual recap card - Low
+
+- Status: `[ ]`
+- Why: Letterboxd, Trakt, and Simkl all invest in Year/Month in Review because
+  recurring recaps bring users back and give them something to share. #9 already
+  computes a private Year in Review at `/stats`.
+- Includes: an opt-in shareable recap from the existing Year in Review (top
+  titles, watch count, ratings, genres, decades) with privacy-safe preview/OG
+  metadata or a downloadable image. Reuse existing stats data; do not recompute
+  in a separate pipeline.
+- Acceptance: recap stays private until the user shares it; figures match
+  `/stats`; no private notes, tags, email, or hidden-section data leaks; any
+  image-rendering dependency needs approval.
+- Note: prefer a lightweight CSS/HTML card or existing stack before adding a
+  screenshot/canvas dependency.
+
 ## Done
 
 - `[x]` Firebase project, Firestore database, rules, indexes, and emulator tests.
@@ -510,6 +569,9 @@ inconsistencies were fixed first; G1-G16 are fixed.
 - `[x]` Stats dashboard and private Year in Review at `/stats` (#9): all-time
   and yearly counts, runtime estimates, ratings, genres, decades, streaks,
   cached TMDB details, and a ≥10-log top-10 recap.
+- `[x]` December 2026 competitor research: documented Letterboxd, Trakt, Simkl,
+  Serializd, JustWatch, and Reelgood findings in `docs/COMPETITOR_RESEARCH.md`
+  and refreshed priorities (#8 High; #11/#12 Medium; added #17/#18).
 - `[x]` Profile granular privacy (#2): `PrivacySettingsModal`, per-section
   `visibility` validation/rules/tests, visibility-aware `/u/:uid` with owner
   preview and hidden-section badges, and default backfill for legacy profiles.
