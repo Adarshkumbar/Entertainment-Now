@@ -2,6 +2,16 @@
 
 Backlog item: **#10 Import/export (Letterboxd-compatible CSV) - High**.
 
+## Status (increment 1 shipped)
+
+- `[x]` Increment 1 export: pure CSV/date/rating helpers live in
+  `src/utils/csv.ts`; Firestore reads and file builders live in
+  `src/services/exportData.ts`; `DataPortabilityModal`
+  (`src/components/dataPortability/`) is reachable from the Library account menu.
+- Export ships as separate CSV downloads (no ZIP dependency). Native files are
+  lossless; Letterboxd-shaped files are movie-only and warn above 1,000,000
+  bytes. Import remains increment 2.
+
 ## Goal
 
 Let a signed-in user bring their movie history into Entertainment Now and take

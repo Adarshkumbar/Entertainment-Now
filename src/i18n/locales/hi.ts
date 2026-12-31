@@ -400,6 +400,39 @@ export const hi: Record<TranslationKey, string> = {
   "library.signInRequired": "{label} (साइन इन आवश्यक)",
   "library.sectionsAria": "लाइब्रेरी सेक्शन",
 
+  "library.dataPortability": "डेटा आयात/निर्यात",
+
+  "dataExport.title": "डेटा आयात/निर्यात",
+  "dataExport.subtitle": "अपनी लाइब्रेरी और डायरी की प्रति डाउनलोड करें।",
+  "dataExport.loading": "आपका निर्यात तैयार हो रहा है...",
+  "dataExport.loadError":
+    "निर्यात के लिए आपका डेटा लोड नहीं हो सका। कृपया पुनः प्रयास करें।",
+  "dataExport.empty":
+    "आपकी लाइब्रेरी और डायरी खाली हैं, इसलिए अभी निर्यात करने के लिए कुछ नहीं है।",
+  "dataExport.nativeHeading": "मूल निर्यात",
+  "dataExport.nativeDesc":
+    "बिना नुकसान वाली CSV फ़ाइलें जिन्हें Entertainment Now में फिर से आयात किया जा सकता है। इनमें निजी नोट्स और टैग शामिल हैं।",
+  "dataExport.letterboxdHeading": "Letterboxd-संगत निर्यात",
+  "dataExport.letterboxdDesc":
+    "आपकी वॉचलिस्ट, डायरी, रेटिंग और देखी गई शीर्षकों के लिए Letterboxd के आयात प्रारूप में केवल फ़िल्मों वाली CSV फ़ाइलें।",
+  "dataExport.download": "डाउनलोड",
+  "dataExport.downloadFile": "{file} डाउनलोड करें",
+  "dataExport.rows_one": "{count} पंक्ति",
+  "dataExport.rows_other": "{count} पंक्तियाँ",
+  "dataExport.largeFileWarning":
+    "यह फ़ाइल Letterboxd की 1 MB आयात सीमा से बड़ी है। मूल निर्यात आज़माएँ या फ़ाइल को विभाजित करें।",
+  "dataExport.movieOnlyNote":
+    "Letterboxd फ़ाइलों में केवल फ़िल्में शामिल होती हैं। TV पंक्तियाँ मूल निर्यात में रहती हैं।",
+  "dataExport.ratingRoundingNote":
+    "Letterboxd 0.5-5 स्टार स्केल का उपयोग करता है। आधे अंक वाली रेटिंग निकटतम आधे स्टार तक राउंड की जाती हैं; मूल निर्यात पूरी सटीकता रखता है।",
+  "dataExport.spoilerNote":
+    "Letterboxd में स्पॉइलर फ़्लैग नहीं है, इसलिए स्पॉइलर फ़्लैग हटा दिए जाते हैं।",
+  "dataExport.privateNote":
+    "निजी नोट्स, टैग और छिपे हुए सेक्शन Letterboxd फ़ाइलों में कभी शामिल नहीं होते।",
+  "dataExport.importHeading": "आयात",
+  "dataExport.importComingSoon":
+    "Letterboxd और मूल CSV आयात एक आगामी अपडेट में आ रहा है।",
+
   "myList.tabAll": "सभी",
   "myList.tabWatchlist": "वॉचलिस्ट",
   "myList.tabWatching": "देख रहे हैं",

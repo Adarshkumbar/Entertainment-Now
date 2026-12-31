@@ -393,6 +393,39 @@ export const en = {
   "library.signInRequired": "{label} (sign in required)",
   "library.sectionsAria": "Library sections",
 
+  "library.dataPortability": "Data import/export",
+
+  "dataExport.title": "Data import/export",
+  "dataExport.subtitle": "Download a copy of your library and diary.",
+  "dataExport.loading": "Preparing your export...",
+  "dataExport.loadError":
+    "Could not load your data for export. Please try again.",
+  "dataExport.empty":
+    "Your library and diary are empty, so there is nothing to export yet.",
+  "dataExport.nativeHeading": "Native export",
+  "dataExport.nativeDesc":
+    "Lossless CSV files that can be re-imported into Entertainment Now. Includes private notes and tags.",
+  "dataExport.letterboxdHeading": "Letterboxd-compatible export",
+  "dataExport.letterboxdDesc":
+    "Movie-only CSVs in Letterboxd's import format for your watchlist, diary, ratings, and watched titles.",
+  "dataExport.download": "Download",
+  "dataExport.downloadFile": "Download {file}",
+  "dataExport.rows_one": "{count} row",
+  "dataExport.rows_other": "{count} rows",
+  "dataExport.largeFileWarning":
+    "This file is larger than Letterboxd's 1 MB import limit. Try the native export or split the file.",
+  "dataExport.movieOnlyNote":
+    "Letterboxd files include movies only. TV rows remain in the native export.",
+  "dataExport.ratingRoundingNote":
+    "Letterboxd uses a 0.5-5 star scale. Half-point ratings are rounded to the nearest half star; the native export keeps full resolution.",
+  "dataExport.spoilerNote":
+    "Letterboxd has no spoiler flag, so spoiler flags are omitted.",
+  "dataExport.privateNote":
+    "Private notes, tags, and hidden sections are never included in Letterboxd files.",
+  "dataExport.importHeading": "Import",
+  "dataExport.importComingSoon":
+    "Letterboxd and native CSV import is coming in a later update.",
+
   "myList.tabAll": "All",
   "myList.tabWatchlist": "Watchlist",
   "myList.tabWatching": "Watching",
