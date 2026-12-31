@@ -398,6 +398,39 @@ export const ja: Record<TranslationKey, string> = {
   "library.signInRequired": "{label}（サインインが必要）",
   "library.sectionsAria": "ライブラリのセクション",
 
+  "library.dataPortability": "データのインポート/エクスポート",
+
+  "dataExport.title": "データのインポート/エクスポート",
+  "dataExport.subtitle": "ライブラリとダイアリーのコピーをダウンロードします。",
+  "dataExport.loading": "エクスポートを準備しています...",
+  "dataExport.loadError":
+    "エクスポート用のデータを読み込めませんでした。もう一度お試しください。",
+  "dataExport.empty":
+    "ライブラリとダイアリーは空のため、エクスポートできるデータはまだありません。",
+  "dataExport.nativeHeading": "ネイティブエクスポート",
+  "dataExport.nativeDesc":
+    "Entertainment Now に再インポートできるロスレス CSV ファイルです。プライベートなメモとタグが含まれます。",
+  "dataExport.letterboxdHeading": "Letterboxd 互換エクスポート",
+  "dataExport.letterboxdDesc":
+    "ウォッチリスト、ダイアリー、評価、視聴済み作品向けの、Letterboxd のインポート形式による映画のみの CSV です。",
+  "dataExport.download": "ダウンロード",
+  "dataExport.downloadFile": "{file} をダウンロード",
+  "dataExport.rows_one": "{count} 行",
+  "dataExport.rows_other": "{count} 行",
+  "dataExport.largeFileWarning":
+    "このファイルは Letterboxd の 1 MB インポート上限を超えています。ネイティブエクスポートを使うか、ファイルを分割してください。",
+  "dataExport.movieOnlyNote":
+    "Letterboxd ファイルには映画のみが含まれます。TV の行はネイティブエクスポートに残ります。",
+  "dataExport.ratingRoundingNote":
+    "Letterboxd は 0.5～5 つ星のスケールを使用します。0.5 刻みの評価は最も近い 0.5 つ星に丸められます。ネイティブエクスポートは元の精度を保持します。",
+  "dataExport.spoilerNote":
+    "Letterboxd にはネタバレフラグがないため、ネタバレフラグは省略されます。",
+  "dataExport.privateNote":
+    "プライベートなメモ、タグ、非表示のセクションは Letterboxd ファイルに含まれません。",
+  "dataExport.importHeading": "インポート",
+  "dataExport.importComingSoon":
+    "Letterboxd とネイティブ CSV のインポートは今後のアップデートで提供予定です。",
+
   "myList.tabAll": "すべて",
   "myList.tabWatchlist": "ウォッチリスト",
   "myList.tabWatching": "視聴中",

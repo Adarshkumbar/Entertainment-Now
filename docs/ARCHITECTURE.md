@@ -144,6 +144,17 @@ profiles.
 - Public list access is controlled by `lists/{listId}.isPublic`; shares are
   public snapshots capped at 10 items.
 
+### Data export
+
+- `src/services/exportData.ts` reads the owner's `library` and `diary` with
+  one-shot queries and builds native CSVs plus movie-only Letterboxd-shaped
+  `watchlist.csv`, `diary.csv`, `ratings.csv`, and `watched.csv` files. Pure CSV,
+  date, and rating helpers live in `src/utils/csv.ts`.
+- `DataPortabilityModal` (`src/components/dataPortability/`) is opened from the
+  Library account menu, handles loading/empty/error/row-count/1 MB-warning
+  states, and downloads files in the browser. No new collections, rules, or
+  indexes are involved. Letterboxd import is the next increment.
+
 ### Where to watch
 
 - `src/services/watchProviders.ts` fetches `/{mediaType}/{id}/watch/providers`

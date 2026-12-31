@@ -403,6 +403,39 @@ export const es: Record<TranslationKey, string> = {
   "library.signInRequired": "{label} (se requiere iniciar sesión)",
   "library.sectionsAria": "Secciones de la biblioteca",
 
+  "library.dataPortability": "Importar/exportar datos",
+
+  "dataExport.title": "Importar/exportar datos",
+  "dataExport.subtitle": "Descarga una copia de tu biblioteca y tu diario.",
+  "dataExport.loading": "Preparando tu exportación...",
+  "dataExport.loadError":
+    "No se pudieron cargar tus datos para exportar. Inténtalo de nuevo.",
+  "dataExport.empty":
+    "Tu biblioteca y tu diario están vacíos, así que aún no hay nada que exportar.",
+  "dataExport.nativeHeading": "Exportación nativa",
+  "dataExport.nativeDesc":
+    "Archivos CSV sin pérdidas que se pueden volver a importar en Entertainment Now. Incluye notas y etiquetas privadas.",
+  "dataExport.letterboxdHeading": "Exportación compatible con Letterboxd",
+  "dataExport.letterboxdDesc":
+    "CSV solo de películas en el formato de importación de Letterboxd para tu lista de seguimiento, diario, calificaciones y títulos vistos.",
+  "dataExport.download": "Descargar",
+  "dataExport.downloadFile": "Descargar {file}",
+  "dataExport.rows_one": "{count} fila",
+  "dataExport.rows_other": "{count} filas",
+  "dataExport.largeFileWarning":
+    "Este archivo supera el límite de importación de 1 MB de Letterboxd. Prueba la exportación nativa o divide el archivo.",
+  "dataExport.movieOnlyNote":
+    "Los archivos de Letterboxd incluyen solo películas. Las filas de TV permanecen en la exportación nativa.",
+  "dataExport.ratingRoundingNote":
+    "Letterboxd usa una escala de 0.5 a 5 estrellas. Las calificaciones con medio punto se redondean a la media estrella más cercana; la exportación nativa conserva toda la precisión.",
+  "dataExport.spoilerNote":
+    "Letterboxd no tiene indicador de spoilers, así que se omiten.",
+  "dataExport.privateNote":
+    "Las notas privadas, las etiquetas y las secciones ocultas nunca se incluyen en los archivos de Letterboxd.",
+  "dataExport.importHeading": "Importar",
+  "dataExport.importComingSoon":
+    "La importación de CSV de Letterboxd y nativos llegará en una actualización posterior.",
+
   "myList.tabAll": "Todo",
   "myList.tabWatchlist": "Mi lista",
   "myList.tabWatching": "Viendo",

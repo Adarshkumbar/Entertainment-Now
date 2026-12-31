@@ -4,6 +4,7 @@ import { signOut } from "firebase/auth";
 import type { User } from "firebase/auth";
 import {
   FaChevronDown,
+  FaDownload,
   FaGlobe,
   FaLock,
   FaPen,
@@ -19,6 +20,7 @@ import Footer from "../../components/footer/Footer";
 import ContentWrapper from "../../components/contentWrapper/contentWrapper";
 import ProfileFormModal from "../../components/profile/ProfileFormModal";
 import PrivacySettingsModal from "../../components/profile/PrivacySettingsModal";
+import DataPortabilityModal from "../../components/dataPortability/DataPortabilityModal";
 import { firebaseAuth } from "../../utils/firebaseConfig";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -86,6 +88,7 @@ function AccountMenu({ user }: AccountMenuProps) {
   const [signingOut, setSigningOut] = useState(false);
   const [showProfileForm, setShowProfileForm] = useState(false);
   const [showPrivacyForm, setShowPrivacyForm] = useState(false);
+  const [showDataModal, setShowDataModal] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -239,6 +242,17 @@ function AccountMenu({ user }: AccountMenuProps) {
             <FaShieldAlt aria-hidden="true" /> {t("library.privacySettings")}
           </button>
 
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              setShowDataModal(true);
+            }}
+          >
+            <FaDownload aria-hidden="true" /> {t("library.dataPortability")}
+          </button>
+
           <div className="accountMenuDivider" />
 
           <button
@@ -272,6 +286,14 @@ function AccountMenu({ user }: AccountMenuProps) {
         uid={user.uid}
         profile={profile}
       />
+
+      {showDataModal && (
+        <DataPortabilityModal
+          show={showDataModal}
+          onClose={() => setShowDataModal(false)}
+          uid={user.uid}
+        />
+      )}
     </div>
   );
 }

@@ -15,9 +15,10 @@ task/spec markdown instead of reimplementing it.
 
 ## Next up
 
-- **#10 Import/export (Letterboxd-compatible CSV)** is the next unchecked High
-  priority task. See [`IMPORT_EXPORT.md`](IMPORT_EXPORT.md) for the delivery
-  spec and phased increments.
+- **#10 Import/export (Letterboxd-compatible CSV)** is in progress (increment 1
+  export shipped; increment 2 Letterboxd import is next). See
+  [`IMPORT_EXPORT.md`](IMPORT_EXPORT.md) for the delivery spec and phased
+  increments.
 - **#8 TV episode tracking and release calendar** is the highest-priority feature
   gap after #10. See the competitor research for the evidence.
 
@@ -367,7 +368,18 @@ inconsistencies were fixed first; G1-G16 are fixed.
 
 ### 10. Import/export (Letterboxd-compatible CSV) - High
 
-- Status: `[ ]` (next up)
+- Status: `[~]` (increment 1 export shipped; increment 2 Letterboxd import next)
+- Progress:
+  - `[x]` Increment 1: `src/utils/csv.ts` CSV/date/rating helpers,
+    `src/services/exportData.ts` native (`library.csv`, `diary.csv`) and
+    Letterboxd-shaped (`watchlist.csv`, `diary.csv`, `ratings.csv`,
+    `watched.csv`) movie exports, and the `DataPortabilityModal` (loading, empty,
+    error/retry, row counts, 1 MB warnings, letterboxd limitation notes) in the
+    Library account menu.
+  - `[ ]` Increment 2: Letterboxd multi-file import with cross-file merging,
+    preview report, bounded TMDB matching, and idempotent additive writes.
+  - `[ ]` Increment 3: native round-trip import/replace mode, progress/cancel,
+    and optional ZIP packaging if a dependency is approved.
 - Spec: [`IMPORT_EXPORT.md`](IMPORT_EXPORT.md)
 - Why: import lowers switching cost and export protects user data. After TV
   Time's July 2026 shutdown, Simkl's PRO/VIP gate on Trakt/TV Time imports, and

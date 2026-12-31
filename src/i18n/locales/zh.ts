@@ -380,6 +380,37 @@ export const zh: Record<TranslationKey, string> = {
   "library.signInRequired": "{label}（需要登录）",
   "library.sectionsAria": "片库分区",
 
+  "library.dataPortability": "数据导入/导出",
+
+  "dataExport.title": "数据导入/导出",
+  "dataExport.subtitle": "下载你的片库和日记的副本。",
+  "dataExport.loading": "正在准备导出...",
+  "dataExport.loadError": "无法加载用于导出的数据。请重试。",
+  "dataExport.empty": "你的片库和日记为空，暂无可导出的内容。",
+  "dataExport.nativeHeading": "原生导出",
+  "dataExport.nativeDesc":
+    "可重新导入 Entertainment Now 的无损 CSV 文件。包含私密备注和标签。",
+  "dataExport.letterboxdHeading": "Letterboxd 兼容导出",
+  "dataExport.letterboxdDesc":
+    "采用 Letterboxd 导入格式的纯电影 CSV，包含想看列表、日记、评分和已看影片。",
+  "dataExport.download": "下载",
+  "dataExport.downloadFile": "下载 {file}",
+  "dataExport.rows_one": "{count} 行",
+  "dataExport.rows_other": "{count} 行",
+  "dataExport.largeFileWarning":
+    "此文件超过 Letterboxd 的 1 MB 导入限制。请尝试原生导出或拆分文件。",
+  "dataExport.movieOnlyNote":
+    "Letterboxd 文件仅包含电影。电视条目保留在原生导出中。",
+  "dataExport.ratingRoundingNote":
+    "Letterboxd 使用 0.5–5 星制。半星评分会四舍五入到最接近的半星；原生导出保留完整精度。",
+  "dataExport.spoilerNote":
+    "Letterboxd 没有剧透标记，因此剧透标记会被省略。",
+  "dataExport.privateNote":
+    "私密备注、标签和隐藏分区绝不会包含在 Letterboxd 文件中。",
+  "dataExport.importHeading": "导入",
+  "dataExport.importComingSoon":
+    "Letterboxd 和原生 CSV 导入将在后续更新中推出。",
+
   "myList.tabAll": "全部",
   "myList.tabWatchlist": "待看",
   "myList.tabWatching": "正在看",

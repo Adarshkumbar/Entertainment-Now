@@ -398,6 +398,39 @@ export const ko: Record<TranslationKey, string> = {
   "library.signInRequired": "{label} (로그인 필요)",
   "library.sectionsAria": "라이브러리 섹션",
 
+  "library.dataPortability": "데이터 가져오기/내보내기",
+
+  "dataExport.title": "데이터 가져오기/내보내기",
+  "dataExport.subtitle": "라이브러리와 다이어리의 사본을 다운로드하세요.",
+  "dataExport.loading": "내보내기를 준비하는 중...",
+  "dataExport.loadError":
+    "내보낼 데이터를 불러오지 못했습니다. 다시 시도해 주세요.",
+  "dataExport.empty":
+    "라이브러리와 다이어리가 비어 있어 아직 내보낼 항목이 없습니다.",
+  "dataExport.nativeHeading": "기본 내보내기",
+  "dataExport.nativeDesc":
+    "Entertainment Now로 다시 가져올 수 있는 무손실 CSV 파일입니다. 비공개 메모와 태그가 포함됩니다.",
+  "dataExport.letterboxdHeading": "Letterboxd 호환 내보내기",
+  "dataExport.letterboxdDesc":
+    "관심 목록, 다이어리, 평점, 시청한 작품을 위한 Letterboxd 가져오기 형식의 영화 전용 CSV입니다.",
+  "dataExport.download": "다운로드",
+  "dataExport.downloadFile": "{file} 다운로드",
+  "dataExport.rows_one": "{count}행",
+  "dataExport.rows_other": "{count}행",
+  "dataExport.largeFileWarning":
+    "이 파일은 Letterboxd의 1 MB 가져오기 제한보다 큽니다. 기본 내보내기를 사용하거나 파일을 나누어 보세요.",
+  "dataExport.movieOnlyNote":
+    "Letterboxd 파일에는 영화만 포함됩니다. TV 항목은 기본 내보내기에 남습니다.",
+  "dataExport.ratingRoundingNote":
+    "Letterboxd는 0.5~5점 별점 척도를 사용합니다. 0.5 단위 평점은 가장 가까운 0.5점으로 반올림됩니다. 기본 내보내기는 원래 정밀도를 유지합니다.",
+  "dataExport.spoilerNote":
+    "Letterboxd에는 스포일러 플래그가 없으므로 스포일러 플래그는 생략됩니다.",
+  "dataExport.privateNote":
+    "비공개 메모, 태그, 숨겨진 섹션은 Letterboxd 파일에 포함되지 않습니다.",
+  "dataExport.importHeading": "가져오기",
+  "dataExport.importComingSoon":
+    "Letterboxd 및 기본 CSV 가져오기는 추후 업데이트에서 제공될 예정입니다.",
+
   "myList.tabAll": "전체",
   "myList.tabWatchlist": "위시리스트",
   "myList.tabWatching": "보는 중",
