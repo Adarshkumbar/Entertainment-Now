@@ -2,15 +2,24 @@
 
 Backlog item: **#10 Import/export (Letterboxd-compatible CSV) - High**.
 
-## Status (increment 1 shipped)
+## Status (increment 2 shipped)
 
 - `[x]` Increment 1 export: pure CSV/date/rating helpers live in
   `src/utils/csv.ts`; Firestore reads and file builders live in
   `src/services/exportData.ts`; `DataPortabilityModal`
   (`src/components/dataPortability/`) is reachable from the Library account menu.
-- Export ships as separate CSV downloads (no ZIP dependency). Native files are
-  lossless; Letterboxd-shaped files are movie-only and warn above 1,000,000
-  bytes. Import remains increment 2.
+- `[x]` Increment 2 import: pure parsing, normalization, validation, merging,
+  and planning live in `src/services/importCsv.ts`; TMDB matching and Firestore
+  execution live in `src/services/importData.ts`; `DataImportSection` inside
+  `DataPortabilityModal` handles file selection, preview, progress/cancel, and
+  results. Supports Letterboxd `watchlist.csv`, `watched.csv`, `ratings.csv`,
+  `diary.csv`, and `reviews.csv` plus additive native `library.csv` and
+  `diary.csv` import. Native additive round-trip and progress/cancel shipped
+  with this increment.
+- Files ship as separate CSV downloads and browser-side reads (no ZIP
+  dependency). Native exports are lossless; Letterboxd-shaped exports are
+  movie-only and warn above 1,000,000 bytes. Native replace mode, manual
+  ambiguous-match resolution, and ZIP packaging remain increment 3.
 
 ## Goal
 
@@ -293,10 +302,10 @@ show a summary with counts and a way to dismiss or retry failed writes.
    export with rating rounding and 1 MB warnings, pure CSV/date/rating helpers,
    and the account-menu entry point.
 2. **Letterboxd import:** multi-file parsing, cross-file merging, `tmdbID` and
-   title/year matching with bounded concurrency, preview report, and idempotent
-   additive writes.
-3. **Native round-trip + polish:** native import/replace mode, progress/cancel
-   handling, and optional ZIP packaging if a dependency is approved.
+   title/year matching with bounded concurrency, preview report, idempotent
+   additive writes, additive native round-trip, and progress/cancel handling.
+3. **Replace mode + polish:** native replace-mode confirmation and optional ZIP
+   packaging if a dependency is approved.
 
 ## Open questions
 

@@ -5,7 +5,9 @@ import {
   getExportFiles,
   type ExportFile,
 } from "../../services/exportData";
+import type { AuthUserLike } from "../../types/domain";
 import { useI18n } from "../../i18n";
+import DataImportSection from "./DataImportSection";
 import "../lists/style.scss";
 import "./style.scss";
 
@@ -13,6 +15,7 @@ type DataPortabilityModalProps = {
   show: boolean;
   onClose?: () => void;
   uid?: string | null;
+  user?: AuthUserLike | null;
 };
 
 type ExportStatus = "loading" | "ready" | "empty" | "error";
@@ -21,6 +24,7 @@ export default function DataPortabilityModal({
   show,
   onClose,
   uid,
+  user,
 }: DataPortabilityModalProps) {
   const { t, tp } = useI18n();
   const [files, setFiles] = useState<ExportFile[]>([]);
@@ -217,10 +221,11 @@ export default function DataPortabilityModal({
           </>
         )}
 
-        <section className="dataExportSection dataExportImportNote">
-          <h3>{t("dataExport.importHeading")}</h3>
-          <p>{t("dataExport.importComingSoon")}</p>
-        </section>
+        <DataImportSection
+          uid={uid}
+          user={user ?? null}
+          onImported={() => setReloadKey((value) => value + 1)}
+        />
 
         <div className="modalActions">
           <button type="button" className="ghostBtn" onClick={onClose}>

@@ -292,6 +292,7 @@ function AccountMenu({ user }: AccountMenuProps) {
           show={showDataModal}
           onClose={() => setShowDataModal(false)}
           uid={user.uid}
+          user={user}
         />
       )}
     </div>

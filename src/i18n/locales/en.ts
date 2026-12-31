@@ -422,9 +422,119 @@ export const en = {
     "Letterboxd has no spoiler flag, so spoiler flags are omitted.",
   "dataExport.privateNote":
     "Private notes, tags, and hidden sections are never included in Letterboxd files.",
-  "dataExport.importHeading": "Import",
-  "dataExport.importComingSoon":
-    "Letterboxd and native CSV import is coming in a later update.",
+  "dataImport.heading": "Import",
+  "dataImport.desc":
+    "Import a Letterboxd export or an Entertainment Now native CSV export. Nothing is saved until you review the preview and confirm.",
+  "dataImport.pickFiles": "Choose CSV files",
+  "dataImport.formats":
+    "Supports Letterboxd watchlist, watched, ratings, diary, and reviews CSVs, plus native library and diary CSVs.",
+  "dataImport.limits":
+    "Up to 20,000 rows and 10 MB per file. Imports are additive and never overwrite existing entries.",
+  "dataImport.reading": "Reading files...",
+  "dataImport.analyzing": "Matching titles with TMDB...",
+  "dataImport.fileReadError":
+    "Could not read the selected files. Please try again.",
+  "dataImport.analyzeError":
+    "Could not analyze the files. Please try again.",
+  "dataImport.importError":
+    "The import stopped unexpectedly. Review the preview and try again.",
+  "dataImport.fatalError": "This import cannot continue:",
+  "dataImport.nothingToImport": "There are no new titles to import.",
+  "dataImport.fileUnsupported": "Unsupported file",
+  "dataImport.filesHeading": "Selected files",
+  "dataImport.summaryHeading": "Preview",
+  "dataImport.sampleHeading": "Sample matches",
+  "dataImport.kindNativeLibrary": "Native library",
+  "dataImport.kindNativeDiary": "Native diary",
+  "dataImport.kindWatchlist": "Letterboxd watchlist",
+  "dataImport.kindWatched": "Letterboxd watched",
+  "dataImport.kindRatings": "Letterboxd ratings",
+  "dataImport.kindDiary": "Letterboxd diary",
+  "dataImport.kindReviews": "Letterboxd reviews",
+  "dataImport.kindUnsupported": "Unsupported",
+  "dataImport.countRows": "Rows read",
+  "dataImport.countTitles": "Titles matched",
+  "dataImport.countMatched": "Rows matched",
+  "dataImport.countWillImport": "Titles to import",
+  "dataImport.countAlreadyPresent": "Already present",
+  "dataImport.countConflicts": "Conflicts",
+  "dataImport.countUnmatched": "Unmatched",
+  "dataImport.countAmbiguous": "Ambiguous",
+  "dataImport.countInvalid": "Invalid rows",
+  "dataImport.ratingNote":
+    "Letterboxd star ratings are converted to a 10-point scale.",
+  "dataImport.rating10Chosen": "Rows using Rating10: {count}",
+  "dataImport.reviewTruncated": "Reviews to truncate: {count}",
+  "dataImport.reviewNote":
+    "Letterboxd reviews are imported as plain text without spoiler flags. Notes are not imported from Letterboxd files.",
+  "dataImport.dateNote":
+    "Letterboxd diary rows need a watch date. Date is used only if you confirm the fallback below.",
+  "dataImport.movieOnlyNote":
+    "Letterboxd files include movies only. Native files can include movies and TV.",
+  "dataImport.additiveNote":
+    "Imports only add new titles and entries. Existing library items and diary entries are never overwritten.",
+  "dataImport.dateFallbackLabel":
+    "Rows missing Watched Date: {count}. Use Date as a fallback.",
+  "dataImport.dateFallbackCaveat":
+    "The Date column can reflect a timezone-shifted day; confirm dates after import if needed.",
+  "dataImport.issueConflicts": "Conflicts",
+  "dataImport.issueInvalid": "Invalid rows",
+  "dataImport.issueUnmatched": "Unmatched titles",
+  "dataImport.issueAmbiguous": "Ambiguous matches",
+  "dataImport.untitled": "Untitled",
+  "dataImport.moreIssues": "More issues not shown: {count}",
+  "dataImport.confirm": "Import titles: {count}",
+  "dataImport.importing": "Importing",
+  "dataImport.progress": "{completed} of {total} titles processed",
+  "dataImport.cancel": "Cancel import",
+  "dataImport.cancelling": "Cancelling...",
+  "dataImport.retryFailed": "Retry failed titles",
+  "dataImport.reanalyze": "Re-analyze files",
+  "dataImport.resultHeading": "Import complete",
+  "dataImport.resultImported": "Titles imported: {count}",
+  "dataImport.resultLibrary": "Library updates: {count}",
+  "dataImport.resultDiary": "Diary entries: {count}",
+  "dataImport.resultReviews": "Public reviews: {count}",
+  "dataImport.resultNoWrites": "No new titles were saved.",
+  "dataImport.resultCancelled": "Import cancelled. Titles saved: {count}",
+  "dataImport.resultFailed": "Titles not imported: {count}",
+  "dataImport.reason.fileTooLarge": "File is larger than 10 MB.",
+  "dataImport.reason.malformedCsv": "The CSV could not be parsed.",
+  "dataImport.reason.emptyFile": "The file is empty.",
+  "dataImport.reason.missingRequiredColumns": "Required columns are missing.",
+  "dataImport.reason.tooManyRows": "The file has more than 20,000 rows.",
+  "dataImport.reason.missingTitle": "The title is missing.",
+  "dataImport.reason.invalidTmdbId": "The TMDB ID is invalid.",
+  "dataImport.reason.invalidYear": "The year is invalid.",
+  "dataImport.reason.invalidRating": "The rating is not valid for its column.",
+  "dataImport.reason.missingRating": "The rating is missing.",
+  "dataImport.reason.invalidBoolean": "A true/false value is invalid.",
+  "dataImport.reason.invalidDate": "The date is invalid.",
+  "dataImport.reason.missingWatchDate": "The watch date is missing.",
+  "dataImport.reason.needsDateFallbackConfirmation":
+    "The watch date is missing; enable the Date fallback to import this row.",
+  "dataImport.reason.missingReview": "The review text is missing.",
+  "dataImport.reason.invalidTags": "The tags could not be parsed.",
+  "dataImport.reason.invalidStatus": "The status is invalid.",
+  "dataImport.reason.invalidMediaKey":
+    "The media key does not match its type and TMDB ID.",
+  "dataImport.reason.invalidEntryId": "The diary entry ID is invalid.",
+  "dataImport.reason.invalidTimestamp": "The timestamp is invalid.",
+  "dataImport.reason.invalidNumber": "A number is invalid.",
+  "dataImport.reason.noteTooLong":
+    "The note is longer than 2,000 characters.",
+  "dataImport.reason.unmatched":
+    "No matching movie or TV title was found on TMDB.",
+  "dataImport.reason.ambiguous":
+    "More than one title matched; this row was skipped.",
+  "dataImport.reason.lookupFailed":
+    "TMDB lookup failed. Try importing again.",
+  "dataImport.reason.conflictingFields":
+    "The row has conflicting values.",
+  "dataImport.reason.existingConflict":
+    "The import conflicts with an existing entry and was not overwritten.",
+  "dataImport.reason.unsupportedFile":
+    "Unsupported file. Use a Letterboxd or native CSV export.",
 
   "myList.tabAll": "All",
   "myList.tabWatchlist": "Watchlist",

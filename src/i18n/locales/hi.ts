@@ -429,9 +429,123 @@ export const hi: Record<TranslationKey, string> = {
     "Letterboxd में स्पॉइलर फ़्लैग नहीं है, इसलिए स्पॉइलर फ़्लैग हटा दिए जाते हैं।",
   "dataExport.privateNote":
     "निजी नोट्स, टैग और छिपे हुए सेक्शन Letterboxd फ़ाइलों में कभी शामिल नहीं होते।",
-  "dataExport.importHeading": "आयात",
-  "dataExport.importComingSoon":
-    "Letterboxd और मूल CSV आयात एक आगामी अपडेट में आ रहा है।",
+  "dataImport.heading": "आयात",
+  "dataImport.desc":
+    "Letterboxd निर्यात या Entertainment Now के मूल CSV निर्यात को आयात करें। जब तक आप पूर्वावलोकन की समीक्षा करके पुष्टि नहीं करते, कुछ भी सहेजा नहीं जाता।",
+  "dataImport.pickFiles": "CSV फ़ाइलें चुनें",
+  "dataImport.formats":
+    "Letterboxd की watchlist, watched, ratings, diary और reviews CSV के साथ-साथ मूल library और diary CSV समर्थित हैं।",
+  "dataImport.limits":
+    "प्रति फ़ाइल अधिकतम 20,000 पंक्तियाँ और 10 MB। आयात केवल जोड़ते हैं और मौजूदा प्रविष्टियों को कभी नहीं बदलते।",
+  "dataImport.reading": "फ़ाइलें पढ़ी जा रही हैं...",
+  "dataImport.analyzing": "TMDB के साथ शीर्षक मिलाए जा रहे हैं...",
+  "dataImport.fileReadError":
+    "चुनी गई फ़ाइलें पढ़ी नहीं जा सकीं। कृपया फिर से कोशिश करें।",
+  "dataImport.analyzeError":
+    "फ़ाइलों का विश्लेषण नहीं हो सका। कृपया फिर से कोशिश करें।",
+  "dataImport.importError":
+    "आयात अचानक रुक गया। पूर्वावलोकन देखकर फिर से कोशिश करें।",
+  "dataImport.fatalError": "यह आयात जारी नहीं रह सकता:",
+  "dataImport.nothingToImport": "आयात करने के लिए कोई नया शीर्षक नहीं है।",
+  "dataImport.fileUnsupported": "असमर्थित फ़ाइल",
+  "dataImport.filesHeading": "चुनी गई फ़ाइलें",
+  "dataImport.summaryHeading": "पूर्वावलोकन",
+  "dataImport.sampleHeading": "नमूना मिलान",
+  "dataImport.kindNativeLibrary": "मूल library",
+  "dataImport.kindNativeDiary": "मूल diary",
+  "dataImport.kindWatchlist": "Letterboxd watchlist",
+  "dataImport.kindWatched": "Letterboxd watched",
+  "dataImport.kindRatings": "Letterboxd ratings",
+  "dataImport.kindDiary": "Letterboxd diary",
+  "dataImport.kindReviews": "Letterboxd reviews",
+  "dataImport.kindUnsupported": "असमर्थित",
+  "dataImport.countRows": "पढ़ी गई पंक्तियाँ",
+  "dataImport.countTitles": "मिले शीर्षक",
+  "dataImport.countMatched": "मिली पंक्तियाँ",
+  "dataImport.countWillImport": "आयात होने वाले शीर्षक",
+  "dataImport.countAlreadyPresent": "पहले से मौजूद",
+  "dataImport.countConflicts": "टकराव",
+  "dataImport.countUnmatched": "बिना मिलान",
+  "dataImport.countAmbiguous": "अस्पष्ट",
+  "dataImport.countInvalid": "अमान्य पंक्तियाँ",
+  "dataImport.ratingNote":
+    "Letterboxd स्टार रेटिंग को 10-अंकीय पैमाने में बदला जाता है।",
+  "dataImport.rating10Chosen": "Rating10 उपयोग करने वाली पंक्तियाँ: {count}",
+  "dataImport.reviewTruncated": "छोटी की जाने वाली समीक्षाएँ: {count}",
+  "dataImport.reviewNote":
+    "Letterboxd समीक्षाएँ बिना स्पॉइलर फ़्लैग के सादे टेक्स्ट के रूप में आयात होती हैं। Letterboxd फ़ाइलों से नोट्स आयात नहीं होते।",
+  "dataImport.dateNote":
+    "Letterboxd diary पंक्तियों के लिए देखने की तारीख ज़रूरी है। Date का उपयोग तभी होता है जब आप नीचे फ़ॉलबैक की पुष्टि करते हैं।",
+  "dataImport.movieOnlyNote":
+    "Letterboxd फ़ाइलों में केवल फ़िल्में होती हैं। मूल फ़ाइलों में फ़िल्में और TV दोनों हो सकते हैं।",
+  "dataImport.additiveNote":
+    "आयात केवल नए शीर्षक और प्रविष्टियाँ जोड़ता है। मौजूदा library आइटम और diary प्रविष्टियाँ कभी नहीं बदली जातीं।",
+  "dataImport.dateFallbackLabel":
+    "Watched Date रहित पंक्तियाँ: {count}। Date को फ़ॉलबैक के रूप में उपयोग करें।",
+  "dataImport.dateFallbackCaveat":
+    "Date कॉलम समयक्षेत्र के कारण खिसकी हुई तारीख दिखा सकता है; ज़रूरत हो तो आयात के बाद तारीखें जाँचें।",
+  "dataImport.issueConflicts": "टकराव",
+  "dataImport.issueInvalid": "अमान्य पंक्तियाँ",
+  "dataImport.issueUnmatched": "बिना मिलान शीर्षक",
+  "dataImport.issueAmbiguous": "अस्पष्ट मिलान",
+  "dataImport.untitled": "बिना शीर्षक",
+  "dataImport.moreIssues": "और न दिखाई गई समस्याएँ: {count}",
+  "dataImport.confirm": "शीर्षक आयात करें: {count}",
+  "dataImport.importing": "आयात हो रहा है",
+  "dataImport.progress": "{total} में से {completed} शीर्षक संसाधित",
+  "dataImport.cancel": "आयात रद्द करें",
+  "dataImport.cancelling": "रद्द हो रहा है...",
+  "dataImport.retryFailed": "विफल शीर्षक फिर से आज़माएँ",
+  "dataImport.reanalyze": "फ़ाइलों का फिर विश्लेषण करें",
+  "dataImport.resultHeading": "आयात पूरा",
+  "dataImport.resultImported": "आयातित शीर्षक: {count}",
+  "dataImport.resultLibrary": "library अपडेट: {count}",
+  "dataImport.resultDiary": "diary प्रविष्टियाँ: {count}",
+  "dataImport.resultReviews": "सार्वजनिक समीक्षाएँ: {count}",
+  "dataImport.resultNoWrites": "कोई नया शीर्षक सहेजा नहीं गया।",
+  "dataImport.resultCancelled":
+    "आयात रद्द। सहेजे गए शीर्षक: {count}",
+  "dataImport.resultFailed": "आयात न हुए शीर्षक: {count}",
+  "dataImport.reason.fileTooLarge": "फ़ाइल 10 MB से बड़ी है।",
+  "dataImport.reason.malformedCsv": "CSV पार्स नहीं हो सका।",
+  "dataImport.reason.emptyFile": "फ़ाइल खाली है।",
+  "dataImport.reason.missingRequiredColumns":
+    "आवश्यक कॉलम गायब हैं।",
+  "dataImport.reason.tooManyRows":
+    "फ़ाइल में 20,000 से अधिक पंक्तियाँ हैं।",
+  "dataImport.reason.missingTitle": "शीर्षक गायब है।",
+  "dataImport.reason.invalidTmdbId": "TMDB ID अमान्य है।",
+  "dataImport.reason.invalidYear": "वर्ष अमान्य है।",
+  "dataImport.reason.invalidRating":
+    "रेटिंग उसके कॉलम के लिए मान्य नहीं है।",
+  "dataImport.reason.missingRating": "रेटिंग गायब है।",
+  "dataImport.reason.invalidBoolean": "सही/गलत मान अमान्य है।",
+  "dataImport.reason.invalidDate": "तारीख अमान्य है।",
+  "dataImport.reason.missingWatchDate": "देखने की तारीख गायब है।",
+  "dataImport.reason.needsDateFallbackConfirmation":
+    "देखने की तारीख गायब है; इस पंक्ति को आयात करने के लिए Date फ़ॉलबैक सक्षम करें।",
+  "dataImport.reason.missingReview": "समीक्षा टेक्स्ट गायब है।",
+  "dataImport.reason.invalidTags": "टैग पार्स नहीं हो सके।",
+  "dataImport.reason.invalidStatus": "स्थिति अमान्य है।",
+  "dataImport.reason.invalidMediaKey":
+    "media key उसके प्रकार और TMDB ID से मेल नहीं खाती।",
+  "dataImport.reason.invalidEntryId":
+    "diary प्रविष्टि ID अमान्य है।",
+  "dataImport.reason.invalidTimestamp": "टाइमस्टैम्प अमान्य है।",
+  "dataImport.reason.invalidNumber": "एक संख्या अमान्य है।",
+  "dataImport.reason.noteTooLong": "नोट 2,000 वर्णों से लंबा है।",
+  "dataImport.reason.unmatched":
+    "TMDB पर कोई मिलती फ़िल्म या TV शीर्षक नहीं मिला।",
+  "dataImport.reason.ambiguous":
+    "एक से अधिक शीर्षक मिले; यह पंक्ति छोड़ी गई।",
+  "dataImport.reason.lookupFailed":
+    "TMDB खोज विफल रही। आयात फिर से आज़माएँ।",
+  "dataImport.reason.conflictingFields":
+    "पंक्ति में परस्पर विरोधी मान हैं।",
+  "dataImport.reason.existingConflict":
+    "आयात मौजूदा प्रविष्टि से टकराता है और उसे ओवरराइट नहीं किया गया।",
+  "dataImport.reason.unsupportedFile":
+    "असमर्थित फ़ाइल। Letterboxd या मूल CSV निर्यात का उपयोग करें।",
 
   "myList.tabAll": "सभी",
   "myList.tabWatchlist": "वॉचलिस्ट",

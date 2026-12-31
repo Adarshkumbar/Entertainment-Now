@@ -144,16 +144,22 @@ profiles.
 - Public list access is controlled by `lists/{listId}.isPublic`; shares are
   public snapshots capped at 10 items.
 
-### Data export
+### Data import/export
 
 - `src/services/exportData.ts` reads the owner's `library` and `diary` with
   one-shot queries and builds native CSVs plus movie-only Letterboxd-shaped
   `watchlist.csv`, `diary.csv`, `ratings.csv`, and `watched.csv` files. Pure CSV,
   date, and rating helpers live in `src/utils/csv.ts`.
-- `DataPortabilityModal` (`src/components/dataPortability/`) is opened from the
-  Library account menu, handles loading/empty/error/row-count/1 MB-warning
-  states, and downloads files in the browser. No new collections, rules, or
-  indexes are involved. Letterboxd import is the next increment.
+- `src/services/importCsv.ts` parses and normalizes Letterboxd and native CSVs,
+  merges repeated rows by `mediaKey`, detects conflicts, and builds a preview
+  plan; `src/services/importData.ts` resolves TMDB matches with bounded
+  concurrency and writes library, diary, and public review docs in idempotent
+  additive batches.
+- `DataPortabilityModal` and `DataImportSection`
+  (`src/components/dataPortability/`) are opened from the Library account menu.
+  They handle export loading/empty/error states, manual downloads, import
+  preview/counts/issues, date-fallback confirmation, progress/cancel, and
+  results. No new collections, rules, or indexes are involved.
 
 ### Where to watch
 
