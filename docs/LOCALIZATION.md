@@ -10,16 +10,31 @@ a lightweight, dependency-free i18n layer.
   `TranslationKey = keyof typeof en`.
 - `src/i18n/locales/{hi,ja,ko,zh,es,fr}.ts` are typed as
   `Record<TranslationKey, string>` so missing or extra keys fail typechecking.
+  All catalogs are statically imported and bundled; switching locale selects a
+  different catalog object.
 - `src/i18n/index.ts` owns locale state (`en`, `hi`, `ja`, `ko`, `zh`, `es`,
   `fr`), persistence under `enow:locale`, translation helpers (`t`, `tp`,
   `useI18n`), dayjs/document updates (`zh` maps to dayjs `zh-cn` through
   `getDayjsLocale`), and the TMDB language map (`en-US`, `hi-IN`, `ja-JP`,
   `ko-KR`, `zh-CN`, `es-ES`, `fr-FR`).
-- Browser locale detection uses the primary language code (for example
-  `ja-JP` -> `ja`, `zh-CN` -> `zh`, `es-MX` -> `es`) and falls back to `en`.
 - The header language selector sets the locale; React views subscribe through
   `useI18n()` and re-render on change. Non-React code and services import `t`,
   `getLocale`, or `getTmdbLanguage` directly.
+
+## Locale selection
+
+Locale is resolved once when `src/i18n/index.ts` loads, in this order:
+
+1. A valid saved user choice from `localStorage["enow:locale"]`.
+2. The first supported primary language subtag from `navigator.languages`,
+   then `navigator.language` (for example `ja-JP` -> `ja`, `zh-CN` -> `zh`,
+   `es-MX` -> `es`).
+3. The English fallback (`en`).
+
+Invalid saved values and storage errors fall through to browser detection.
+Browser language changes are picked up on a later page load; there is no runtime
+`languagechange` listener. A manual choice through the header selector is saved
+in `enow:locale` and takes precedence over browser detection on future loads.
 
 ## Adding strings
 

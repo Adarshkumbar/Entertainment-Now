@@ -524,4 +524,7 @@ inconsistencies were fixed first; G1-G16 are fixed.
 - `[x]` Multi-language localization (English, Hindi, Japanese, Korean, Simplified
   Chinese, Spanish, French): dependency-free i18n layer, header language
   selector, translated pages/components/services, localized TMDB requests and
-  stats caches, localized dates/number plurals, and `docs/LOCALIZATION.md`.
+  stats/watch-provider caches, localized dates/number plurals, and
+  `docs/LOCALIZATION.md`. Review hardening added locale-safe Explore/watch
+  provider refreshes, pluralized counts, and an accessible horizontal cast
+  carousel.

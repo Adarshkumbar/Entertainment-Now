@@ -40,6 +40,10 @@ a **Firestore-backed personal watchlist** ("My List"), and an auth-verified
 - **Personal library data layer**: watch status, 0.5–10 ratings, favorites,
   likes, private notes/tags, a diary/watch log with rewatches, reviews, review
   and title-level comments, and curated public/private lists with in-app UI.
+- **Localization** in seven languages (English, Hindi, Japanese, Korean,
+  Simplified Chinese, Spanish, French) with a persisted header selector,
+  localized TMDB metadata, dates, and pluralization; see
+  [`docs/LOCALIZATION.md`](docs/LOCALIZATION.md).
 - **AI scaffold** (server-side): authenticated `/api/chat` (streaming) and
   `/api/recommend` endpoints, with deterministic mock responses until you add a
   provider key (client helpers exist; no UI wired yet).
@@ -259,6 +263,7 @@ src/
   components/        reusable UI (carousel, cards, header, add-to-list button…)
   context/           AuthContext (Firebase auth state), WatchRegionContext
   hooks/             useFetch
+  i18n/              locale catalogs, detection, translation helpers
   pages/             home, details, explore, search, myList, reviews, contact, 404
   services/          library, reviews, lists, users, media, watchProviders, myList, ai
   store/             Redux Toolkit slice

@@ -9,6 +9,7 @@ providers directly; it calls `/api/*` and the functions add server-side secrets.
 ```text
 Browser
   React pages/components
+  src/i18n/* (locale state + catalog lookup)
   Redux Toolkit (TMDB home state)
   AuthContext (Firebase auth + profile)
   src/services/* (Firestore domain layer)
@@ -53,6 +54,7 @@ Routes are declared in `src/App.tsx`.
 | Services | `src/services/*` | All Firestore reads/writes and domain rules. |
 | Auth | `src/context/AuthContext.tsx` | Auth state, profile bootstrap, migrations. |
 | Watch providers | `src/services/watchProviders.ts`, `src/context/WatchRegionContext.tsx`, `src/components/watchProviders/*` | TMDB provider data, region/my-services preferences, badges and filters. |
+| Localization | `src/i18n/*` | Locale detection/persistence, typed catalogs, `t`/`tp` helpers, and TMDB language mapping. |
 | Store | `src/store/*` | Home/explore TMDB state only. |
 | Utilities | `src/utils/*` | API client, auth errors, Firebase config. |
 | Types | `src/types/*` | Shared domain models (`domain.ts`), TMDB metadata types (`tmdb.ts`), and local declarations/augmentations for dependencies. |
@@ -63,6 +65,10 @@ The frontend is written in TS/TSX. `tsconfig.json` checks `src` with
 checks `netlify/**/*.ts` and `vite.config.ts`. `npm run typecheck` runs both
 configs, and ESLint lints TypeScript across `src`. Shared typing conventions live
 in `.opencode/skills/typescript-migration/SKILL.md`.
+
+Localization uses the dependency-free layer in `src/i18n`; docs and rules for
+adding strings, locale selection, pluralization, and localized caches live in
+`docs/LOCALIZATION.md`.
 
 Keep components presentational where possible. A component may subscribe to a
 service, but it must not construct Firestore queries itself. Services share

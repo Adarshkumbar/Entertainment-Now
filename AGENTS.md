@@ -38,7 +38,7 @@ agent or entrypoint starts the work.
 | Any change | This file and the required workflow above |
 | Implementation, bug fix, or refactor | The required workflow above plus the task-specific skill/docs |
 | Firestore data, rules, indexes, votes, comments, lists, shares | `.opencode/skills/firestore-data/SKILL.md` and `docs/DATA_MODEL.md` |
-| UI, pages, components, SCSS, reviews feed, date picker | `.opencode/skills/frontend-ui/SKILL.md`; inspect nearby components and `docs/ARCHITECTURE.md` |
+| UI, pages, components, SCSS, localization, reviews feed, date picker | `.opencode/skills/frontend-ui/SKILL.md`, `docs/LOCALIZATION.md`; inspect nearby components and `docs/ARCHITECTURE.md` |
 | TypeScript conventions, frontend types, tsconfig, ESLint | `.opencode/skills/typescript-migration/SKILL.md` and `docs/ARCHITECTURE.md` |
 | Netlify Functions, TMDB proxy, environment variables, deploy | `.opencode/skills/netlify-backend/SKILL.md` and `docs/DEPLOYMENT.md` |
 | Architecture or data-flow questions | `docs/ARCHITECTURE.md` |
@@ -53,6 +53,8 @@ agent or entrypoint starts the work.
 - Live site: https://entertainmentnow.netlify.app
 - Repo: https://github.com/adarshkumbar/Entertainment-Now
 - Frontend: React 18, Vite 4, TypeScript 6, SCSS, Redux Toolkit, dayjs.
+- Localization: seven UI locales (`en`, `hi`, `ja`, `ko`, `zh`, `es`, `fr`) via
+  the dependency-free layer in `src/i18n`; see `docs/LOCALIZATION.md`.
 - Backend: Firebase Auth and Firestore; Netlify Functions for TMDB and AI
   proxying.
 - Firebase project: `entertainmentnow-588ee`; Firestore database `(default)`.
@@ -86,6 +88,7 @@ src/services/*              all Firestore reads/writes and domain logic
 src/context/AuthContext.tsx auth state, user profile, migrations
 src/context/WatchRegionContext.tsx region and "my services" state, reset on sign-out
 src/hooks/*                 small reusable hooks
+src/i18n/*                  locale state, detection, catalogs, t/tp helpers
 src/utils/api.ts            client for /api/tmdb
 src/utils/authErrors.ts     Firebase auth error copy
 src/utils/firebaseConfig.ts Firebase app/auth/Firestore initialization
