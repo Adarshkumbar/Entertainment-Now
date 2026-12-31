@@ -36,6 +36,7 @@ Routes are declared in `src/App.tsx`.
 | `/lists` | `Library` | Unified hub with Library, Diary, My Lists, and Discover tabs (`?tab=`); signed-out visitors see Discover. |
 | `/lists/:listId` | `ListDetail` | Ordered items, notes, and owner reorder/remove. |
 | `/u/:uid` | `PublicProfile` | Visibility-aware public profile with stats and Library, Diary, Reviews, and Lists tabs; owners get preview, edit, and privacy actions. |
+| `/stats` | `Stats` | Protected all-time/yearly stats, activity charts, and private Year in Review. |
 | `/contact` | `Contact` | Static contact page. |
 | `/mylist` | Redirect | Protected legacy route; redirects to `/lists?tab=library`. |
 | `/list/:shareId` | `SharedList` | Public share snapshot. |
@@ -120,6 +121,16 @@ profiles.
   transactionally. Deleting a review or clearing its body first removes child
   `votes/*` and `comments/*` in chunks while the parent exists, using
   `isReviewOwner(reviewId)` in rules for the cascade.
+
+### Stats and Year in Review
+
+- `src/services/stats.ts` subscribes to the owner's library and diary and caches
+  locale-scoped TMDB movie/TV details in `localStorage` for 30 days to derive
+  genres and runtime. It requires no new Firestore collections, rules, or
+  indexes.
+- `/stats` is protected. It shows all-time and yearly counts, activity, ratings,
+  genres, decades, a library snapshot, and a private Year in Review with a
+  top-10 recap once the user has at least 10 dated diary logs.
 
 ### Lists and shares
 

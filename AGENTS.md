@@ -42,8 +42,8 @@ agent or entrypoint starts the work.
 | TypeScript conventions, frontend types, tsconfig, ESLint | `.opencode/skills/typescript-migration/SKILL.md` and `docs/ARCHITECTURE.md` |
 | Netlify Functions, TMDB proxy, environment variables, deploy | `.opencode/skills/netlify-backend/SKILL.md` and `docs/DEPLOYMENT.md` |
 | Architecture or data-flow questions | `docs/ARCHITECTURE.md` |
-| What to build next | `docs/BACKLOG.md`, then `/next-task` |
-| Historical context only | `PROJECT_ANALYSIS.md` is a stale June 2023 document. Do not treat it as current. |
+| Import/export or CSV work | `docs/IMPORT_EXPORT.md` plus the `firestore-data` and `frontend-ui` skills for the layers touched |
+| What to build next or competitor context | `docs/BACKLOG.md`, `docs/COMPETITOR_RESEARCH.md`, then `/next-task` |
 
 ## Project snapshot
 
@@ -188,7 +188,6 @@ Canonical media identity uses `mediaKey`: `movie_<tmdbId>` or `tv_<tmdbId>`
 
 ## Gotchas
 
-- `PROJECT_ANALYSIS.md` is stale; current docs live in `docs/`.
 - The Netlify site is CLI-deployed. A Git push does not guarantee a deploy.
 - `npm run lint` does not typecheck. `npm run build` does.
 - TypeScript 6 is pinned for frontend/server because `@typescript-eslint` 8.x
@@ -215,7 +214,6 @@ Canonical media identity uses `mediaKey`: `movie_<tmdbId>` or `tv_<tmdbId>`
 - Do not expose secrets or add `VITE_` server secrets.
 - Do not deploy, commit, or rotate production resources without approval.
 - Do not rewrite Firestore rules without adding or updating emulator tests.
-- Do not use `PROJECT_ANALYSIS.md` as current truth.
 - Do not add heavy dependencies or a new state library.
 - Do not store derived vote counts only in memory; keep them queryable.
 - Do not use the old TMDB token; it must stay revoked.
