@@ -5,6 +5,7 @@ import { FaTimes } from "react-icons/fa";
 import type { AuthUserLike, CuratedList } from "../../types/domain";
 import { createList, updateList } from "../../services/lists";
 import { getErrorMessage } from "../../utils/errors";
+import { useI18n } from "../../i18n";
 import "./style.scss";
 
 type ListFormModalProps = {
@@ -27,6 +28,7 @@ export default function ListFormModal({
   user,
   list = null,
 }: ListFormModalProps) {
+  const { t } = useI18n();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [isPublic, setIsPublic] = useState(false);
@@ -77,7 +79,7 @@ export default function ListFormModal({
       onSaved?.(listId);
       onClose?.();
     } catch (err) {
-      setError(getErrorMessage(err, "Could not save your list."));
+      setError(getErrorMessage(err, t("lists.saveError")));
     } finally {
       setBusy(false);
     }
@@ -114,12 +116,14 @@ export default function ListFormModal({
         }}
       >
         <div className="modalHead">
-          <h2 id="listFormTitle">{list ? "Edit list" : "Create a list"}</h2>
+          <h2 id="listFormTitle">
+            {list ? t("lists.editList") : t("lists.createListTitle")}
+          </h2>
           <button
             type="button"
             className="iconBtn"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("common.close")}
           >
             <FaTimes aria-hidden="true" />
           </button>
@@ -127,7 +131,7 @@ export default function ListFormModal({
 
         <form onSubmit={submit}>
           <div className="formRow">
-            <label htmlFor="listTitleInput">Title</label>
+            <label htmlFor="listTitleInput">{t("lists.titleLabel")}</label>
             <input
               ref={fieldRef}
               id="listTitleInput"
@@ -136,19 +140,21 @@ export default function ListFormModal({
               required
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="My favorite sci-fi films"
+              placeholder={t("lists.titlePlaceholder")}
             />
           </div>
 
           <div className="formRow">
-            <label htmlFor="listDescriptionInput">Description</label>
+            <label htmlFor="listDescriptionInput">
+              {t("lists.descriptionLabel")}
+            </label>
             <textarea
               id="listDescriptionInput"
               rows={3}
               maxLength={MAX_DESCRIPTION}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="What connects these titles?"
+              placeholder={t("lists.descriptionPlaceholder")}
             />
             <span className="fieldHint">
               {description.length} / {MAX_DESCRIPTION}
@@ -162,7 +168,7 @@ export default function ListFormModal({
                 checked={isPublic}
                 onChange={(event) => setIsPublic(event.target.checked)}
               />
-              <span>Public list (anyone can view)</span>
+              <span>{t("lists.publicList")}</span>
             </label>
             <label className="toggleRow">
               <input
@@ -170,7 +176,7 @@ export default function ListFormModal({
                 checked={isRanked}
                 onChange={(event) => setIsRanked(event.target.checked)}
               />
-              <span>Ranked list (show numbers)</span>
+              <span>{t("lists.rankedList")}</span>
             </label>
           </div>
 
@@ -182,10 +188,14 @@ export default function ListFormModal({
 
           <div className="modalActions">
             <button type="button" className="ghostBtn" onClick={onClose}>
-              Cancel
+              {t("common.cancel")}
             </button>
             <button type="submit" className="primaryBtn" disabled={busy}>
-              {busy ? "Saving…" : list ? "Save changes" : "Create list"}
+              {busy
+                ? t("common.saving")
+                : list
+                ? t("watchLog.saveChanges")
+                : t("lists.createList")}
             </button>
           </div>
         </form>

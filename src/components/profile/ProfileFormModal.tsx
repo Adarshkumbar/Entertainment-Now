@@ -5,6 +5,7 @@ import { FaTimes } from "react-icons/fa";
 import type { UserProfile } from "../../types/domain";
 import { updateProfile } from "../../services/users";
 import { getErrorMessage } from "../../utils/errors";
+import { useI18n } from "../../i18n";
 import "../lists/style.scss";
 
 type ProfileFormModalProps = {
@@ -24,6 +25,7 @@ export default function ProfileFormModal({
   uid,
   profile,
 }: ProfileFormModalProps) {
+  const { t } = useI18n();
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
   const [photoURL, setPhotoURL] = useState("");
@@ -65,11 +67,11 @@ export default function ProfileFormModal({
     const name = displayName.trim();
     const photo = photoURL.trim();
     if (!name) {
-      setError("Choose a display name.");
+      setError(t("profileForm.displayNameRequired"));
       return;
     }
     if (photo && !/^https?:\/\//i.test(photo)) {
-      setError("Avatar URL must start with http:// or https://.");
+      setError(t("profileForm.avatarUrlInvalid"));
       return;
     }
     setBusy(true);
@@ -82,7 +84,7 @@ export default function ProfileFormModal({
       });
       onClose?.();
     } catch (err) {
-      setError(getErrorMessage(err, "Could not save your profile."));
+      setError(getErrorMessage(err, t("profileForm.saveError")));
     } finally {
       setBusy(false);
     }
@@ -119,12 +121,12 @@ export default function ProfileFormModal({
         }}
       >
         <div className="modalHead">
-          <h2 id="profileFormTitle">Edit profile</h2>
+          <h2 id="profileFormTitle">{t("profileForm.editProfile")}</h2>
           <button
             type="button"
             className="iconBtn"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("common.close")}
           >
             <FaTimes aria-hidden="true" />
           </button>
@@ -132,7 +134,7 @@ export default function ProfileFormModal({
 
         <form onSubmit={submit}>
           <div className="formRow">
-            <label htmlFor="profileNameInput">Display name</label>
+            <label htmlFor="profileNameInput">{t("profileForm.displayName")}</label>
             <input
               ref={fieldRef}
               id="profileNameInput"
@@ -141,19 +143,19 @@ export default function ProfileFormModal({
               required
               value={displayName}
               onChange={(event) => setDisplayName(event.target.value)}
-              placeholder="How you appear on reviews and lists"
+              placeholder={t("profileForm.displayNamePlaceholder")}
             />
           </div>
 
           <div className="formRow">
-            <label htmlFor="profileBioInput">Bio</label>
+            <label htmlFor="profileBioInput">{t("profileForm.bio")}</label>
             <textarea
               id="profileBioInput"
               rows={3}
               maxLength={MAX_BIO}
               value={bio}
               onChange={(event) => setBio(event.target.value)}
-              placeholder="A few words about your taste in movies and shows"
+              placeholder={t("profileForm.bioPlaceholder")}
             />
             <span className="fieldHint">
               {bio.length} / {MAX_BIO}
@@ -161,7 +163,7 @@ export default function ProfileFormModal({
           </div>
 
           <div className="formRow">
-            <label htmlFor="profilePhotoInput">Avatar URL (optional)</label>
+            <label htmlFor="profilePhotoInput">{t("profileForm.avatarUrl")}</label>
             <input
               id="profilePhotoInput"
               type="url"
@@ -180,10 +182,10 @@ export default function ProfileFormModal({
 
           <div className="modalActions">
             <button type="button" className="ghostBtn" onClick={onClose}>
-              Cancel
+              {t("common.cancel")}
             </button>
             <button type="submit" className="primaryBtn" disabled={busy}>
-              {busy ? "Saving…" : "Save profile"}
+              {busy ? t("common.saving") : t("profileForm.saveProfile")}
             </button>
           </div>
         </form>

@@ -9,6 +9,7 @@ import { addWatchEntry, updateWatchEntry } from "../../services/reviews";
 import { getErrorMessage } from "../../utils/errors";
 import DatePicker from "../datePicker/DatePicker";
 import RatingStars from "../rating/RatingStars";
+import { useI18n } from "../../i18n";
 import "./style.scss";
 
 type WatchLogModalProps = {
@@ -42,6 +43,7 @@ export default function WatchLogModal({
   onSaved,
 }: WatchLogModalProps) {
   const { user } = useAuth();
+  const { t } = useI18n();
 
   const [watchedOn, setWatchedOn] = useState(today());
   const [rewatch, setRewatch] = useState(false);
@@ -76,7 +78,7 @@ export default function WatchLogModal({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!user) {
-      setError("You must be signed in to log a watch.");
+      setError(t("watchLog.signInError"));
       return;
     }
 
@@ -100,7 +102,7 @@ export default function WatchLogModal({
       onClose?.();
     } catch (err) {
       setError(
-        getErrorMessage(err, "Could not save this watch. Please try again.")
+        getErrorMessage(err, t("watchLog.saveError"))
       );
     } finally {
       setBusy(false);
@@ -122,16 +124,18 @@ export default function WatchLogModal({
       >
         <div className="modalHead">
           <div>
-            <h2 id="watchLogTitle">{entry ? "Edit watch" : "Log a watch"}</h2>
+            <h2 id="watchLogTitle">
+              {entry ? t("watchLog.editWatch") : t("watchLog.logWatch")}
+            </h2>
             <p className="modalSubtitle">
-              {media.title || media.name || "This title"}
+              {media.title || media.name || t("common.thisTitle")}
             </p>
           </div>
           <button
             type="button"
             className="iconBtn"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("common.close")}
           >
             <FaTimes aria-hidden="true" />
           </button>
@@ -139,13 +143,13 @@ export default function WatchLogModal({
 
         <form onSubmit={submit}>
           <div className="formRow">
-            <label htmlFor="watchDate">Watched on</label>
+            <label htmlFor="watchDate">{t("watchLog.watchedOn")}</label>
             <DatePicker
               id="watchDate"
               value={watchedOn}
               max={today()}
               onChange={setWatchedOn}
-              ariaLabel="Watched on"
+              ariaLabel={t("watchLog.watchedOn")}
             />
           </div>
 
@@ -155,14 +159,16 @@ export default function WatchLogModal({
               checked={rewatch}
               onChange={(event) => setRewatch(event.target.checked)}
             />
-            This was a rewatch
+            {t("watchLog.rewatch")}
           </label>
 
           <div className="ratingBlock">
             <div className="ratingLabelRow">
-              <span>Rating</span>
+              <span>{t("watchLog.rating")}</span>
               <span className="ratingValue">
-                {rating == null ? "Not rated" : `${Number(rating).toFixed(1)} / 10`}
+                {rating == null
+                  ? t("common.notRated")
+                  : `${Number(rating).toFixed(1)} / 10`}
               </span>
             </div>
             <div className="ratingControls">
@@ -174,7 +180,7 @@ export default function WatchLogModal({
                 step="0.5"
                 value={rating ?? 0.5}
                 onChange={(event) => setRating(Number(event.target.value))}
-                aria-label="Rating from 0.5 to 10"
+                aria-label={t("watchLog.ratingAria")}
               />
               {rating != null && (
                 <button
@@ -182,21 +188,21 @@ export default function WatchLogModal({
                   className="linkBtn"
                   onClick={() => setRating(null)}
                 >
-                  Clear
+                  {t("common.clear")}
                 </button>
               )}
             </div>
           </div>
 
           <div className="formRow">
-            <label htmlFor="watchReview">Review (optional)</label>
+            <label htmlFor="watchReview">{t("watchLog.reviewOptional")}</label>
             <textarea
               id="watchReview"
               rows={5}
               maxLength={20000}
               value={review}
               onChange={(event) => setReview(event.target.value)}
-              placeholder="Share your thoughts…"
+              placeholder={t("watchLog.shareThoughts")}
             />
           </div>
 
@@ -206,7 +212,7 @@ export default function WatchLogModal({
               checked={containsSpoilers}
               onChange={(event) => setContainsSpoilers(event.target.checked)}
             />
-            Contains spoilers
+            {t("watchLog.containsSpoilers")}
           </label>
 
           {error && (
@@ -217,10 +223,14 @@ export default function WatchLogModal({
 
           <div className="modalActions">
             <button type="button" className="ghostBtn" onClick={onClose}>
-              Cancel
+              {t("common.cancel")}
             </button>
             <button type="submit" className="primaryBtn" disabled={busy}>
-              {busy ? "Saving…" : entry ? "Save changes" : "Save watch"}
+              {busy
+                ? t("watchLog.saving")
+                : entry
+                ? t("watchLog.saveChanges")
+                : t("watchLog.saveWatch")}
             </button>
           </div>
         </form>

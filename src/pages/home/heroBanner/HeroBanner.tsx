@@ -11,7 +11,9 @@ import ContentWrapper from "../../../components/contentWrapper/contentWrapper";
 import levi from "../../../gifs/csm power.gif";
 import type { RootState } from "../../../store/store";
 import type { TmdbMedia } from "../../../types/tmdb";
+import { useI18n } from "../../../i18n";
 const HeroBanner = () => {
+  const { t, locale } = useI18n();
   const [background, setBackground] = useState(""); // sets background img of HOME PAGE
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
@@ -65,25 +67,24 @@ const HeroBanner = () => {
         <div className="heroBannerContent">
           <span className="title">
             <Typewriter
+              key={locale}
               options={{
-                strings: ["❤️", " Welcome"],
+                strings: ["❤️", ` ${t("home.heroWelcome")}`],
                 autoStart: true,
                 loop: true,
               }}
             />
           </span>
-          <span className="subTitle">
-            Millions of Movies, Shows and people to dicover. Explore Now.
-          </span>
+          <span className="subTitle">{t("home.heroSubtitle")}</span>
           <div className="searchInput">
             <input
               type="text"
-              placeholder="Search for a movie or show ......"
+              placeholder={t("nav.searchPlaceholder")}
               onChange={(e) => setQuery(e.target.value)}
               onKeyUp={searchQueryHandler}
             />
             <button type="submit" onClick={() => navigate(`/search/${query}`)}>
-              Search
+              {t("home.searchButton")}
             </button>
           </div>
         </div>

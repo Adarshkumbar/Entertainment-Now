@@ -26,12 +26,14 @@ import {
 import type { RootState } from "../../store/store";
 import type { CuratedList } from "../../types/domain";
 import { getErrorMessage } from "../../utils/errors";
+import { useI18n } from "../../i18n";
 
 type ListsPanelProps = {
   view?: "mine" | "discover";
 };
 
 export function ListsPanel({ view = "mine" }: ListsPanelProps) {
+  const { t, tp } = useI18n();
   const { user } = useAuth();
   const { url } = useSelector((state: RootState) => state.home);
   const navigate = useNavigate();
@@ -60,11 +62,11 @@ export function ListsPanel({ view = "mine" }: ListsPanelProps) {
         setLoadingMine(false);
       },
       () => {
-        setError("Could not load your lists.");
+        setError(t("lists.loadError"));
         setLoadingMine(false);
       }
     );
-  }, [user, isMine]);
+  }, [user, isMine, t]);
 
   useEffect(() => {
     if (isMine) {
@@ -80,11 +82,11 @@ export function ListsPanel({ view = "mine" }: ListsPanelProps) {
         setLoadingPublic(false);
       },
       () => {
-        setError("Could not load public lists.");
+        setError(t("lists.publicLoadError"));
         setLoadingPublic(false);
       }
     );
-  }, [isMine]);
+  }, [isMine, t]);
 
   const activeTab = isMine ? "mine" : "discover";
   const lists = isMine ? myLists : publicLists;
@@ -96,12 +98,14 @@ export function ListsPanel({ view = "mine" }: ListsPanelProps) {
   ) => {
     event.stopPropagation();
     if (!user) return;
-    if (!window.confirm(`Delete "${list.title}" and all of its items?`)) return;
+    if (!window.confirm(t("lists.deleteConfirm", { title: list.title }))) {
+      return;
+    }
     setError("");
     try {
       await deleteList(list.id, user.uid);
     } catch (err) {
-      setError(getErrorMessage(err, "Could not delete that list."));
+      setError(getErrorMessage(err, t("lists.deleteError")));
     }
   };
 
@@ -119,10 +123,8 @@ export function ListsPanel({ view = "mine" }: ListsPanelProps) {
       <div className="listsToolbar">
         <p className="listCount">
           {isMine
-            ? `${myLists.length} ${myLists.length === 1 ? "list" : "lists"}`
-            : `${publicLists.length} public ${
-                publicLists.length === 1 ? "list" : "lists"
-              }`}
+            ? tp("plural.list", myLists.length)
+            : tp("plural.publicList", publicLists.length)}
         </p>
         {user && isMine && (
           <button
@@ -133,7 +135,7 @@ export function ListsPanel({ view = "mine" }: ListsPanelProps) {
               setShowForm(true);
             }}
           >
-            <FaPlus aria-hidden="true" /> Create list
+            <FaPlus aria-hidden="true" /> {t("lists.createList")}
           </button>
         )}
       </div>
@@ -148,21 +150,21 @@ export function ListsPanel({ view = "mine" }: ListsPanelProps) {
 
       {!loading && !user && !publicLists.length && (
         <div className="emptyState">
-          <p>No public lists yet. Sign in to create and share one.</p>
+          <p>{t("lists.noPublicSignIn")}</p>
           <button
             type="button"
             onClick={() =>
               navigate("/login", { state: { from: "/lists?tab=discover" } })
             }
           >
-            Sign in
+            {t("common.signIn")}
           </button>
         </div>
       )}
 
       {!loading && user && activeTab === "discover" && !publicLists.length && (
         <div className="emptyState">
-          <p>No public lists yet. Be the first to share one.</p>
+          <p>{t("lists.noPublicFirst")}</p>
           <button
             type="button"
             onClick={() => {
@@ -170,16 +172,16 @@ export function ListsPanel({ view = "mine" }: ListsPanelProps) {
               setShowForm(true);
             }}
           >
-            Create a list
+            {t("lists.createAList")}
           </button>
         </div>
       )}
 
       {!loading && activeTab === "mine" && !myLists.length && (
         <div className="emptyState">
-          <p>You haven&apos;t created any lists yet.</p>
+          <p>{t("lists.noListsCreated")}</p>
           <button type="button" onClick={() => setShowForm(true)}>
-            Create your first list
+            {t("lists.createFirst")}
           </button>
         </div>
       )}
@@ -209,21 +211,23 @@ export function ListsPanel({ view = "mine" }: ListsPanelProps) {
                 <div className="listCover">
                   <Img src={poster} />
                   <span className="listCountBadge">
-                    {list.itemCount || 0} titles
+                    {tp("plural.title", list.itemCount || 0)}
                   </span>
                   {isOwner && (
                     <div className="listCardActions">
                       <button
                         type="button"
                         onClick={(event) => handleEdit(event, list)}
-                        aria-label={`Edit ${list.title}`}
+                        aria-label={t("lists.editAria", { title: list.title })}
                       >
                         <FaPen aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         onClick={(event) => handleDelete(event, list)}
-                        aria-label={`Delete ${list.title}`}
+                        aria-label={t("lists.deleteAria", {
+                          title: list.title,
+                        })}
                       >
                         <FaTrash aria-hidden="true" />
                       </button>
@@ -240,9 +244,13 @@ export function ListsPanel({ view = "mine" }: ListsPanelProps) {
                       ) : (
                         <FaLock aria-hidden="true" />
                       )}
-                      {list.isPublic ? " Public" : " Private"}
+                      {list.isPublic
+                        ? t("common.public")
+                        : t("common.private")}
                     </span>
-                    {list.isRanked && <span>Ranked</span>}
+                    {list.isRanked && (
+                      <span>{t("common.ranked")}</span>
+                    )}
                     {list.uid ? (
                       <button
                         type="button"
@@ -253,10 +261,14 @@ export function ListsPanel({ view = "mine" }: ListsPanelProps) {
                         }}
                         onKeyDown={(event) => event.stopPropagation()}
                       >
-                        by {list.owner?.displayName || "Member"}
+                        {t("common.by")}{" "}
+                        {list.owner?.displayName || t("common.member")}
                       </button>
                     ) : (
-                      <span>by {list.owner?.displayName || "Member"}</span>
+                      <span>
+                        {t("common.by")}{" "}
+                        {list.owner?.displayName || t("common.member")}
+                      </span>
                     )}
                   </div>
                 </div>

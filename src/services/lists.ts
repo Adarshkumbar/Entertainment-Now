@@ -31,6 +31,7 @@ import {
 } from "./media";
 import { refreshStats } from "./users";
 import { listWithIds, withId } from "./firestoreUtils";
+import { t } from "../i18n";
 
 export interface ListCreateOptions {
   title?: string | null;
@@ -71,10 +72,10 @@ const assertOwner = async (
   uid: string
 ): Promise<CuratedListDocument> => {
   const snapshot = await getDoc(listRef(listId));
-  if (!snapshot.exists()) throw new Error("That list was not found.");
+  if (!snapshot.exists()) throw new Error(t("errors.listNotFound"));
   const data = snapshot.data() as CuratedListDocument;
   if (data.uid !== uid) {
-    throw new Error("You can only change your own lists.");
+    throw new Error(t("errors.ownListsOnly"));
   }
   return data;
 };
@@ -84,9 +85,9 @@ export const createList = async (
   user: AuthUserLike,
   options: ListCreateOptions = {}
 ): Promise<string> => {
-  if (!uid) throw new Error("You must be signed in to create a list.");
+  if (!uid) throw new Error(t("errors.signInCreateList"));
   const title = String(options.title || "").trim().slice(0, 120);
-  if (!title) throw new Error("Give your list a title.");
+  if (!title) throw new Error(t("errors.listTitleRequired"));
 
   const ref = doc(listsCol());
   await setDoc(ref, {
@@ -114,7 +115,7 @@ export const updateList = async (
   const changes: Partial<CuratedListDocument> = {};
   if (patch.title !== undefined) {
     const title = String(patch.title).trim().slice(0, 120);
-    if (!title) throw new Error("Give your list a title.");
+    if (!title) throw new Error(t("errors.listTitleRequired"));
     changes.title = title;
   }
   if (patch.description !== undefined) {
@@ -232,11 +233,11 @@ export const addListItem = async (
   media: MediaInput | null | undefined,
   options: ListItemAddOptions = {}
 ): Promise<void> => {
-  if (!uid) throw new Error("You must be signed in to edit a list.");
+  if (!uid) throw new Error(t("errors.signInEditList"));
   const list = await assertOwner(listId, uid);
   const snapshot = normalizeMedia(media);
   if (!isResolvedMedia(snapshot)) {
-    throw new Error("This title is missing an id or type.");
+    throw new Error(t("errors.missingTitleIdShort"));
   }
 
   const key = itemKey(snapshot.mediaType, snapshot.tmdbId);

@@ -10,6 +10,7 @@ import {
   subscribeMyVote,
 } from "../../services/reviews";
 import { getErrorMessage } from "../../utils/errors";
+import { useI18n } from "../../i18n";
 
 type VotePillProps = {
   review: Review;
@@ -17,6 +18,7 @@ type VotePillProps = {
 
 export default function VotePill({ review }: VotePillProps) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -71,7 +73,7 @@ export default function VotePill({ review }: VotePillProps) {
       }
     } catch (err) {
       setOptimisticVote(previous);
-      setError(getErrorMessage(err, "Could not save your vote."));
+      setError(getErrorMessage(err, t("reviews.voteError")));
     } finally {
       pendingRef.current = false;
     }
@@ -83,22 +85,25 @@ export default function VotePill({ review }: VotePillProps) {
         type="button"
         className={`voteBtn ${displayVote === 1 ? "isActive" : ""}`}
         onClick={() => vote(1)}
-        aria-label="Upvote this review"
+        aria-label={t("reviews.voteUpAria")}
         aria-pressed={displayVote === 1}
-        title="Upvote"
+        title={t("reviews.voteUp")}
       >
         <FaArrowUp aria-hidden="true" />
       </button>
-      <span className="voteScore" aria-label={`Score ${score}`}>
+      <span
+        className="voteScore"
+        aria-label={t("reviews.score", { score })}
+      >
         {score}
       </span>
       <button
         type="button"
         className={`voteBtn ${displayVote === -1 ? "isActive down" : ""}`}
         onClick={() => vote(-1)}
-        aria-label="Downvote this review"
+        aria-label={t("reviews.voteDownAria")}
         aria-pressed={displayVote === -1}
-        title="Downvote"
+        title={t("reviews.voteDown")}
       >
         <FaArrowDown aria-hidden="true" />
       </button>

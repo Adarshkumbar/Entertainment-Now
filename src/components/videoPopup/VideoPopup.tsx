@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import ReactPlayer from "react-player/youtube";
 
 import "./style.scss";
+import { useI18n } from "../../i18n";
 
 type VideoPopupProps = {
   show: boolean;
@@ -17,6 +18,7 @@ const VideoPopup = ({
   videoId,
   setVideoId,
 }: VideoPopupProps) => {
+  const { t } = useI18n();
   const hidePopup = () => {
     setShow(false);
     setVideoId(null);
@@ -39,14 +41,14 @@ const VideoPopup = ({
       className={`videoPopup ${show ? "visible" : ""}`}
       aria-hidden={!show}
       role={show ? "dialog" : undefined}
-      aria-label={show ? "Official video" : undefined}
+      aria-label={show ? t("videoPopup.officialVideo") : undefined}
     >
       <div className="opacityLayer" onClick={hidePopup} />
       <div className="videoPlayer">
         <button
           type="button"
           className="closeBtn"
-          aria-label="Close video"
+          aria-label={t("videoPopup.closeVideo")}
           onClick={hidePopup}
         >
           ×

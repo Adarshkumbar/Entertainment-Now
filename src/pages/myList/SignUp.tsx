@@ -14,6 +14,7 @@ import spiderman from "../../gifs/spiderman aross.jpg";
 import { firebaseAuth } from "../../utils/firebaseConfig";
 import { getAuthErrorMessage } from "../../utils/authErrors";
 import { useAuth } from "../../context/AuthContext";
+import { useI18n } from "../../i18n";
 
 const googleProvider = new GoogleAuthProvider();
 const githubProvider = new GithubAuthProvider();
@@ -31,6 +32,7 @@ type SignUpFormValues = {
 };
 
 function SignUp() {
+  const { t } = useI18n();
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -60,11 +62,11 @@ function SignUp() {
     setError("");
 
     if (formValues.password.length < 6) {
-      setError("Password should be at least 6 characters.");
+      setError(t("auth.passwordTooShort"));
       return;
     }
     if (formValues.password !== formValues.confirmPassword) {
-      setError("Passwords do not match.");
+      setError(t("auth.passwordsMismatch"));
       return;
     }
 
@@ -104,17 +106,17 @@ function SignUp() {
       </div>
       <div className="content">
         <button className="authHomeBtn" onClick={() => navigate("/")}>
-          Go Home
+          {t("common.goHome")}
         </button>
-        <div className="signUp">Sign Up</div>
-        <h2>Sign up to build your watchlist</h2>
+        <div className="signUp">{t("auth.signUpTitle")}</div>
+        <h2>{t("auth.signUpSubtitle")}</h2>
 
         <div className="forForm">
           <form className="form" onSubmit={handleSignUp}>
             <input
               type="email"
               name="email"
-              placeholder="Email Id"
+              placeholder={t("auth.emailPlaceholder")}
               autoComplete="email"
               required
               value={formValues.email}
@@ -123,7 +125,7 @@ function SignUp() {
             <input
               type="password"
               name="password"
-              placeholder="Password (min 6 characters)"
+              placeholder={t("auth.passwordMinPlaceholder")}
               autoComplete="new-password"
               required
               minLength={6}
@@ -133,7 +135,7 @@ function SignUp() {
             <input
               type="password"
               name="confirmPassword"
-              placeholder="Confirm password"
+              placeholder={t("auth.confirmPasswordPlaceholder")}
               autoComplete="new-password"
               required
               value={formValues.confirmPassword}
@@ -145,10 +147,12 @@ function SignUp() {
               </p>
             )}
             <button type="submit" disabled={submitting || Boolean(providerLoading)}>
-              {submitting ? "Creating account..." : "Sign Up"}
+              {submitting
+                ? t("auth.creatingAccount")
+                : t("auth.signUpButton")}
             </button>
             <div className="authDivider">
-              <span>or</span>
+              <span>{t("common.or")}</span>
             </div>
             <button
               type="button"
@@ -156,7 +160,9 @@ function SignUp() {
               onClick={() => handleProviderSignIn(googleProvider, "google")}
               disabled={submitting || Boolean(providerLoading)}
             >
-              {providerLoading === "google" ? "Connecting..." : "Continue with Google"}
+              {providerLoading === "google"
+                ? t("common.connecting")
+                : t("auth.continueGoogle")}
             </button>
             <button
               type="button"
@@ -164,10 +170,13 @@ function SignUp() {
               onClick={() => handleProviderSignIn(githubProvider, "github")}
               disabled={submitting || Boolean(providerLoading)}
             >
-              {providerLoading === "github" ? "Connecting..." : "Continue with GitHub"}
+              {providerLoading === "github"
+                ? t("common.connecting")
+                : t("auth.continueGitHub")}
             </button>
             <p className="authSwitch">
-              Already have an account? <Link to="/login">Login</Link>
+              {t("auth.alreadyHaveAccount")}{" "}
+              <Link to="/login">{t("auth.loginLink")}</Link>
             </p>
           </form>
         </div>

@@ -5,6 +5,7 @@
 
 import { firebaseAuth } from "../utils/firebaseConfig";
 import type { MediaType } from "../types/domain";
+import { t } from "../i18n";
 
 export interface ChatMessage {
   role: string;
@@ -40,7 +41,7 @@ export interface RecommendOptions {
 async function authHeaders(): Promise<{ Authorization: string }> {
   const user = firebaseAuth.currentUser;
   if (!user) {
-    throw new Error("Please sign in to use AI features.");
+    throw new Error(t("errors.signInAi"));
   }
   const token = await user.getIdToken();
   return { Authorization: `Bearer ${token}` };
@@ -49,9 +50,9 @@ async function authHeaders(): Promise<{ Authorization: string }> {
 async function errorMessage(response: Response): Promise<string> {
   try {
     const data: { error?: string } | null = await response.json();
-    return data?.error || response.statusText || "Request failed";
+    return data?.error || response.statusText || t("errors.requestFailed");
   } catch {
-    return response.statusText || "Request failed";
+    return response.statusText || t("errors.requestFailed");
   }
 }
 

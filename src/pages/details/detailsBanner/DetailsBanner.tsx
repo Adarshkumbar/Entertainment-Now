@@ -21,6 +21,7 @@ import type {
   TmdbMediaDetails,
   TmdbVideo,
 } from "../../../types/tmdb";
+import { useI18n } from "../../../i18n";
 
 type DetailsBannerProps = {
   video?: TmdbVideo | null;
@@ -37,6 +38,7 @@ const DetailsBanner = ({
   loading,
   mediaType,
 }: DetailsBannerProps) => {
+  const { t } = useI18n();
   const [show, setShow] = useState(false);
   const [videoId, setVideoId] = useState<string | null>(null);
 
@@ -65,7 +67,9 @@ const DetailsBanner = ({
   const toHoursAndMinutes = (totalMinutes: number) => {
     const hours = Math.floor(totalMinutes / 60);
     const minutes = totalMinutes % 60;
-    return `${hours}h${minutes > 0 ? ` ${minutes}m` : ""}`;
+    return `${t("details.hours", { hours })}${
+      minutes > 0 ? ` ${t("details.minutes", { minutes })}` : ""
+    }`;
   };
 
   return (
@@ -114,7 +118,7 @@ const DetailsBanner = ({
                           setVideoId(video.key)
                         }}>
                           <PlayIcon />
-                          <span className="text">Watch Trailer</span>
+                          <span className="text">{t("details.watchTrailer")}</span>
                         </div>
                       )}
                       <AddToListButton
@@ -143,14 +147,14 @@ const DetailsBanner = ({
                     />
 
                     <div className="overview">
-                      <div className="heading">Overview</div>
+                      <div className="heading">{t("details.overview")}</div>
                       <div className="description">{data.overview}</div>
                     </div>
 
                     <div className="info">
                       {data.status && (
                         <div className="infoItem">
-                          <span className="text bold">Status: </span>
+                          <span className="text bold">{t("details.status")} </span>
                           <span className="text">{data.status}</span>
                         </div>
                       )}
@@ -158,7 +162,9 @@ const DetailsBanner = ({
                       {releaseDate && (
                         <div className="infoItem">
                           <span className="text bold">
-                            {mediaType === "tv" ? "First Aired: " : "Release Date: "}
+                            {mediaType === "tv"
+                              ? t("details.firstAired")
+                              : t("details.releaseDate")}{" "}
                           </span>
                           <span className="text">
                             {dayjs(releaseDate).format("MMM D, YYYY")}
@@ -169,7 +175,9 @@ const DetailsBanner = ({
                       {runtime && (
                         <div className="infoItem">
                           <span className="text bold">
-                            {mediaType === "tv" ? "Episode Runtime: " : "RunTime: "}
+                            {mediaType === "tv"
+                              ? t("details.episodeRuntime")
+                              : t("details.runtime")}{" "}
                           </span>
                           <span className="text">
                             {toHoursAndMinutes(runtime)}
@@ -182,7 +190,7 @@ const DetailsBanner = ({
 
                     {(director?.length ?? 0) > 0 && (
                       <div className="info">
-                        <span className="text bold">Director: </span>
+                        <span className="text bold">{t("details.director")} </span>
                         <span className="text">
                           {director?.map((d, i) => (
                             <span key={i}>
@@ -196,7 +204,7 @@ const DetailsBanner = ({
 
                     {(writer?.length ?? 0) > 0 && (
                       <div className="info">
-                        <span className="text bold">Writer: </span>
+                        <span className="text bold">{t("details.writer")} </span>
                         <span className="text">
                           {writer?.map((d, i) => (
                             <span key={i}>
@@ -210,7 +218,7 @@ const DetailsBanner = ({
 
                     {(data?.created_by?.length ?? 0) > 0 && (
                       <div className="info">
-                        <span className="text bold">Creator: </span>
+                        <span className="text bold">{t("details.creator")} </span>
                         <span className="text">
                           {data?.created_by?.map((d, i) => (
                             <span key={i}>
@@ -224,7 +232,7 @@ const DetailsBanner = ({
 
                     {(productionCompanies?.length ?? 0) > 0 && (
                       <div className="info">
-                        <span className="text bold">Production Company: </span>
+                        <span className="text bold">{t("details.productionCompany")} </span>
                         <span className="text">
                           {productionCompanies?.map((d, i) => (
                             <span key={i}>

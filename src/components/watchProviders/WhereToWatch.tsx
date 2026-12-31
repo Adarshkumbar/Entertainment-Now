@@ -16,15 +16,17 @@ import {
 import type { RootState } from "../../store/store";
 import Img from "../lazyLoadImage/Img";
 import MyServicesPicker from "./MyServicesPicker";
+import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/locales/en";
 import "./style.scss";
 
 type ProviderGroupKey = "flatrate" | "free" | "rent" | "buy";
 
-const GROUPS: { key: ProviderGroupKey; label: string }[] = [
-  { key: "flatrate", label: "Stream" },
-  { key: "free", label: "Free" },
-  { key: "rent", label: "Rent" },
-  { key: "buy", label: "Buy" },
+const GROUPS: { key: ProviderGroupKey; labelKey: TranslationKey }[] = [
+  { key: "flatrate", labelKey: "watchProviders.stream" },
+  { key: "free", labelKey: "watchProviders.free" },
+  { key: "rent", labelKey: "watchProviders.rent" },
+  { key: "buy", labelKey: "watchProviders.buy" },
 ];
 
 type ProviderTileProps = {
@@ -34,10 +36,13 @@ type ProviderTileProps = {
 };
 
 function ProviderTile({ provider, imageBase, owned = false }: ProviderTileProps) {
+  const { t } = useI18n();
   return (
     <div
       className={`providerTile ${owned ? "isOwned" : ""}`}
-      title={`${provider.provider_name}${owned ? " (one of your services)" : ""}`}
+      title={`${provider.provider_name}${
+        owned ? t("watchProviders.oneOfYourServices") : ""
+      }`}
     >
       {provider.logo_path ? (
         <Img
@@ -58,22 +63,24 @@ type WhereToWatchProps = {
 
 function WhereToWatch({ mediaType, tmdbId }: WhereToWatchProps) {
   const { region, setRegion, myProviders } = useWatchRegion();
+  const { t, locale } = useI18n();
   const { url } = useSelector((state: RootState) => state.home);
   const [results, setResults] = useState<WatchProviderResults>({});
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
+  const error = errorKey ? t(errorKey) : "";
   const [showServices, setShowServices] = useState(false);
 
   const load = useCallback(() => {
     let active = true;
     setLoading(true);
-    setError("");
-    fetchWatchProviders(mediaType, tmdbId)
+    setErrorKey(null);
+    fetchWatchProviders(mediaType, tmdbId, locale)
       .then((data) => {
         if (active) setResults(data);
       })
       .catch(() => {
-        if (active) setError("Could not load streaming availability.");
+        if (active) setErrorKey("watchProviders.loadError");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -81,21 +88,21 @@ function WhereToWatch({ mediaType, tmdbId }: WhereToWatchProps) {
     return () => {
       active = false;
     };
-  }, [mediaType, tmdbId]);
+  }, [locale, mediaType, tmdbId]);
 
   useEffect(() => load(), [load]);
 
-  const regionOptions = useMemo(() => {
-    const codes = new Set([
+  const regionCodes = [
+    ...new Set([
       ...WATCH_REGIONS.map((item) => item.code),
       region,
       ...Object.keys(results || {}),
-    ]);
-    return [...codes]
-      .filter(Boolean)
-      .sort()
-      .map((code) => ({ code, name: regionName(code) }));
-  }, [region, results]);
+    ]),
+  ];
+  const regionOptions = regionCodes
+    .filter(Boolean)
+    .sort()
+    .map((code) => ({ code, name: regionName(code) }));
 
   const grouped = useMemo(
     () => groupProviders(results?.[region]),
@@ -111,16 +118,19 @@ function WhereToWatch({ mediaType, tmdbId }: WhereToWatchProps) {
   const owned = useMemo(() => new Set(myProviders.map(Number)), [myProviders]);
 
   return (
-    <section className="whereToWatch" aria-label="Where to watch">
+    <section
+      className="whereToWatch"
+      aria-label={t("watchProviders.whereToWatch")}
+    >
       <div className="watchHeader">
-        <h2>Where to Watch</h2>
+        <h2>{t("watchProviders.whereToWatchHeading")}</h2>
         <div className="watchControls">
           <label className="regionControl">
-            <span>Region</span>
+            <span>{t("watchProviders.region")}</span>
             <select
               value={region}
               onChange={(event) => setRegion(event.target.value)}
-              aria-label="Select region for streaming availability"
+              aria-label={t("watchProviders.regionAria")}
             >
               {regionOptions.map((option) => (
                 <option key={option.code} value={option.code}>
@@ -136,7 +146,8 @@ function WhereToWatch({ mediaType, tmdbId }: WhereToWatchProps) {
             onClick={() => setShowServices((prev) => !prev)}
           >
             <FaSlidersH aria-hidden="true" />
-            My services{myProviders.length ? ` (${myProviders.length})` : ""}
+            {t("watchProviders.myServices")}
+            {myProviders.length ? ` (${myProviders.length})` : ""}
           </button>
         </div>
       </div>
@@ -155,20 +166,17 @@ function WhereToWatch({ mediaType, tmdbId }: WhereToWatchProps) {
         <div className="watchEmpty" role="alert">
           <p>{error}</p>
           <button type="button" onClick={load}>
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}
 
       {!loading && !error && !hasWatchOptions(grouped) && (
         <div className="watchEmpty">
-          <p>
-            No streaming, rental, or purchase options are listed for{" "}
-            {regionName(region)} yet.
-          </p>
+          <p>{t("watchProviders.noOptions", { region: regionName(region) })}</p>
           {availableRegions.length > 0 && (
             <div className="otherRegions">
-              <span>Available in:</span>
+              <span>{t("watchProviders.availableIn")}</span>
               {availableRegions.slice(0, 6).map((code) => (
                 <button
                   key={code}
@@ -185,10 +193,10 @@ function WhereToWatch({ mediaType, tmdbId }: WhereToWatchProps) {
 
       {!loading && !error && hasWatchOptions(grouped) && (
         <div className="watchBody">
-          {GROUPS.map(({ key, label }) =>
+          {GROUPS.map(({ key, labelKey }) =>
             grouped[key].length ? (
               <div className="providerGroup" key={key}>
-                <span className="groupLabel">{label}</span>
+                <span className="groupLabel">{t(labelKey)}</span>
                 <div className="providerList">
                   {grouped[key].map((provider) => (
                     <ProviderTile
@@ -212,7 +220,8 @@ function WhereToWatch({ mediaType, tmdbId }: WhereToWatchProps) {
               target="_blank"
               rel="noreferrer"
             >
-              View all options on TMDB <FaExternalLinkAlt aria-hidden="true" />
+              {t("watchProviders.viewOnTmdb")}{" "}
+              <FaExternalLinkAlt aria-hidden="true" />
             </a>
           )}
         </div>

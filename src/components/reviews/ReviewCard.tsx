@@ -14,6 +14,7 @@ import PosterFallback from "../../assets/no-poster.png";
 import RatingStars from "../rating/RatingStars";
 import CommentThread from "../comments/CommentThread";
 import VotePill from "./VotePill";
+import { useI18n } from "../../i18n";
 import "./style.scss";
 
 type ReviewCardProps = {
@@ -29,6 +30,7 @@ export default function ReviewCard({
   showMedia = false,
 }: ReviewCardProps) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const { url } = useSelector((state: RootState) => state.home);
   const navigate = useNavigate();
   const [revealed, setRevealed] = useState(false);
@@ -37,14 +39,15 @@ export default function ReviewCard({
   const [error, setError] = useState("");
 
   const mine = user?.uid === review.uid;
-  const name = review.author?.displayName || "Anonymous";
+  const name = review.author?.displayName || t("common.anonymous");
   const createdAt =
     review.createdAt && "toDate" in review.createdAt
       ? dayjs(review.createdAt.toDate()).format("MMM D, YYYY")
-      : "just now";
+      : t("common.justNow");
   const mediaTitle =
-    review.mediaTitle || review.title || review.name || "Untitled";
-  const mediaKind = review.mediaType === "tv" ? "TV show" : "Movie";
+    review.mediaTitle || review.title || review.name || t("reviews.untitled");
+  const mediaKind =
+    review.mediaType === "tv" ? t("reviews.tvShow") : t("reviews.movie");
   const poster =
     review.posterPath && url?.poster
       ? url.poster + review.posterPath
@@ -57,14 +60,14 @@ export default function ReviewCard({
 
   const remove = async () => {
     if (!user || !mine) return;
-    if (!window.confirm("Delete this review and its diary entry?")) return;
+    if (!window.confirm(t("reviews.deleteReviewConfirm"))) return;
 
     setBusy(true);
     setError("");
     try {
       await deleteWatchEntry(user.uid, review.entryId || review.id);
     } catch (err) {
-      setError(getErrorMessage(err, "Could not delete this review."));
+      setError(getErrorMessage(err, t("reviews.deleteReviewError")));
     } finally {
       setBusy(false);
     }
@@ -127,8 +130,8 @@ export default function ReviewCard({
             className="reviewDelete"
             onClick={remove}
             disabled={busy}
-            aria-label="Delete your review"
-            title="Delete your review"
+            aria-label={t("reviews.deleteReviewAria")}
+            title={t("reviews.deleteReviewAria")}
           >
             <FaTrashAlt aria-hidden="true" />
           </button>
@@ -141,7 +144,7 @@ export default function ReviewCard({
           className="reviewSpoiler"
           onClick={() => setRevealed(true)}
         >
-          This review contains spoilers — tap to reveal
+          {t("reviews.reviewSpoilers")}
         </button>
       ) : (
         <p className="reviewBody">{review.body}</p>
@@ -161,7 +164,9 @@ export default function ReviewCard({
           onClick={() => setShowComments((open) => !open)}
         >
           <FaRegComment aria-hidden="true" />
-          {showComments ? "Hide discussion" : "Discussion"}
+          {showComments
+            ? t("reviews.hideDiscussion")
+            : t("reviews.discussion")}
         </button>
       </footer>
 
@@ -170,7 +175,7 @@ export default function ReviewCard({
           <CommentThread
             kind="review"
             id={review.id}
-            emptyText="No comments on this review yet."
+            emptyText={t("reviews.noReviewComments")}
           />
         </div>
       )}

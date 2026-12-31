@@ -131,6 +131,15 @@
                     }
                 }
             }
+            &.languageItem {
+                cursor: default;
+                &:hover {
+                    color: white;
+                }
+                &.isActive::after {
+                    display: none;
+                }
+            }
             &.statsNavItem {
                 @include md {
                     display: none;
@@ -140,6 +149,37 @@
                 }
             }
         }
+    }
+
+    .languageSelect {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 16px;
+        color: white;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 5px 6px;
+        cursor: pointer;
+        outline: none;
+        option {
+            background: var(--black3);
+            color: white;
+        }
+        &:focus-visible {
+            border-color: var(--pink);
+        }
+    }
+
+    .iconBtn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
     }
 
     .accountEntry {
@@ -219,6 +259,12 @@
                 align-items: flex-start;
                 &:last-child {
                     display: none;
+                }
+                .languageSelect {
+                    width: 100%;
+                    max-width: 220px;
+                    font-size: 16px;
+                    padding: 8px 10px;
                 }
             }
         }

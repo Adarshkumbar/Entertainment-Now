@@ -35,6 +35,8 @@ import {
 import type { StatsData, TitleDetails } from "../../services/stats";
 import type { ApiConfigurationUrls } from "../../store/homeSlice";
 import type { RootState } from "../../store/store";
+import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/locales/en";
 
 type BarListItem = {
   label?: string;
@@ -111,6 +113,7 @@ const BarList = ({ title, items, emptyText }: BarListProps) => {
 };
 
 export default function Stats() {
+  const { t, tp, locale } = useI18n();
   const { user } = useAuth();
   const { url } = useSelector((state: RootState) => state.home);
   const navigate = useNavigate();
@@ -119,13 +122,14 @@ export default function Stats() {
   const [details, setDetails] = useState<Record<string, TitleDetails>>({});
   const [loading, setLoading] = useState(true);
   const [enriching, setEnriching] = useState(false);
-  const [error, setError] = useState("");
+  const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
+  const error = errorKey ? t(errorKey) : "";
   const [year, setYear] = useState<number | null>(null);
 
   useEffect(() => {
     if (!user?.uid) return undefined;
     setLoading(true);
-    setError("");
+    setErrorKey(null);
     return subscribeStatsData(
       user.uid,
       (next) => {
@@ -133,7 +137,7 @@ export default function Stats() {
         setLoading(false);
       },
       () => {
-        setError("Could not load your stats. Please try again.");
+        setErrorKey("stats.loadError");
         setLoading(false);
       }
     );
@@ -170,7 +174,7 @@ export default function Stats() {
     return () => {
       active = false;
     };
-  }, [mediaItems]);
+  }, [mediaItems, locale]);
 
   const years = useMemo(
     () => getStatsYears(data.library, data.diary),
@@ -184,8 +188,9 @@ export default function Stats() {
         diary: data.diary,
         details,
         year,
+        locale,
       }),
-    [data.library, data.diary, details, year]
+    [data.library, data.diary, details, year, locale]
   );
 
   const yearLogCounts = useMemo<Record<number, number>>(() => {
@@ -206,9 +211,9 @@ export default function Stats() {
         <div className="myListPage statsPage">
           <ContentWrapper>
             <div className="emptyState">
-              <p>Sign in to see your stats.</p>
+              <p>{t("stats.signInTitle")}</p>
               <button type="button" onClick={() => navigate("/login")}>
-                Sign in
+                {t("common.signIn")}
               </button>
             </div>
           </ContentWrapper>
@@ -225,14 +230,18 @@ export default function Stats() {
         <ContentWrapper>
           <div className="myListHeader">
             <div>
-              <h1>Your Stats</h1>
+              <h1>{t("stats.title")}</h1>
               <p className="account">
                 {year == null
-                  ? "A private look at everything you have watched."
-                  : `Your private ${year} recap.`}
+                  ? t("stats.subtitle")
+                  : t("stats.yearRecap", { year })}
               </p>
             </div>
-            <div className="statsYears" role="tablist" aria-label="Stats period">
+            <div
+              className="statsYears"
+              role="tablist"
+              aria-label={t("stats.periodAria")}
+            >
               <button
                 type="button"
                 role="tab"
@@ -240,7 +249,7 @@ export default function Stats() {
                 className={`tabBtn ${year === null ? "isActive" : ""}`}
                 onClick={() => setYear(null)}
               >
-                All time
+                {t("stats.allTime")}
               </button>
               {years.map((value) => (
                 <button
@@ -267,65 +276,76 @@ export default function Stats() {
             <Spinner />
           ) : !stats.hasData ? (
             <div className="emptyState">
-              <p>No stats yet.</p>
-              <span>
-                Save a title or log a watch to start building your history.
-              </span>
+              <p>{t("stats.noStats")}</p>
+              <span>{t("stats.noStatsBody")}</span>
               <button type="button" onClick={() => navigate("/explore/movie")}>
-                Browse movies
+                {t("reviews.browseMovies")}
               </button>
             </div>
           ) : (
             <>
               {enriching && (
-                <p className="statsEnriching">Loading genres and runtime…</p>
+                <p className="statsEnriching">{t("stats.loadingDetails")}</p>
               )}
 
               <div className="metricsGrid">
                 <MetricCard
                   icon={<FaFilm aria-hidden="true" />}
-                  label={year == null ? "Watches logged" : "Watches"}
+                  label={
+                    year == null
+                      ? t("stats.watchesLogged")
+                      : t("stats.watches")
+                  }
                   value={stats.watches}
-                  note={stats.undatedCount
-                    ? `${stats.undatedCount} undated omitted`
-                    : null}
-                />
-                <MetricCard
-                  icon={<FaClock aria-hidden="true" />}
-                  label={stats.hoursEstimated ? "Hours (est.)" : "Hours"}
-                  value={stats.hours == null ? "—" : stats.hours}
                   note={
-                    stats.hoursEstimated
-                      ? "TV estimated at 10 episodes per log"
+                    stats.undatedCount
+                      ? t("stats.undatedOmitted", {
+                          count: stats.undatedCount,
+                        })
                       : null
                   }
                 />
                 <MetricCard
+                  icon={<FaClock aria-hidden="true" />}
+                  label={
+                    stats.hoursEstimated
+                      ? t("stats.hoursEst")
+                      : t("stats.hours")
+                  }
+                  value={
+                    stats.hours == null
+                      ? "—"
+                      : t("stats.hoursShort", { hours: stats.hours })
+                  }
+                  note={stats.hoursEstimated ? t("stats.tvEstimate") : null}
+                />
+                <MetricCard
                   icon={<FaStar aria-hidden="true" />}
-                  label="Average rating"
+                  label={t("stats.averageRating")}
                   value={stats.averageRating == null ? "—" : stats.averageRating}
-                  note={`${stats.ratedCount} rated`}
+                  note={t("stats.rated", { count: stats.ratedCount })}
                 />
                 <MetricCard
                   icon={<FaTv aria-hidden="true" />}
-                  label="Unique titles"
+                  label={t("stats.uniqueTitles")}
                   value={stats.uniqueTitles}
-                  note={`${stats.movieCount} movies · ${stats.showCount} shows`}
+                  note={t("stats.moviesShows", {
+                    movies: stats.movieCount,
+                    shows: stats.showCount,
+                  })}
                 />
                 <MetricCard
                   icon={<FaHeart aria-hidden="true" />}
-                  label="Rewatches"
+                  label={t("stats.rewatches")}
                   value={stats.rewatchCount}
                 />
                 <MetricCard
                   icon={<FaFire aria-hidden="true" />}
-                  label="Longest streak"
-                  value={`${stats.longestStreak} ${
-                    stats.longestStreak === 1 ? "day" : "days"
-                  }`}
+                  label={t("stats.longestStreak")}
+                  value={tp("plural.day", stats.longestStreak)}
                   note={
                     year == null && stats.currentStreak
-                      ? `${stats.currentStreak} day current streak`
+                      ? tp("plural.currentStreak", stats.currentStreak)
                       : null
                   }
                 />
@@ -335,14 +355,10 @@ export default function Stats() {
                 <section className="reviewCallout">
                   <div>
                     <span className="privateTag">
-                      <FaLock aria-hidden="true" /> Private
+                      <FaLock aria-hidden="true" /> {t("stats.private")}
                     </span>
-                    <h2>Year in Review</h2>
-                    <p>
-                      Your annual highlights unlock after 10 dated watch logs —
-                      just like Letterboxd. Pick a year to see how close you are
-                      or open your recap.
-                    </p>
+                    <h2>{t("stats.yearInReview")}</h2>
+                    <p>{t("stats.yearInReviewBody")}</p>
                   </div>
                   <div className="reviewYearPills">
                     {years.map((value) => (
@@ -352,7 +368,9 @@ export default function Stats() {
                         onClick={() => setYear(value)}
                       >
                         {value}
-                        <span>{yearLogCounts[value] || 0} logs</span>
+                        <span>
+                          {tp("plural.log", yearLogCounts[value] || 0)}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -364,19 +382,17 @@ export default function Stats() {
                   <div className="yearReviewHeader">
                     <div>
                       <span className="privateTag">
-                        <FaLock aria-hidden="true" /> Private · only you can see
-                        this
+                        <FaLock aria-hidden="true" />{" "}
+                        {t("stats.privateOnlyYou")}
                       </span>
-                      <h2>
-                        Your {year} in Review
-                      </h2>
+                      <h2>{t("stats.yearReviewTitle", { year })}</h2>
                     </div>
                     <button
                       type="button"
                       className="visibilityBtn"
                       onClick={() => setYear(null)}
                     >
-                      All-time stats
+                      {t("stats.allTimeStats")}
                     </button>
                   </div>
 
@@ -384,11 +400,14 @@ export default function Stats() {
                     <div className="reviewLocked">
                       <FaTrophy aria-hidden="true" />
                       <p>
-                        {stats.yearInReview.datedLogs} of{" "}
-                        {stats.yearInReview.minLogs} dated logs — log{" "}
-                        {stats.yearInReview.minLogs -
-                          stats.yearInReview.datedLogs}{" "}
-                        more to unlock your {year} review.
+                        {t("stats.unlockProgress", {
+                          dated: stats.yearInReview.datedLogs,
+                          total: stats.yearInReview.minLogs,
+                          remaining:
+                            stats.yearInReview.minLogs -
+                            stats.yearInReview.datedLogs,
+                          year,
+                        })}
                       </p>
                       <div className="unlockTrack">
                         <div
@@ -408,14 +427,18 @@ export default function Stats() {
                     <>
                       <div className="reviewHighlights">
                         <span>
-                          <strong>{stats.watches}</strong> watches ·{" "}
-                          {stats.uniqueTitles} titles
+                          {tp("plural.watch", stats.watches)} ·{" "}
+                          {tp("plural.title", stats.uniqueTitles)}
                         </span>
                         <span>
                           <strong>
-                            {stats.hours == null ? "—" : `${stats.hours}h`}
+                            {stats.hours == null
+                              ? "—"
+                              : t("stats.hoursShort", { hours: stats.hours })}
                           </strong>{" "}
-                          {stats.hoursEstimated ? "estimated" : "watched"}
+                          {stats.hoursEstimated
+                            ? t("stats.estimated")
+                            : t("stats.watched")}
                         </span>
                         <span>
                           <strong>
@@ -423,23 +446,24 @@ export default function Stats() {
                               ? "—"
                               : `${stats.averageRating}/10`}
                           </strong>{" "}
-                          average rating
+                          {t("stats.averageRatingLower")}
                         </span>
                         {stats.busiestMonth && (
                           <span>
-                            Busiest month:{" "}
+                            {t("stats.busiestMonth")}{" "}
                             <strong>{stats.busiestMonth.label}</strong> (
                             {stats.busiestMonth.count})
                           </span>
                         )}
                         {stats.genres[0] && (
                           <span>
-                            Top genre: <strong>{stats.genres[0].name}</strong>
+                            {t("stats.topGenre")}{" "}
+                            <strong>{stats.genres[0].name}</strong>
                           </span>
                         )}
                         {stats.mostWatched && (
                           <span>
-                            Most watched:{" "}
+                            {t("stats.mostWatched")}{" "}
                             <strong>{stats.mostWatched.title}</strong> (
                             {stats.mostWatched.count}×)
                           </span>
@@ -454,7 +478,12 @@ export default function Stats() {
 
                       {stats.topTitles.length > 0 && (
                         <div className="topTitles">
-                          <h3>Your top {stats.topTitles.length} of {year}</h3>
+                          <h3>
+                            {t("stats.topTitlesOfYear", {
+                              count: stats.topTitles.length,
+                              year,
+                            })}
+                          </h3>
                           <div className="topTitlesGrid">
                             {stats.topTitles.map((item, index) => (
                               <button
@@ -487,8 +516,8 @@ export default function Stats() {
               <div className="statsPanels">
                 <div className="statsPanel">
                   <h3>
-                    Activity by month
-                    {year == null ? " (all years combined)" : ""}
+                    {t("stats.activityByMonth")}
+                    {year == null ? ` ${t("stats.allYearsCombined")}` : ""}
                   </h3>
                   {stats.watches ? (
                     <div className="monthChart">
@@ -517,44 +546,62 @@ export default function Stats() {
                       })}
                     </div>
                   ) : (
-                    <p className="statsMuted">No dated watches in this period.</p>
+                    <p className="statsMuted">
+                      {t("stats.noDatedWatches")}
+                    </p>
                   )}
                 </div>
 
                 <BarList
-                  title="Top genres"
+                  title={t("stats.topGenres")}
                   items={stats.genres}
-                  emptyText="Genres appear once TMDB details load and you log watches."
+                  emptyText={t("stats.topGenresHint")}
                 />
                 <BarList
-                  title="Release decades"
-                  items={stats.decades}
-                  emptyText="No release dates available yet."
+                  title={t("stats.releaseDecades")}
+                  items={stats.decades.map((item) =>
+                    item.label === "Unknown"
+                      ? { ...item, label: t("stats.unknownDecade") }
+                      : item
+                  )}
+                  emptyText={t("stats.releaseDecadesHint")}
                 />
                 <BarList
-                  title="Rating distribution"
+                  title={t("stats.ratingDistribution")}
                   items={stats.histogram.filter((item) => item.count > 0)}
-                  emptyText="Rate titles to see your rating spread."
+                  emptyText={t("stats.ratingDistributionHint")}
                 />
               </div>
 
               {year == null && (
                 <div className="librarySummary">
-                  <h3>Library snapshot</h3>
+                  <h3>{t("stats.librarySnapshot")}</h3>
                   <div className="libraryChips">
-                    <span>Watchlist: {stats.watchlist}</span>
-                    <span>Watching: {stats.statusCounts.watching}</span>
-                    <span>Watched: {stats.statusCounts.watched}</span>
-                    <span>Dropped: {stats.statusCounts.dropped}</span>
-                    <span>Favorites: {stats.favorites}</span>
-                    <span>Reviews: {stats.reviewCount}</span>
+                    <span>
+                      {t("stats.watchlistLabel")} {stats.watchlist}
+                    </span>
+                    <span>
+                      {t("stats.watchingLabel")} {stats.statusCounts.watching}
+                    </span>
+                    <span>
+                      {t("stats.watchedLabel")} {stats.statusCounts.watched}
+                    </span>
+                    <span>
+                      {t("stats.droppedLabel")} {stats.statusCounts.dropped}
+                    </span>
+                    <span>
+                      {t("stats.favoritesLabel")} {stats.favorites}
+                    </span>
+                    <span>
+                      {t("stats.reviewsLabel")} {stats.reviewCount}
+                    </span>
                   </div>
                   <button
                     type="button"
                     className="visibilityBtn"
                     onClick={() => navigate("/lists?tab=library")}
                   >
-                    Open My Library
+                    {t("stats.openMyLibrary")}
                   </button>
                 </div>
               )}

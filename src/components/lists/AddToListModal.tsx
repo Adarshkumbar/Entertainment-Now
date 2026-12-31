@@ -10,6 +10,7 @@ import type {
 import { addListItem, subscribeUserLists } from "../../services/lists";
 import { getErrorMessage } from "../../utils/errors";
 import ListFormModal from "./ListFormModal";
+import { useI18n } from "../../i18n";
 import "./style.scss";
 
 type AddToListModalProps = {
@@ -29,6 +30,7 @@ export default function AddToListModal({
   user,
   media,
 }: AddToListModalProps) {
+  const { t } = useI18n();
   const [lists, setLists] = useState<CuratedList[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [note, setNote] = useState("");
@@ -59,7 +61,7 @@ export default function AddToListModal({
         setLoading(false);
       },
       () => {
-        setError("Could not load your lists.");
+        setError(t("lists.loadError"));
         setLoading(false);
       }
     );
@@ -73,14 +75,14 @@ export default function AddToListModal({
       window.removeEventListener("keydown", onKeyDown);
       restoreRef.current?.focus();
     };
-  }, [show, uid]);
+  }, [show, uid, t]);
 
   if (!show || !uid || !media) return null;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selectedId) {
-      setError("Create or select a list first.");
+      setError(t("lists.createOrSelect"));
       return;
     }
     setBusy(true);
@@ -89,7 +91,7 @@ export default function AddToListModal({
       await addListItem(selectedId, uid, media, { note });
       onClose?.();
     } catch (err) {
-      setError(getErrorMessage(err, "Could not add this title to your list."));
+      setError(getErrorMessage(err, t("lists.addError")));
     } finally {
       setBusy(false);
     }
@@ -127,37 +129,37 @@ export default function AddToListModal({
           }}
         >
           <div className="modalHead">
-            <h2 id="addToListTitle">Add to list</h2>
+            <h2 id="addToListTitle">{t("lists.addToList")}</h2>
             <button
               type="button"
               className="iconBtn"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={t("common.close")}
             >
               <FaTimes aria-hidden="true" />
             </button>
           </div>
           <p className="modalSubtitle">
-            {media.title || media.name || "This title"}
+            {media.title || media.name || t("common.thisTitle")}
           </p>
 
           {loading ? (
-            <p className="fieldHint">Loading your lists…</p>
+            <p className="fieldHint">{t("lists.loadingLists")}</p>
           ) : lists.length === 0 ? (
             <div className="listsModalEmpty">
-              <p>You don&apos;t have any lists yet.</p>
+              <p>{t("lists.noLists")}</p>
               <button
                 type="button"
                 className="primaryBtn"
                 onClick={() => setShowCreate(true)}
               >
-                Create a list
+                {t("lists.createAList")}
               </button>
             </div>
           ) : (
             <form onSubmit={submit}>
               <div className="formRow">
-                <label htmlFor="addToListSelect">Choose a list</label>
+                <label htmlFor="addToListSelect">{t("lists.chooseList")}</label>
                 <select
                   id="addToListSelect"
                   value={selectedId}
@@ -172,14 +174,14 @@ export default function AddToListModal({
               </div>
 
               <div className="formRow">
-                <label htmlFor="addToListNote">Note (optional)</label>
+                <label htmlFor="addToListNote">{t("lists.noteOptional")}</label>
                 <textarea
                   id="addToListNote"
                   rows={3}
                   maxLength={MAX_ITEM_NOTE}
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
-                  placeholder="Why does it belong on this list?"
+                  placeholder={t("lists.notePlaceholder")}
                 />
                 <span className="fieldHint">
                   {note.length} / {MAX_ITEM_NOTE}
@@ -198,14 +200,14 @@ export default function AddToListModal({
                   className="ghostBtn"
                   onClick={() => setShowCreate(true)}
                 >
-                  New list
+                  {t("lists.newList")}
                 </button>
                 <button
                   type="submit"
                   className="primaryBtn"
                   disabled={busy || !selectedId}
                 >
-                  {busy ? "Adding…" : "Add to list"}
+                  {busy ? t("common.adding") : t("lists.addToList")}
                 </button>
               </div>
             </form>

@@ -50,6 +50,8 @@ import type {
   WatchStatus,
 } from "../../types/domain";
 import { getErrorMessage } from "../../utils/errors";
+import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/locales/en";
 
 type LibraryTab =
   | "all"
@@ -62,28 +64,35 @@ type LibraryTab =
 
 type TabOption = {
   key: LibraryTab;
-  label: string;
+  labelKey: TranslationKey;
 };
 
 const TABS: TabOption[] = [
-  { key: "all", label: "All" },
-  { key: "watchlist", label: "Watchlist" },
-  { key: "watching", label: "Watching" },
-  { key: "watched", label: "Watched" },
-  { key: "dropped", label: "Dropped" },
-  { key: "favorites", label: "Favorites" },
-  { key: "rated", label: "Rated" },
+  { key: "all", labelKey: "myList.tabAll" },
+  { key: "watchlist", labelKey: "myList.tabWatchlist" },
+  { key: "watching", labelKey: "myList.tabWatching" },
+  { key: "watched", labelKey: "myList.tabWatched" },
+  { key: "dropped", labelKey: "myList.tabDropped" },
+  { key: "favorites", labelKey: "myList.tabFavorites" },
+  { key: "rated", labelKey: "myList.tabRated" },
 ];
 
-const EMPTY_COPY: Record<LibraryTab | "diary", string> = {
-  all: "Your library is empty. Save a title to get started.",
-  watchlist: "Your watchlist is empty. Save titles with the bookmark button.",
-  watching: "Nothing marked as watching yet. Pick a status on any title page.",
-  watched: "Nothing marked as watched yet. Log a watch from any title page.",
-  dropped: "No dropped titles. Change a title's status if you stop watching it.",
-  favorites: "No favorites yet. Tap the heart on a title you love.",
-  rated: "No ratings yet. Rate a title from its details page.",
-  diary: "Your diary is empty. Log a watch to start your history.",
+const EMPTY_COPY: Record<LibraryTab | "diary", TranslationKey> = {
+  all: "myList.emptyLibrary",
+  watchlist: "myList.emptyWatchlist",
+  watching: "myList.emptyWatching",
+  watched: "myList.emptyWatched",
+  dropped: "myList.emptyDropped",
+  favorites: "myList.emptyFavorites",
+  rated: "myList.emptyRated",
+  diary: "myList.emptyDiary",
+};
+
+const STATUS_LABEL_KEYS: Record<WatchStatus, TranslationKey> = {
+  watchlist: "status.watchlist",
+  watching: "status.watching",
+  watched: "status.watched",
+  dropped: "status.dropped",
 };
 
 const isWatchStatus = (value: string): value is WatchStatus =>
@@ -124,17 +133,19 @@ function MyListCard({
   onEdit,
   onToggleLike,
 }: MyListCardProps) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { url } = useSelector((state: RootState) => state.home);
   const isStatusTab = isWatchStatus(tab);
   const actionLabel =
     tab === "watchlist"
-      ? "Remove from watchlist"
+      ? t("myList.removeWatchlist")
       : tab === "favorites"
-      ? "Remove from favorites"
+      ? t("myList.removeFavorites")
       : isStatusTab
-      ? "Clear status"
-      : "Remove from library";
+      ? t("myList.clearStatus")
+      : t("myList.removeLibrary");
+  const likedLabel = item.liked ? t("myList.unlike") : t("myList.like");
 
   return (
     <div
@@ -145,29 +156,27 @@ function MyListCard({
         <Img src={posterFor(item, url)} />
         <div className="badgeRow">
           {item.favorite && (
-            <span className="favBadge" title="Favorite">
+            <span className="favBadge" title={t("myList.favorite")}>
               <FaHeart aria-hidden="true" />
             </span>
           )}
           {item.liked && (
-            <span className="likedBadge" title="Liked">
+            <span className="likedBadge" title={t("myList.liked")}>
               <FaThumbsUp aria-hidden="true" />
             </span>
           )}
         </div>
         {item.status && (
           <span className={`statusBadge status-${item.status}`}>
-            {item.status === "watchlist"
-              ? "Watchlist"
-              : item.status.charAt(0).toUpperCase() + item.status.slice(1)}
+            {t(STATUS_LABEL_KEYS[item.status])}
           </span>
         )}
         <div className="posterActions">
           <button
             type="button"
             className={`likeBtn ${item.liked ? "isActive" : ""}`}
-            title={item.liked ? "Unlike" : "Like"}
-            aria-label={`${item.liked ? "Unlike" : "Like"}: ${item.title}`}
+            title={likedLabel}
+            aria-label={`${likedLabel}: ${item.title}`}
             aria-pressed={!!item.liked}
             onClick={(event) => {
               event.stopPropagation();
@@ -183,8 +192,8 @@ function MyListCard({
           <button
             type="button"
             className={`editBtn ${item.note || item.tags?.length ? "hasMeta" : ""}`}
-            title="Edit note & tags"
-            aria-label={`Edit note and tags: ${item.title}`}
+            title={t("myList.editNoteTags")}
+            aria-label={t("myList.editNoteTagsFor", { title: item.title })}
             onClick={(event) => {
               event.stopPropagation();
               onEdit(item);
@@ -213,7 +222,7 @@ function MyListCard({
       <div className="textBlock">
         <span className="title">{item.title}</span>
         <span className="meta">
-          {item.releaseDate ? item.releaseDate.slice(0, 4) : "TBA"}
+          {item.releaseDate ? item.releaseDate.slice(0, 4) : t("common.tba")}
           {item.voteAverage != null
             ? ` • ⭐ ${Number(item.voteAverage).toFixed(1)}`
             : ""}
@@ -233,11 +242,12 @@ type DiaryCardProps = {
 };
 
 function DiaryCard({ entry, onDelete, onEdit }: DiaryCardProps) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { url } = useSelector((state: RootState) => state.home);
   const watchedOn = entry.watchedOn?.toDate
     ? dayjs(entry.watchedOn.toDate()).format("MMM D, YYYY")
-    : "Unknown date";
+    : t("myList.unknownDate");
 
   return (
     <div className="diaryCard">
@@ -245,7 +255,7 @@ function DiaryCard({ entry, onDelete, onEdit }: DiaryCardProps) {
         type="button"
         className="diaryPoster"
         onClick={() => navigate(`/${entry.mediaType}/${entry.tmdbId}`)}
-        aria-label={`Open ${entry.title}`}
+        aria-label={t("myList.openTitle", { title: entry.title })}
       >
         <Img src={posterFor(entry, url)} />
       </button>
@@ -262,8 +272,8 @@ function DiaryCard({ entry, onDelete, onEdit }: DiaryCardProps) {
             <button
               type="button"
               className="diaryEdit"
-              title="Edit diary entry"
-              aria-label={`Edit diary entry for ${entry.title}`}
+              title={t("myList.editDiary")}
+              aria-label={t("myList.editDiaryFor", { title: entry.title })}
               onClick={() => onEdit(entry)}
             >
               <FaEdit aria-hidden="true" />
@@ -271,8 +281,8 @@ function DiaryCard({ entry, onDelete, onEdit }: DiaryCardProps) {
             <button
               type="button"
               className="diaryDelete"
-              title="Delete diary entry"
-              aria-label={`Delete diary entry for ${entry.title}`}
+              title={t("myList.deleteDiary")}
+              aria-label={t("myList.deleteDiaryFor", { title: entry.title })}
               onClick={() => onDelete(entry)}
             >
               <FaTrashAlt aria-hidden="true" />
@@ -281,7 +291,9 @@ function DiaryCard({ entry, onDelete, onEdit }: DiaryCardProps) {
         </div>
         <div className="diaryMeta">
           <span>{watchedOn}</span>
-          {entry.rewatch && <span className="pill">Rewatch</span>}
+          {entry.rewatch && (
+            <span className="pill">{t("myList.rewatch")}</span>
+          )}
           {entry.rating != null && (
             <RatingStars value={entry.rating} size={14} showValue />
           )}
@@ -289,9 +301,11 @@ function DiaryCard({ entry, onDelete, onEdit }: DiaryCardProps) {
         {entry.review ? (
           <p className="diaryReview">{entry.review}</p>
         ) : (
-          <p className="diaryReview muted">No review written.</p>
+          <p className="diaryReview muted">{t("myList.noReviewWritten")}</p>
         )}
-        {entry.containsSpoilers && <span className="spoilerTag">Spoilers</span>}
+        {entry.containsSpoilers && (
+          <span className="spoilerTag">{t("myList.spoilers")}</span>
+        )}
       </div>
     </div>
   );
@@ -302,6 +316,7 @@ type LibraryPanelProps = {
 };
 
 export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
+  const { t, tp } = useI18n();
   const { user } = useAuth();
   const navigate = useNavigate();
   const isDiary = section === "diary";
@@ -341,9 +356,7 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
         setLoading(false);
       },
       () => {
-        setLibraryError(
-          "Could not load your library. Please refresh and try again."
-        );
+        setLibraryError(t("myList.libraryLoadError"));
         setLoading(false);
       }
     );
@@ -354,7 +367,7 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
         setDiaryLoading(false);
       },
       () => {
-        setDiaryError("Could not load your diary. Please refresh and try again.");
+        setDiaryError(t("myList.diaryLoadError"));
         setDiaryLoading(false);
       }
     );
@@ -363,7 +376,7 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
       unsubscribeLibrary();
       unsubscribeDiary();
     };
-  }, [user]);
+  }, [user, t]);
 
   const watchlist = useMemo(
     () => library.filter((item) => item.status === "watchlist"),
@@ -424,7 +437,7 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
       })
       .catch(() => {
         if (active)
-          setServiceFilterError("Could not check streaming availability.");
+          setServiceFilterError(t("myList.streamingError"));
       })
       .finally(() => {
         if (active) setServiceFilterLoading(false);
@@ -432,7 +445,7 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
     return () => {
       active = false;
     };
-  }, [filterSource, region, myProviders]);
+  }, [filterSource, region, myProviders, t]);
 
   useEffect(() => {
     if (showServices && myProviders.length) {
@@ -462,9 +475,7 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
     if (!user) return;
     if (
       (activeTab === "all" || activeTab === "rated") &&
-      !window.confirm(
-        `Remove "${item.title}" from your library? This clears its status, rating, favorite, note, and tags.`
-      )
+      !window.confirm(t("myList.removeConfirm", { title: item.title }))
     ) {
       return;
     }
@@ -491,7 +502,7 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
         await deleteLibraryEntry(user.uid, item.mediaType, item.tmdbId);
       }
     } catch {
-      setError("Could not update that title. Please try again.");
+      setError(t("myList.updateError"));
     }
   };
 
@@ -506,18 +517,18 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
         toMediaInput(item)
       );
     } catch {
-      setError("Could not update your likes. Please try again.");
+      setError(t("myList.likesError"));
     }
   };
 
   const handleDiaryDelete = async (entry: DiaryEntry) => {
     if (!user) return;
-    if (!window.confirm("Delete this diary entry and its review?")) return;
+    if (!window.confirm(t("myList.deleteDiaryConfirm"))) return;
     setError("");
     try {
       await deleteWatchEntry(user.uid, entry.id);
     } catch {
-      setError("Could not delete that diary entry. Please try again.");
+      setError(t("myList.deleteDiaryError"));
     }
   };
 
@@ -529,7 +540,7 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
       const shareId = await publishShare(user.uid, watchlist);
       setShareUrl(`${window.location.origin}/list/${shareId}`);
     } catch (err) {
-      setError(getErrorMessage(err, "Could not create a share link."));
+      setError(getErrorMessage(err, t("myList.shareCreateError")));
     } finally {
       setSharing(false);
     }
@@ -537,7 +548,7 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
 
   const handleRevokeShare = async () => {
     if (!user) return;
-    if (!window.confirm("Revoke your public share link?")) return;
+    if (!window.confirm(t("myList.shareRevokeConfirm"))) return;
     setSharing(true);
     setError("");
     try {
@@ -545,7 +556,7 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
       setShareUrl("");
       setCopied(false);
     } catch {
-      setError("Could not revoke your share link. Please try again.");
+      setError(t("myList.shareRevokeError"));
     } finally {
       setSharing(false);
     }
@@ -557,7 +568,7 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("Could not copy the link. Please select and copy it manually.");
+      setError(t("myList.copyError"));
     }
   };
 
@@ -573,10 +584,12 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
               onClick={toggleMyServices}
             >
               <FaSlidersH aria-hidden="true" />
-              Available on my services
+              {t("myList.availableOnMyServices")}
             </button>
             {servicesActive && (
-              <span className="filterRegion">Region: {regionName(region)}</span>
+              <span className="filterRegion">
+                {t("myList.region")} {regionName(region)}
+              </span>
             )}
             <button
               type="button"
@@ -586,10 +599,10 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
             >
               <FaShareAlt aria-hidden="true" />
               {sharing
-                ? "Saving..."
+                ? t("common.saving")
                 : shareUrl
-                ? "Update Shared Link"
-                : "Share Watchlist"}
+                ? t("myList.updateSharedLink")
+                : t("myList.shareWatchlist")}
             </button>
           </div>
           {showServices && (
@@ -597,15 +610,21 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
           )}
           {shareUrl && (
             <div className="sharePanel">
-              <span>Public link (top {Math.min(watchlist.length, 10)}):</span>
+              <span>
+                {t("myList.publicLink", {
+                  count: Math.min(watchlist.length, 10),
+                })}
+                :
+              </span>
               <a href={shareUrl} target="_blank" rel="noreferrer">
                 {shareUrl}
               </a>
               <button type="button" onClick={copyShare}>
-                <FaCopy aria-hidden="true" /> {copied ? "Copied!" : "Copy"}
+                <FaCopy aria-hidden="true" />{" "}
+                {copied ? t("common.copied") : t("common.copy")}
               </button>
               <button type="button" onClick={handleRevokeShare}>
-                <FaTrashAlt aria-hidden="true" /> Revoke
+                <FaTrashAlt aria-hidden="true" /> {t("common.revoke")}
               </button>
             </div>
           )}
@@ -615,7 +634,11 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
             </p>
           )}
 
-          <div className="libraryTabs" role="tablist" aria-label="Library">
+          <div
+            className="libraryTabs"
+            role="tablist"
+            aria-label={t("myList.libraryAria")}
+          >
             {TABS.map((item) => {
               const tabCount = (itemsByTab[item.key] || []).length;
               return (
@@ -627,7 +650,7 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
                   className={`tabBtn ${activeTab === item.key ? "isActive" : ""}`}
                   onClick={() => setTab(item.key)}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                   <span className="tabCount">{tabCount}</span>
                 </button>
               );
@@ -648,7 +671,9 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
       ) : count ? (
         <>
           <p className="listCount">
-            {count} {isDiary ? "diary entries" : "titles"}
+            {isDiary
+              ? tp("plural.diaryEntry", count)
+              : tp("plural.title", count)}
           </p>
           {isDiary ? (
             <div className="diaryList">
@@ -680,25 +705,23 @@ export function LibraryPanel({ section = "library" }: LibraryPanelProps) {
         <div className="emptyState">
           <p>
             {servicesActive && !isDiary
-              ? "No matching titles in this tab."
+              ? t("myList.noMatchingTitles")
               : isDiary
-              ? "Your diary is empty."
-              : "Nothing here yet."}
+              ? t("myList.diaryEmpty")
+              : t("myList.nothingHere")}
           </p>
           <span>
             {servicesActive && !isDiary
-              ? `None of these titles are listed on your services in ${regionName(
-                  region
-                )}.`
-              : EMPTY_COPY[activeTab]}
+              ? t("myList.noServiceTitles", { region: regionName(region) })
+              : t(EMPTY_COPY[activeTab])}
           </span>
           {servicesActive && !isDiary ? (
             <button type="button" onClick={() => setOnlyMyServices(false)}>
-              Clear filter
+              {t("myList.clearFilter")}
             </button>
           ) : (
             <button type="button" onClick={() => navigate("/explore/movie")}>
-              Browse movies
+              {t("myList.browseMovies")}
             </button>
           )}
         </div>

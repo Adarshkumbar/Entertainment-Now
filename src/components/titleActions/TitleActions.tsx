@@ -31,6 +31,7 @@ import AddToListModal from "../lists/AddToListModal";
 import LibraryNoteModal from "../libraryNote/LibraryNoteModal";
 import RatingStars from "../rating/RatingStars";
 import WatchLogModal from "../watchLog/WatchLogModal";
+import { useI18n } from "../../i18n";
 import "./style.scss";
 
 type TitleActionsProps = {
@@ -55,6 +56,7 @@ const asWatchStatus = (value: string): WatchStatus | null =>
 
 export default function TitleActions({ media }: TitleActionsProps) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -101,7 +103,7 @@ export default function TitleActions({ media }: TitleActionsProps) {
   if (!user) {
     return (
       <div className="titleActions isSignedOut">
-        <span>Sign in to track status, rate, favorite, like, and log what you watch.</span>
+        <span>{t("actions.signInPrompt")}</span>
         <button
           type="button"
           className="signInBtn"
@@ -111,7 +113,7 @@ export default function TitleActions({ media }: TitleActionsProps) {
             })
           }
         >
-          Sign in
+          {t("actions.signIn")}
         </button>
       </div>
     );
@@ -125,7 +127,7 @@ export default function TitleActions({ media }: TitleActionsProps) {
     try {
       await setRating(user.uid, mediaType, id, rating, media);
     } catch (err) {
-      setError(getErrorMessage(err, "Could not save your rating."));
+      setError(getErrorMessage(err, t("actions.ratingSaveError")));
       setDraft(entry?.rating ?? null);
     } finally {
       setBusy(false);
@@ -154,7 +156,7 @@ export default function TitleActions({ media }: TitleActionsProps) {
     try {
       await toggleFavorite(user.uid, mediaType, id, media);
     } catch (err) {
-      setError(getErrorMessage(err, "Could not update your favorites."));
+      setError(getErrorMessage(err, t("actions.favoritesSaveError")));
     } finally {
       setBusy(false);
     }
@@ -166,7 +168,7 @@ export default function TitleActions({ media }: TitleActionsProps) {
     try {
       await toggleLiked(user.uid, mediaType, id, media);
     } catch (err) {
-      setError(getErrorMessage(err, "Could not update your likes."));
+      setError(getErrorMessage(err, t("actions.likesSaveError")));
     } finally {
       setBusy(false);
     }
@@ -179,29 +181,34 @@ export default function TitleActions({ media }: TitleActionsProps) {
     try {
       await setStatus(user.uid, mediaType, id, status, media);
     } catch (err) {
-      setError(getErrorMessage(err, "Could not update your watch status."));
+      setError(getErrorMessage(err, t("actions.statusSaveError")));
     } finally {
       setBusy(false);
     }
+  };
+
+  const statusLabel = (status: WatchStatus): string => {
+    if (status === "watchlist") return t("status.watchlist");
+    if (status === "watching") return t("status.watching");
+    if (status === "watched") return t("status.watched");
+    return t("status.dropped");
   };
 
   return (
     <>
       <div className="titleActions">
         <div className="statusControl">
-          <label htmlFor="titleStatus">Status</label>
+          <label htmlFor="titleStatus">{t("actions.status")}</label>
           <select
             id="titleStatus"
             value={entry?.status || ""}
             onChange={changeStatus}
             disabled={busy}
           >
-            <option value="">Not tracked</option>
+            <option value="">{t("actions.notTracked")}</option>
             {STATUSES.map((status) => (
               <option key={status} value={status}>
-                {status === "watchlist"
-                  ? "In watchlist"
-                  : status.charAt(0).toUpperCase() + status.slice(1)}
+                {statusLabel(status)}
               </option>
             ))}
           </select>
@@ -215,7 +222,7 @@ export default function TitleActions({ media }: TitleActionsProps) {
           aria-pressed={favorite}
         >
           {favorite ? <FaHeart aria-hidden="true" /> : <FaRegHeart aria-hidden="true" />}
-          {favorite ? "Favorited" : "Favorite"}
+          {favorite ? t("actions.favorited") : t("actions.favorite")}
         </button>
 
         <button
@@ -226,14 +233,16 @@ export default function TitleActions({ media }: TitleActionsProps) {
           aria-pressed={liked}
         >
           {liked ? <FaThumbsUp aria-hidden="true" /> : <FaRegThumbsUp aria-hidden="true" />}
-          {liked ? "Liked" : "Like"}
+          {liked ? t("actions.liked") : t("actions.like")}
         </button>
 
         <div className="ratingControl">
           <div className="ratingTop">
-            <span className="label">Your rating</span>
+            <span className="label">{t("actions.yourRating")}</span>
             <span className="value">
-              {draft == null ? "Not rated" : `${Number(draft).toFixed(1)} / 10`}
+              {draft == null
+                ? t("common.notRated")
+                : `${Number(draft).toFixed(1)} / 10`}
             </span>
           </div>
           <div className="ratingRow">
@@ -246,7 +255,7 @@ export default function TitleActions({ media }: TitleActionsProps) {
               value={draft ?? 0.5}
               onChange={slideRating}
               disabled={busy}
-              aria-label="Rate this title from 0.5 to 10"
+              aria-label={t("actions.rateAria")}
             />
             {draft != null && (
               <button
@@ -255,7 +264,7 @@ export default function TitleActions({ media }: TitleActionsProps) {
                 onClick={clearRating}
                 disabled={busy}
               >
-                Clear
+                {t("actions.clear")}
               </button>
             )}
           </div>
@@ -266,7 +275,7 @@ export default function TitleActions({ media }: TitleActionsProps) {
           className="logBtn"
           onClick={() => setShowLog(true)}
         >
-          <FaPen aria-hidden="true" /> Log / review
+          <FaPen aria-hidden="true" /> {t("actions.logReview")}
         </button>
 
         <button
@@ -274,7 +283,7 @@ export default function TitleActions({ media }: TitleActionsProps) {
           className="noteBtn"
           onClick={() => setShowNote(true)}
         >
-          <FaStickyNote aria-hidden="true" /> Note &amp; tags
+          <FaStickyNote aria-hidden="true" /> {t("actions.noteTags")}
         </button>
 
         <button
@@ -282,7 +291,7 @@ export default function TitleActions({ media }: TitleActionsProps) {
           className="listBtn"
           onClick={() => setShowAddToList(true)}
         >
-          <FaList aria-hidden="true" /> Add to list
+          <FaList aria-hidden="true" /> {t("actions.addToList")}
         </button>
       </div>
 
