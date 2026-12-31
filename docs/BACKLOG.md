@@ -15,10 +15,10 @@ task/spec markdown instead of reimplementing it.
 
 ## Next up
 
-- **#10 Import/export (Letterboxd-compatible CSV)** is in progress (increment 1
-  export shipped; increment 2 Letterboxd import is next). See
-  [`IMPORT_EXPORT.md`](IMPORT_EXPORT.md) for the delivery spec and phased
-  increments.
+- **#10 Import/export (Letterboxd-compatible CSV)** is in progress (increments
+  1-2 shipped: export plus Letterboxd/native additive import; replace mode and
+  ZIP packaging remain). See [`IMPORT_EXPORT.md`](IMPORT_EXPORT.md) for the
+  delivery spec and phased increments.
 - **#8 TV episode tracking and release calendar** is the highest-priority feature
   gap after #10. See the competitor research for the evidence.
 
@@ -368,7 +368,7 @@ inconsistencies were fixed first; G1-G16 are fixed.
 
 ### 10. Import/export (Letterboxd-compatible CSV) - High
 
-- Status: `[~]` (increment 1 export shipped; increment 2 Letterboxd import next)
+- Status: `[~]` (increments 1-2 shipped; replace mode/ZIP next)
 - Progress:
   - `[x]` Increment 1: `src/utils/csv.ts` CSV/date/rating helpers,
     `src/services/exportData.ts` native (`library.csv`, `diary.csv`) and
@@ -376,10 +376,14 @@ inconsistencies were fixed first; G1-G16 are fixed.
     `watched.csv`) movie exports, and the `DataPortabilityModal` (loading, empty,
     error/retry, row counts, 1 MB warnings, letterboxd limitation notes) in the
     Library account menu.
-  - `[ ]` Increment 2: Letterboxd multi-file import with cross-file merging,
-    preview report, bounded TMDB matching, and idempotent additive writes.
-  - `[ ]` Increment 3: native round-trip import/replace mode, progress/cancel,
-    and optional ZIP packaging if a dependency is approved.
+  - `[x]` Increment 2: `src/services/importCsv.ts` parsing, validation,
+    cross-file merging, and planning; `src/services/importData.ts` bounded TMDB
+    matching and idempotent additive Firestore writes; `DataImportSection`
+    preview/report, date-fallback confirmation, progress/cancel, retry, and
+    results; all seven locales. Supports Letterboxd multi-file import plus
+    additive native `library.csv`/`diary.csv` round-trip.
+  - `[ ]` Increment 3: native replace-mode import and optional ZIP packaging if
+    a dependency is approved.
 - Spec: [`IMPORT_EXPORT.md`](IMPORT_EXPORT.md)
 - Why: import lowers switching cost and export protects user data. After TV
   Time's July 2026 shutdown, Simkl's PRO/VIP gate on Trakt/TV Time imports, and

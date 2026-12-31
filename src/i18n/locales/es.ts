@@ -432,9 +432,123 @@ export const es: Record<TranslationKey, string> = {
     "Letterboxd no tiene indicador de spoilers, así que se omiten.",
   "dataExport.privateNote":
     "Las notas privadas, las etiquetas y las secciones ocultas nunca se incluyen en los archivos de Letterboxd.",
-  "dataExport.importHeading": "Importar",
-  "dataExport.importComingSoon":
-    "La importación de CSV de Letterboxd y nativos llegará en una actualización posterior.",
+  "dataImport.heading": "Importar",
+  "dataImport.desc":
+    "Importa una exportación de Letterboxd o una exportación CSV nativa de Entertainment Now. No se guarda nada hasta que revises la vista previa y confirmes.",
+  "dataImport.pickFiles": "Elegir archivos CSV",
+  "dataImport.formats":
+    "Admite CSV de watchlist, vistos, valoraciones, diario y reseñas de Letterboxd, además de library y diary nativos.",
+  "dataImport.limits":
+    "Hasta 20.000 filas y 10 MB por archivo. Las importaciones son aditivas y nunca sobrescriben entradas existentes.",
+  "dataImport.reading": "Leyendo archivos...",
+  "dataImport.analyzing": "Buscando títulos en TMDB...",
+  "dataImport.fileReadError":
+    "No se pudieron leer los archivos seleccionados. Inténtalo de nuevo.",
+  "dataImport.analyzeError":
+    "No se pudieron analizar los archivos. Inténtalo de nuevo.",
+  "dataImport.importError":
+    "La importación se detuvo inesperadamente. Revisa la vista previa e inténtalo de nuevo.",
+  "dataImport.fatalError": "Esta importación no puede continuar:",
+  "dataImport.nothingToImport": "No hay títulos nuevos para importar.",
+  "dataImport.fileUnsupported": "Archivo no compatible",
+  "dataImport.filesHeading": "Archivos seleccionados",
+  "dataImport.summaryHeading": "Vista previa",
+  "dataImport.sampleHeading": "Coincidencias de ejemplo",
+  "dataImport.kindNativeLibrary": "Library nativa",
+  "dataImport.kindNativeDiary": "Diario nativo",
+  "dataImport.kindWatchlist": "Watchlist de Letterboxd",
+  "dataImport.kindWatched": "Vistos de Letterboxd",
+  "dataImport.kindRatings": "Valoraciones de Letterboxd",
+  "dataImport.kindDiary": "Diario de Letterboxd",
+  "dataImport.kindReviews": "Reseñas de Letterboxd",
+  "dataImport.kindUnsupported": "No compatible",
+  "dataImport.countRows": "Filas leídas",
+  "dataImport.countTitles": "Títulos emparejados",
+  "dataImport.countMatched": "Filas emparejadas",
+  "dataImport.countWillImport": "Títulos a importar",
+  "dataImport.countAlreadyPresent": "Ya presentes",
+  "dataImport.countConflicts": "Conflictos",
+  "dataImport.countUnmatched": "Sin coincidencia",
+  "dataImport.countAmbiguous": "Ambiguos",
+  "dataImport.countInvalid": "Filas no válidas",
+  "dataImport.ratingNote":
+    "Las valoraciones por estrellas de Letterboxd se convierten a una escala de 10 puntos.",
+  "dataImport.rating10Chosen": "Filas que usan Rating10: {count}",
+  "dataImport.reviewTruncated": "Reseñas a truncar: {count}",
+  "dataImport.reviewNote":
+    "Las reseñas de Letterboxd se importan como texto plano sin marcas de spoiler. Las notas no se importan de archivos de Letterboxd.",
+  "dataImport.dateNote":
+    "Las filas del diario de Letterboxd necesitan una fecha de visionado. La columna Date solo se usa si confirmas la opción siguiente.",
+  "dataImport.movieOnlyNote":
+    "Los archivos de Letterboxd incluyen solo películas. Los archivos nativos pueden incluir películas y series.",
+  "dataImport.additiveNote":
+    "Las importaciones solo añaden títulos y entradas nuevas. Los elementos de library y las entradas del diario existentes nunca se sobrescriben.",
+  "dataImport.dateFallbackLabel":
+    "Filas sin Watched Date: {count}. Usar Date como alternativa.",
+  "dataImport.dateFallbackCaveat":
+    "La columna Date puede reflejar un día desplazado por la zona horaria; confirma las fechas después de importar si es necesario.",
+  "dataImport.issueConflicts": "Conflictos",
+  "dataImport.issueInvalid": "Filas no válidas",
+  "dataImport.issueUnmatched": "Títulos sin coincidencia",
+  "dataImport.issueAmbiguous": "Coincidencias ambiguas",
+  "dataImport.untitled": "Sin título",
+  "dataImport.moreIssues": "Más incidencias no mostradas: {count}",
+  "dataImport.confirm": "Importar títulos: {count}",
+  "dataImport.importing": "Importando",
+  "dataImport.progress": "{completed} de {total} títulos procesados",
+  "dataImport.cancel": "Cancelar importación",
+  "dataImport.cancelling": "Cancelando...",
+  "dataImport.retryFailed": "Reintentar títulos fallidos",
+  "dataImport.reanalyze": "Volver a analizar archivos",
+  "dataImport.resultHeading": "Importación completada",
+  "dataImport.resultImported": "Títulos importados: {count}",
+  "dataImport.resultLibrary": "Actualizaciones de library: {count}",
+  "dataImport.resultDiary": "Entradas de diario: {count}",
+  "dataImport.resultReviews": "Reseñas públicas: {count}",
+  "dataImport.resultNoWrites": "No se guardaron títulos nuevos.",
+  "dataImport.resultCancelled":
+    "Importación cancelada. Títulos guardados: {count}",
+  "dataImport.resultFailed": "Títulos no importados: {count}",
+  "dataImport.reason.fileTooLarge": "El archivo supera los 10 MB.",
+  "dataImport.reason.malformedCsv": "No se pudo analizar el CSV.",
+  "dataImport.reason.emptyFile": "El archivo está vacío.",
+  "dataImport.reason.missingRequiredColumns":
+    "Faltan columnas obligatorias.",
+  "dataImport.reason.tooManyRows": "El archivo tiene más de 20.000 filas.",
+  "dataImport.reason.missingTitle": "Falta el título.",
+  "dataImport.reason.invalidTmdbId": "El ID de TMDB no es válido.",
+  "dataImport.reason.invalidYear": "El año no es válido.",
+  "dataImport.reason.invalidRating":
+    "La valoración no es válida para su columna.",
+  "dataImport.reason.missingRating": "Falta la valoración.",
+  "dataImport.reason.invalidBoolean":
+    "Un valor verdadero/falso no es válido.",
+  "dataImport.reason.invalidDate": "La fecha no es válida.",
+  "dataImport.reason.missingWatchDate": "Falta la fecha de visionado.",
+  "dataImport.reason.needsDateFallbackConfirmation":
+    "Falta la fecha de visionado; activa la opción Date para importar esta fila.",
+  "dataImport.reason.missingReview": "Falta el texto de la reseña.",
+  "dataImport.reason.invalidTags": "No se pudieron analizar las etiquetas.",
+  "dataImport.reason.invalidStatus": "El estado no es válido.",
+  "dataImport.reason.invalidMediaKey":
+    "La clave de medios no coincide con su tipo e ID de TMDB.",
+  "dataImport.reason.invalidEntryId":
+    "El ID de entrada del diario no es válido.",
+  "dataImport.reason.invalidTimestamp": "La marca de tiempo no es válida.",
+  "dataImport.reason.invalidNumber": "Un número no es válido.",
+  "dataImport.reason.noteTooLong": "La nota supera los 2000 caracteres.",
+  "dataImport.reason.unmatched":
+    "No se encontró un título de película o serie en TMDB.",
+  "dataImport.reason.ambiguous":
+    "Coincidieron varios títulos; esta fila se omitió.",
+  "dataImport.reason.lookupFailed":
+    "Falló la búsqueda en TMDB. Intenta importar de nuevo.",
+  "dataImport.reason.conflictingFields":
+    "La fila tiene valores en conflicto.",
+  "dataImport.reason.existingConflict":
+    "La importación entra en conflicto con una entrada existente y no se sobrescribió.",
+  "dataImport.reason.unsupportedFile":
+    "Archivo no compatible. Usa una exportación CSV de Letterboxd o nativa.",
 
   "myList.tabAll": "Todo",
   "myList.tabWatchlist": "Mi lista",

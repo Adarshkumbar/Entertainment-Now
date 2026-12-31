@@ -11,7 +11,7 @@
 }
 
 .dataExportModal {
-  max-width: 560px;
+  max-width: 680px;
 
   .modalSubtitle {
     margin-top: 4px;
@@ -117,10 +117,409 @@
     line-height: 1.45;
   }
 
-  .dataExportImportNote {
+  .dataImportSection {
     margin-top: 18px;
     padding-top: 14px;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
+
+    h3 {
+      margin-bottom: 4px;
+      font-size: 16px;
+    }
+
+    > p {
+      margin-bottom: 10px;
+      color: rgba(255, 255, 255, 0.68);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+  }
+
+  .dataImportPicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .dataImportFileInput {
+    display: none;
+  }
+
+  .dataImportPick {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+
+    svg {
+      flex-shrink: 0;
+    }
+
+    &:disabled svg {
+      animation: dataImportSpin 1s linear infinite;
+    }
+  }
+
+  .dataImportHint {
+    margin-top: 6px;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .dataImportState {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 13px;
+    line-height: 1.45;
+
+    svg {
+      flex-shrink: 0;
+      animation: dataImportSpin 1s linear infinite;
+    }
+  }
+
+  .dataImportError {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 107, 107, 0.4);
+    border-radius: 10px;
+    background: rgba(255, 107, 107, 0.08);
+    color: #ffb3b3;
+    font-size: 13px;
+    line-height: 1.45;
+
+    p {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    svg {
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    .ghostBtn {
+      min-height: 36px;
+    }
+  }
+
+  .dataImportFatal {
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 176, 32, 0.4);
+    border-radius: 10px;
+    background: rgba(255, 176, 32, 0.08);
+    color: #ffd28a;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .dataImportPreview {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .dataImportBlocks {
+    h4 {
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+  }
+
+  .dataImportFiles {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      background: rgba(4, 21, 45, 0.55);
+    }
+  }
+
+  .dataImportFileInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .dataImportFileName {
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .dataImportFileMeta {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 12px;
+  }
+
+  .dataImportFileBadge {
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .dataImportFileBadgeError {
+    background: rgba(255, 107, 107, 0.12);
+    color: #ffb3b3;
+  }
+
+  .dataImportCounts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px;
+    margin: 0;
+
+    > div {
+      padding: 9px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      background: rgba(4, 21, 45, 0.55);
+    }
+
+    dt {
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    dd {
+      margin-top: 4px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+    }
+  }
+
+  .dataImportSamples {
+    margin: 0;
+    padding-left: 18px;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .dataImportNotes {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding-left: 18px;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .dataImportCheckbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    background: rgba(4, 21, 45, 0.55);
+    cursor: pointer;
+
+    input {
+      margin-top: 3px;
+      accent-color: var(--pink);
+    }
+
+    span {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    strong {
+      color: #fff;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    small {
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+  }
+
+  .dataImportIssueGroup {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    background: rgba(4, 21, 45, 0.55);
+    overflow: hidden;
+
+    summary {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      span {
+        color: rgba(255, 255, 255, 0.55);
+        font-weight: 400;
+      }
+    }
+
+    ul {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      margin: 0;
+      padding: 0 12px 10px;
+      overflow: auto;
+      list-style: none;
+
+      li {
+        padding-top: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+    }
+  }
+
+  .dataImportIssueTitle {
+    color: #fff;
+  }
+
+  .dataImportIssueReason {
+    margin-top: 2px;
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  .dataImportIssueRef {
+    margin-top: 2px;
+    color: rgba(255, 255, 255, 0.45);
+    overflow-wrap: anywhere;
+  }
+
+  .dataImportMoreIssues {
+    margin: 0;
+    padding: 0 12px 10px;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 12px;
+  }
+
+  .dataImportActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+
+    .primaryBtn,
+    .ghostBtn {
+      min-height: 40px;
+    }
+  }
+
+  .dataImportProgress {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+
+    p {
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .ghostBtn {
+      min-height: 38px;
+    }
+  }
+
+  .dataImportProgressBar {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--gradient);
+      transition: width 0.2s ease;
+    }
+  }
+
+  .dataImportResult {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 16px;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    background: rgba(4, 21, 45, 0.55);
+
+    h4 {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    > p {
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .dataImportWarningText {
+      color: #ffd28a;
+    }
+  }
+
+  .dataImportResultCounts {
+    margin: 0;
+    padding-left: 18px;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 12px;
+    line-height: 1.55;
   }
 
   .modalActions {
@@ -129,6 +528,12 @@
     .ghostBtn {
       min-height: 40px;
     }
+  }
+}
+
+@keyframes dataImportSpin {
+  to {
+    transform: rotate(360deg);
   }
 }
 

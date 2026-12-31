@@ -427,9 +427,121 @@ export const ko: Record<TranslationKey, string> = {
     "Letterboxd에는 스포일러 플래그가 없으므로 스포일러 플래그는 생략됩니다.",
   "dataExport.privateNote":
     "비공개 메모, 태그, 숨겨진 섹션은 Letterboxd 파일에 포함되지 않습니다.",
-  "dataExport.importHeading": "가져오기",
-  "dataExport.importComingSoon":
-    "Letterboxd 및 기본 CSV 가져오기는 추후 업데이트에서 제공될 예정입니다.",
+  "dataImport.heading": "가져오기",
+  "dataImport.desc":
+    "Letterboxd 내보내기 또는 Entertainment Now 기본 CSV 내보내기를 가져옵니다. 미리보기를 검토하고 확인하기 전까지는 아무것도 저장되지 않습니다.",
+  "dataImport.pickFiles": "CSV 파일 선택",
+  "dataImport.formats":
+    "Letterboxd watchlist, watched, ratings, diary, reviews CSV와 기본 library, diary CSV를 지원합니다.",
+  "dataImport.limits":
+    "파일당 최대 20,000행, 10MB. 가져오기는 추가만 하며 기존 항목을 덮어쓰지 않습니다.",
+  "dataImport.reading": "파일을 읽는 중...",
+  "dataImport.analyzing": "TMDB에서 제목을 찾는 중...",
+  "dataImport.fileReadError":
+    "선택한 파일을 읽을 수 없습니다. 다시 시도해 주세요.",
+  "dataImport.analyzeError":
+    "파일을 분석할 수 없습니다. 다시 시도해 주세요.",
+  "dataImport.importError":
+    "가져오기가 예기치 않게 중단되었습니다. 미리보기를 검토하고 다시 시도해 주세요.",
+  "dataImport.fatalError": "이 가져오기를 계속할 수 없습니다:",
+  "dataImport.nothingToImport": "가져올 새 제목이 없습니다.",
+  "dataImport.fileUnsupported": "지원되지 않는 파일",
+  "dataImport.filesHeading": "선택한 파일",
+  "dataImport.summaryHeading": "미리보기",
+  "dataImport.sampleHeading": "일치 예시",
+  "dataImport.kindNativeLibrary": "기본 library",
+  "dataImport.kindNativeDiary": "기본 diary",
+  "dataImport.kindWatchlist": "Letterboxd watchlist",
+  "dataImport.kindWatched": "Letterboxd watched",
+  "dataImport.kindRatings": "Letterboxd ratings",
+  "dataImport.kindDiary": "Letterboxd diary",
+  "dataImport.kindReviews": "Letterboxd reviews",
+  "dataImport.kindUnsupported": "지원되지 않음",
+  "dataImport.countRows": "읽은 행",
+  "dataImport.countTitles": "일치한 제목",
+  "dataImport.countMatched": "일치한 행",
+  "dataImport.countWillImport": "가져올 제목",
+  "dataImport.countAlreadyPresent": "이미 있음",
+  "dataImport.countConflicts": "충돌",
+  "dataImport.countUnmatched": "일치 없음",
+  "dataImport.countAmbiguous": "모호함",
+  "dataImport.countInvalid": "잘못된 행",
+  "dataImport.ratingNote":
+    "Letterboxd 별점은 10점 척도로 변환됩니다.",
+  "dataImport.rating10Chosen": "Rating10을 사용하는 행: {count}",
+  "dataImport.reviewTruncated": "잘릴 리뷰: {count}",
+  "dataImport.reviewNote":
+    "Letterboxd 리뷰는 스포일러 플래그 없이 일반 텍스트로 가져옵니다. Letterboxd 파일의 메모는 가져오지 않습니다.",
+  "dataImport.dateNote":
+    "Letterboxd diary 행에는 시청 날짜가 필요합니다. Date 열은 아래 대체 옵션을 확인한 경우에만 사용됩니다.",
+  "dataImport.movieOnlyNote":
+    "Letterboxd 파일에는 영화만 포함됩니다. 기본 파일에는 영화와 TV가 모두 포함될 수 있습니다.",
+  "dataImport.additiveNote":
+    "가져오기는 새 제목과 항목만 추가합니다. 기존 library 항목과 diary 항목은 덮어쓰지 않습니다.",
+  "dataImport.dateFallbackLabel":
+    "Watched Date가 없는 행: {count}. Date를 대체 값으로 사용.",
+  "dataImport.dateFallbackCaveat":
+    "Date 열은 시간대 때문에 날짜가 하루 어긋날 수 있습니다. 필요하면 가져온 후 날짜를 확인하세요.",
+  "dataImport.issueConflicts": "충돌",
+  "dataImport.issueInvalid": "잘못된 행",
+  "dataImport.issueUnmatched": "일치하지 않는 제목",
+  "dataImport.issueAmbiguous": "모호한 일치",
+  "dataImport.untitled": "제목 없음",
+  "dataImport.moreIssues": "표시되지 않은 추가 문제: {count}",
+  "dataImport.confirm": "제목 가져오기: {count}",
+  "dataImport.importing": "가져오는 중",
+  "dataImport.progress": "{total}개 중 {completed}개 제목 처리됨",
+  "dataImport.cancel": "가져오기 취소",
+  "dataImport.cancelling": "취소 중...",
+  "dataImport.retryFailed": "실패한 제목 다시 시도",
+  "dataImport.reanalyze": "파일 다시 분석",
+  "dataImport.resultHeading": "가져오기 완료",
+  "dataImport.resultImported": "가져온 제목: {count}",
+  "dataImport.resultLibrary": "library 업데이트: {count}",
+  "dataImport.resultDiary": "diary 항목: {count}",
+  "dataImport.resultReviews": "공개 리뷰: {count}",
+  "dataImport.resultNoWrites": "새 제목이 저장되지 않았습니다.",
+  "dataImport.resultCancelled":
+    "가져오기가 취소되었습니다. 저장된 제목: {count}",
+  "dataImport.resultFailed": "가져오지 못한 제목: {count}",
+  "dataImport.reason.fileTooLarge": "파일이 10MB보다 큽니다.",
+  "dataImport.reason.malformedCsv": "CSV를 구문 분석할 수 없습니다.",
+  "dataImport.reason.emptyFile": "파일이 비어 있습니다.",
+  "dataImport.reason.missingRequiredColumns": "필수 열이 없습니다.",
+  "dataImport.reason.tooManyRows":
+    "파일에 20,000행을 초과합니다.",
+  "dataImport.reason.missingTitle": "제목이 없습니다.",
+  "dataImport.reason.invalidTmdbId": "TMDB ID가 잘못되었습니다.",
+  "dataImport.reason.invalidYear": "연도가 잘못되었습니다.",
+  "dataImport.reason.invalidRating":
+    "해당 열에 유효하지 않은 평점입니다.",
+  "dataImport.reason.missingRating": "평점이 없습니다.",
+  "dataImport.reason.invalidBoolean": "true/false 값이 잘못되었습니다.",
+  "dataImport.reason.invalidDate": "날짜가 잘못되었습니다.",
+  "dataImport.reason.missingWatchDate": "시청 날짜가 없습니다.",
+  "dataImport.reason.needsDateFallbackConfirmation":
+    "시청 날짜가 없습니다. 이 행을 가져오려면 Date 대체 옵션을 활성화하세요.",
+  "dataImport.reason.missingReview": "리뷰 텍스트가 없습니다.",
+  "dataImport.reason.invalidTags": "태그를 구문 분석할 수 없습니다.",
+  "dataImport.reason.invalidStatus": "상태가 잘못되었습니다.",
+  "dataImport.reason.invalidMediaKey":
+    "media key가 유형 및 TMDB ID와 일치하지 않습니다.",
+  "dataImport.reason.invalidEntryId": "diary 항목 ID가 잘못되었습니다.",
+  "dataImport.reason.invalidTimestamp": "타임스탬프가 잘못되었습니다.",
+  "dataImport.reason.invalidNumber": "숫자가 잘못되었습니다.",
+  "dataImport.reason.noteTooLong": "메모가 2,000자를 초과합니다.",
+  "dataImport.reason.unmatched":
+    "TMDB에서 일치하는 영화 또는 TV 제목을 찾을 수 없습니다.",
+  "dataImport.reason.ambiguous":
+    "여러 제목이 일치하여 이 행을 건너뛰었습니다.",
+  "dataImport.reason.lookupFailed":
+    "TMDB 조회에 실패했습니다. 다시 가져와 보세요.",
+  "dataImport.reason.conflictingFields":
+    "행에 서로 다른 값이 있습니다.",
+  "dataImport.reason.existingConflict":
+    "가져오기가 기존 항목과 충돌하여 덮어쓰지 않았습니다.",
+  "dataImport.reason.unsupportedFile":
+    "지원되지 않는 파일입니다. Letterboxd 또는 기본 CSV 내보내기를 사용하세요.",
 
   "myList.tabAll": "전체",
   "myList.tabWatchlist": "위시리스트",

@@ -427,9 +427,120 @@ export const ja: Record<TranslationKey, string> = {
     "Letterboxd にはネタバレフラグがないため、ネタバレフラグは省略されます。",
   "dataExport.privateNote":
     "プライベートなメモ、タグ、非表示のセクションは Letterboxd ファイルに含まれません。",
-  "dataExport.importHeading": "インポート",
-  "dataExport.importComingSoon":
-    "Letterboxd とネイティブ CSV のインポートは今後のアップデートで提供予定です。",
+  "dataImport.heading": "インポート",
+  "dataImport.desc":
+    "Letterboxd のエクスポートまたは Entertainment Now のネイティブ CSV エクスポートをインポートします。プレビューを確認して確定するまで、何も保存されません。",
+  "dataImport.pickFiles": "CSV ファイルを選択",
+  "dataImport.formats":
+    "Letterboxd の watchlist、watched、ratings、diary、reviews の CSV と、ネイティブの library、diary の CSV に対応しています。",
+  "dataImport.limits":
+    "1 ファイルあたり最大 20,000 行、10 MB。インポートは追加のみで、既存の項目は上書きされません。",
+  "dataImport.reading": "ファイルを読み込んでいます...",
+  "dataImport.analyzing": "TMDB でタイトルを照合しています...",
+  "dataImport.fileReadError":
+    "選択したファイルを読み込めませんでした。もう一度お試しください。",
+  "dataImport.analyzeError":
+    "ファイルを解析できませんでした。もう一度お試しください。",
+  "dataImport.importError":
+    "インポートが予期せず停止しました。プレビューを確認してもう一度お試しください。",
+  "dataImport.fatalError": "このインポートは続行できません:",
+  "dataImport.nothingToImport": "インポートする新しいタイトルはありません。",
+  "dataImport.fileUnsupported": "未対応のファイル",
+  "dataImport.filesHeading": "選択したファイル",
+  "dataImport.summaryHeading": "プレビュー",
+  "dataImport.sampleHeading": "一致例",
+  "dataImport.kindNativeLibrary": "ネイティブ library",
+  "dataImport.kindNativeDiary": "ネイティブ diary",
+  "dataImport.kindWatchlist": "Letterboxd の watchlist",
+  "dataImport.kindWatched": "Letterboxd の watched",
+  "dataImport.kindRatings": "Letterboxd の ratings",
+  "dataImport.kindDiary": "Letterboxd の diary",
+  "dataImport.kindReviews": "Letterboxd の reviews",
+  "dataImport.kindUnsupported": "未対応",
+  "dataImport.countRows": "読み込んだ行",
+  "dataImport.countTitles": "照合したタイトル",
+  "dataImport.countMatched": "照合した行",
+  "dataImport.countWillImport": "インポートするタイトル",
+  "dataImport.countAlreadyPresent": "既存",
+  "dataImport.countConflicts": "競合",
+  "dataImport.countUnmatched": "未一致",
+  "dataImport.countAmbiguous": "曖昧",
+  "dataImport.countInvalid": "無効な行",
+  "dataImport.ratingNote":
+    "Letterboxd の星評価は 10 点満点に変換されます。",
+  "dataImport.rating10Chosen": "Rating10 を使用する行: {count}",
+  "dataImport.reviewTruncated": "切り詰めるレビュー: {count}",
+  "dataImport.reviewNote":
+    "Letterboxd のレビューはネタバレフラグなしのプレーンテキストとしてインポートされます。Letterboxd ファイルからメモはインポートされません。",
+  "dataImport.dateNote":
+    "Letterboxd の diary 行には視聴日が必要です。Date 列は下のフォールバックを確定した場合にのみ使用されます。",
+  "dataImport.movieOnlyNote":
+    "Letterboxd ファイルには映画のみが含まれます。ネイティブファイルには映画と TV の両方を含められます。",
+  "dataImport.additiveNote":
+    "インポートは新しいタイトルと項目のみを追加します。既存の library 項目と diary 項目は上書きされません。",
+  "dataImport.dateFallbackLabel":
+    "Watched Date がない行: {count}。Date をフォールバックとして使用する。",
+  "dataImport.dateFallbackCaveat":
+    "Date 列はタイムゾーンにより日付がずれている場合があります。必要に応じてインポート後に日付を確認してください。",
+  "dataImport.issueConflicts": "競合",
+  "dataImport.issueInvalid": "無効な行",
+  "dataImport.issueUnmatched": "未一致のタイトル",
+  "dataImport.issueAmbiguous": "曖昧な一致",
+  "dataImport.untitled": "タイトルなし",
+  "dataImport.moreIssues": "他に表示されていない問題: {count}",
+  "dataImport.confirm": "タイトルをインポート: {count}",
+  "dataImport.importing": "インポート中",
+  "dataImport.progress": "{total} 件中 {completed} 件のタイトルを処理",
+  "dataImport.cancel": "インポートをキャンセル",
+  "dataImport.cancelling": "キャンセル中...",
+  "dataImport.retryFailed": "失敗したタイトルを再試行",
+  "dataImport.reanalyze": "ファイルを再解析",
+  "dataImport.resultHeading": "インポート完了",
+  "dataImport.resultImported": "インポートしたタイトル: {count}",
+  "dataImport.resultLibrary": "library の更新: {count}",
+  "dataImport.resultDiary": "diary 項目: {count}",
+  "dataImport.resultReviews": "公開レビュー: {count}",
+  "dataImport.resultNoWrites": "新しいタイトルは保存されませんでした。",
+  "dataImport.resultCancelled":
+    "インポートをキャンセルしました。保存したタイトル: {count}",
+  "dataImport.resultFailed": "インポートしなかったタイトル: {count}",
+  "dataImport.reason.fileTooLarge": "ファイルが 10 MB を超えています。",
+  "dataImport.reason.malformedCsv": "CSV を解析できませんでした。",
+  "dataImport.reason.emptyFile": "ファイルが空です。",
+  "dataImport.reason.missingRequiredColumns": "必須列がありません。",
+  "dataImport.reason.tooManyRows":
+    "ファイルの行数が 20,000 を超えています。",
+  "dataImport.reason.missingTitle": "タイトルがありません。",
+  "dataImport.reason.invalidTmdbId": "TMDB ID が無効です。",
+  "dataImport.reason.invalidYear": "年が無効です。",
+  "dataImport.reason.invalidRating":
+    "評価がその列に有効ではありません。",
+  "dataImport.reason.missingRating": "評価がありません。",
+  "dataImport.reason.invalidBoolean": "true/false の値が無効です。",
+  "dataImport.reason.invalidDate": "日付が無効です。",
+  "dataImport.reason.missingWatchDate": "視聴日がありません。",
+  "dataImport.reason.needsDateFallbackConfirmation":
+    "視聴日がありません。この行をインポートするには Date フォールバックを有効にしてください。",
+  "dataImport.reason.missingReview": "レビューテキストがありません。",
+  "dataImport.reason.invalidTags": "タグを解析できませんでした。",
+  "dataImport.reason.invalidStatus": "ステータスが無効です。",
+  "dataImport.reason.invalidMediaKey":
+    "media key が種類と TMDB ID に一致しません。",
+  "dataImport.reason.invalidEntryId": "diary 項目 ID が無効です。",
+  "dataImport.reason.invalidTimestamp": "タイムスタンプが無効です。",
+  "dataImport.reason.invalidNumber": "数値が無効です。",
+  "dataImport.reason.noteTooLong": "メモが 2,000 文字を超えています。",
+  "dataImport.reason.unmatched":
+    "TMDB で一致する映画または TV タイトルが見つかりませんでした。",
+  "dataImport.reason.ambiguous":
+    "複数のタイトルが一致しました。この行はスキップされました。",
+  "dataImport.reason.lookupFailed":
+    "TMDB の検索に失敗しました。もう一度インポートしてください。",
+  "dataImport.reason.conflictingFields": "行に矛盾する値があります。",
+  "dataImport.reason.existingConflict":
+    "インポートが既存の項目と競合したため、上書きされませんでした。",
+  "dataImport.reason.unsupportedFile":
+    "未対応のファイルです。Letterboxd またはネイティブの CSV エクスポートを使用してください。",
 
   "myList.tabAll": "すべて",
   "myList.tabWatchlist": "ウォッチリスト",
