@@ -962,4 +962,77 @@ export const fr: Record<TranslationKey, string> = {
     "La visibilité des sections accepte uniquement les valeurs true/false pour bibliothèque, journal, avis et listes.",
   "errors.signInAi": "Veuillez vous connecter pour utiliser les fonctionnalités AI.",
   "errors.requestFailed": "La requête a échoué",
+  "tvProgress.heading": "Progression des épisodes",
+  "tvProgress.progressSummary": "{watched} épisodes vus sur {total}",
+  "tvProgress.reset": "Réinitialiser la progression",
+  "tvProgress.resetConfirm":
+    "Effacer tous les épisodes vus de cette série ?",
+  "tvProgress.signInPrompt": "Connectez-vous pour suivre vos épisodes.",
+  "tvProgress.loadError":
+    "Impossible de charger votre progression des épisodes.",
+  "tvProgress.nextUp": "À suivre : {code}",
+  "tvProgress.markNext": "Marquer {code} comme vu",
+  "tvProgress.catchingUp": "Mise à jour...",
+  "tvProgress.catchUp": "Se mettre à jour ({count})",
+  "tvProgress.allCaughtUp":
+    "Vous êtes à jour sur les épisodes diffusés.",
+  "tvProgress.actionError":
+    "Impossible d'enregistrer votre progression. Veuillez réessayer.",
+  "tvProgress.noEpisodes":
+    "Aucune information d'épisode disponible pour cette série.",
+  "tvProgress.season": "Saison {number}",
+  "tvProgress.seasonProgress": "{watched}/{total} vus",
+  "tvProgress.seasonEpisodesEmpty":
+    "Aucun épisode trouvé pour cette saison.",
+  "tvProgress.loadSeasonError": "Impossible de charger cette saison.",
+  "tvProgress.untitledEpisode": "Épisode sans titre",
+  "tvProgress.upcoming": "À venir",
+
+  "calendar.heading": "Calendrier des sorties",
+  "calendar.subtitle":
+    "Prochains épisodes de vos séries et dates de sortie des films de votre bibliothèque.",
+  "calendar.exportIcs": "Télécharger .ics",
+  "calendar.filterAll": "Tout",
+  "calendar.filterTv": "TV",
+  "calendar.filterMovies": "Films",
+  "calendar.filterAria": "Filtrer les sorties du calendrier",
+  "calendar.partialLoad":
+    "Certaines séries n'ont pas pu être chargées. Affichage des sorties disponibles.",
+  "calendar.loadError":
+    "Impossible de charger votre calendrier des sorties. Veuillez réessayer.",
+  "calendar.noEvents": "Aucune sortie à venir pour le moment.",
+  "calendar.noEventsBody":
+    "Ajoutez des séries et des films à votre bibliothèque pour voir ici leurs prochains épisodes et sorties.",
+  "calendar.noFilterEvents":
+    "Aucune sortie à venir ne correspond à ce filtre.",
+  "calendar.tbaHeading": "Date à confirmer",
+  "calendar.tomorrow": "Demain",
+  "calendar.tvBadge": "TV",
+  "calendar.movieBadge": "Film",
+  "calendar.inProduction": "En production",
+  "calendar.movieRelease": "Sortie du film",
+
+  "stats.viewAria": "Vue des statistiques",
+  "stats.viewOverview": "Aperçu",
+  "stats.viewCalendar": "Calendrier des sorties",
+  "stats.mediaFilterAria": "Filtrer les statistiques par type",
+  "stats.filterAll": "Tout",
+  "stats.filterMovies": "Films",
+  "stats.filterTv": "TV",
+  "stats.tvEpisodeHours":
+    "Les heures de TV utilisent votre progression des épisodes.",
+  "stats.tvEpisodeEstimateMixed":
+    "Les épisodes suivis utilisent votre progression ; le reste du temps TV est estimé à 10 épisodes par visionnage.",
+  "stats.trackedEpisodes": "{count} épisodes suivis",
+  "stats.markMoviesWatched": "Marquer des films comme vus",
+  "stats.markMoviesWatchedHint":
+    "Enregistrez un film comme vu aujourd'hui. Votre journal, votre bibliothèque et vos statistiques seront mis à jour.",
+  "stats.markWatched": "Marquer vu",
+  "stats.markingWatched": "Enregistrement...",
+  "stats.noMoviesToMark": "Aucun film non vu dans votre bibliothèque.",
+  "stats.markWatchedError":
+    "Impossible de marquer ce film comme vu. Veuillez réessayer.",
+
+  "errors.signInTvProgress":
+    "Vous devez être connecté pour suivre des épisodes.",
 } as const;

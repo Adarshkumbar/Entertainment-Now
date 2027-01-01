@@ -945,4 +945,78 @@ export const ja: Record<TranslationKey, string> = {
     "セクションの公開設定は library、diary、reviews、lists に true/false の値のみ指定できます。",
   "errors.signInAi": "AI 機能を使うにはサインインしてください。",
   "errors.requestFailed": "リクエストに失敗しました",
+  "tvProgress.heading": "エピソード進捗",
+  "tvProgress.progressSummary": "{total}話中{watched}話視聴",
+  "tvProgress.reset": "進捗をリセット",
+  "tvProgress.resetConfirm":
+    "この番組の視聴済みエピソードをすべて消去しますか？",
+  "tvProgress.signInPrompt":
+    "エピソードを記録するにはサインインしてください。",
+  "tvProgress.loadError": "エピソードの進捗を読み込めませんでした。",
+  "tvProgress.nextUp": "次は: {code}",
+  "tvProgress.markNext": "{code}を視聴済みにする",
+  "tvProgress.catchingUp": "追いついています...",
+  "tvProgress.catchUp": "まとめて視聴 ({count})",
+  "tvProgress.allCaughtUp":
+    "放送済みエピソードはすべて視聴済みです。",
+  "tvProgress.actionError":
+    "進捗を保存できませんでした。もう一度お試しください。",
+  "tvProgress.noEpisodes":
+    "この番組のエピソード情報はありません。",
+  "tvProgress.season": "シーズン{number}",
+  "tvProgress.seasonProgress": "{watched}/{total}視聴",
+  "tvProgress.seasonEpisodesEmpty":
+    "このシーズンのエピソードが見つかりません。",
+  "tvProgress.loadSeasonError": "このシーズンを読み込めませんでした。",
+  "tvProgress.untitledEpisode": "無題のエピソード",
+  "tvProgress.upcoming": "放送予定",
+
+  "calendar.heading": "リリースカレンダー",
+  "calendar.subtitle":
+    "ライブラリの番組の次回エピソードと映画の公開日。",
+  "calendar.exportIcs": ".icsをダウンロード",
+  "calendar.filterAll": "すべて",
+  "calendar.filterTv": "TV",
+  "calendar.filterMovies": "映画",
+  "calendar.filterAria": "カレンダーのリリースを絞り込む",
+  "calendar.partialLoad":
+    "一部の番組を読み込めませんでした。取得できたリリースを表示しています。",
+  "calendar.loadError":
+    "リリースカレンダーを読み込めませんでした。もう一度お試しください。",
+  "calendar.noEvents": "今後のリリースはまだありません。",
+  "calendar.noEventsBody":
+    "ライブラリに番組や映画を追加すると、今後のエピソードや公開日がここに表示されます。",
+  "calendar.noFilterEvents":
+    "このフィルターに一致する今後のリリースはありません。",
+  "calendar.tbaHeading": "日付未定",
+  "calendar.tomorrow": "明日",
+  "calendar.tvBadge": "TV",
+  "calendar.movieBadge": "映画",
+  "calendar.inProduction": "制作中",
+  "calendar.movieRelease": "映画公開",
+
+  "stats.viewAria": "統計ビュー",
+  "stats.viewOverview": "概要",
+  "stats.viewCalendar": "リリースカレンダー",
+  "stats.mediaFilterAria": "メディア種別で統計を絞り込む",
+  "stats.filterAll": "すべて",
+  "stats.filterMovies": "映画",
+  "stats.filterTv": "TV",
+  "stats.tvEpisodeHours":
+    "TVの時間は記録したエピソード進捗に基づきます。",
+  "stats.tvEpisodeEstimateMixed":
+    "記録したエピソードは進捗を使用し、その他のTV時間は1ログ10話で推定しています。",
+  "stats.trackedEpisodes": "記録済みエピソード {count}話",
+  "stats.markMoviesWatched": "映画を視聴済みにする",
+  "stats.markMoviesWatchedHint":
+    "映画を今日視聴したとして記録します。日記、ライブラリ、統計が更新されます。",
+  "stats.markWatched": "視聴済みにする",
+  "stats.markingWatched": "保存中...",
+  "stats.noMoviesToMark":
+    "ライブラリに未視聴の映画はありません。",
+  "stats.markWatchedError":
+    "この映画を視聴済みにできませんでした。もう一度お試しください。",
+
+  "errors.signInTvProgress":
+    "エピソードを記録するにはサインインが必要です。",
 };

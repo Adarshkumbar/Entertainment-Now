@@ -978,4 +978,77 @@ export const es: Record<TranslationKey, string> = {
     "La visibilidad de secciones solo acepta valores true/false para library, diary, reviews y lists.",
   "errors.signInAi": "Inicia sesión para usar las funciones de IA.",
   "errors.requestFailed": "La solicitud falló",
+
+  "tvProgress.heading": "Progreso de episodios",
+  "tvProgress.progressSummary": "{watched} de {total} episodios vistos",
+  "tvProgress.reset": "Restablecer progreso",
+  "tvProgress.resetConfirm":
+    "¿Borrar todos los episodios vistos de esta serie?",
+  "tvProgress.signInPrompt":
+    "Inicia sesión para llevar el progreso de tus episodios.",
+  "tvProgress.loadError": "No se pudo cargar tu progreso de episodios.",
+  "tvProgress.nextUp": "A continuación: {code}",
+  "tvProgress.markNext": "Marcar {code} como visto",
+  "tvProgress.catchingUp": "Poniéndote al día...",
+  "tvProgress.catchUp": "Ponerse al día ({count})",
+  "tvProgress.allCaughtUp": "Estás al día con los episodios emitidos.",
+  "tvProgress.actionError":
+    "No se pudo guardar tu progreso. Inténtalo de nuevo.",
+  "tvProgress.noEpisodes":
+    "No hay información de episodios disponible para esta serie.",
+  "tvProgress.season": "Temporada {number}",
+  "tvProgress.seasonProgress": "{watched}/{total} vistos",
+  "tvProgress.seasonEpisodesEmpty":
+    "No se encontraron episodios para esta temporada.",
+  "tvProgress.loadSeasonError": "No se pudo cargar esta temporada.",
+  "tvProgress.untitledEpisode": "Episodio sin título",
+  "tvProgress.upcoming": "Próximamente",
+
+  "calendar.heading": "Calendario de estrenos",
+  "calendar.subtitle":
+    "Próximos episodios de tus series y fechas de estreno de las películas de tu biblioteca.",
+  "calendar.exportIcs": "Descargar .ics",
+  "calendar.filterAll": "Todos",
+  "calendar.filterTv": "TV",
+  "calendar.filterMovies": "Películas",
+  "calendar.filterAria": "Filtrar estrenos del calendario",
+  "calendar.partialLoad":
+    "No se pudieron cargar algunas series. Mostrando los estrenos disponibles.",
+  "calendar.loadError":
+    "No se pudo cargar tu calendario de estrenos. Inténtalo de nuevo.",
+  "calendar.noEvents": "Aún no hay próximos estrenos.",
+  "calendar.noEventsBody":
+    "Añade series y películas a tu biblioteca para ver aquí sus próximos episodios y estrenos.",
+  "calendar.noFilterEvents":
+    "No hay próximos estrenos que coincidan con este filtro.",
+  "calendar.tbaHeading": "Fecha por confirmar",
+  "calendar.tomorrow": "Mañana",
+  "calendar.tvBadge": "TV",
+  "calendar.movieBadge": "Película",
+  "calendar.inProduction": "En producción",
+  "calendar.movieRelease": "Estreno de película",
+
+  "stats.viewAria": "Vista de estadísticas",
+  "stats.viewOverview": "Resumen",
+  "stats.viewCalendar": "Calendario de estrenos",
+  "stats.mediaFilterAria": "Filtrar estadísticas por tipo",
+  "stats.filterAll": "Todo",
+  "stats.filterMovies": "Películas",
+  "stats.filterTv": "TV",
+  "stats.tvEpisodeHours":
+    "Las horas de TV usan tu progreso de episodios.",
+  "stats.tvEpisodeEstimateMixed":
+    "Los episodios registrados usan tu progreso; el resto del tiempo de TV se estima a 10 episodios por registro.",
+  "stats.trackedEpisodes": "{count} episodios registrados",
+  "stats.markMoviesWatched": "Marcar películas como vistas",
+  "stats.markMoviesWatchedHint":
+    "Registra una película como vista hoy. Se actualizarán tu diario, biblioteca y estadísticas.",
+  "stats.markWatched": "Marcar vista",
+  "stats.markingWatched": "Guardando...",
+  "stats.noMoviesToMark": "No hay películas sin ver en tu biblioteca.",
+  "stats.markWatchedError":
+    "No se pudo marcar esta película como vista. Inténtalo de nuevo.",
+
+  "errors.signInTvProgress":
+    "Debes iniciar sesión para registrar episodios.",
 };

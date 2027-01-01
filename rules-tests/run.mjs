@@ -69,6 +69,22 @@ function libDoc(overrides = {}) {
   };
 }
 
+function tvProgressDoc(overrides = {}) {
+  return {
+    mediaType: "tv",
+    tmdbId: 1399,
+    mediaKey: "tv_1399",
+    title: "Game of Thrones",
+    posterPath: "/poster.jpg",
+    voteAverage: 8.4,
+    releaseDate: "2011-04-17",
+    watchedEpisodes: { s1e1: true, s1e2: true },
+    watchedCount: 2,
+    updatedAt: new Date(),
+    ...overrides,
+  };
+}
+
 function reviewDoc(overrides = {}) {
   return {
     uid: "alice",
@@ -1038,6 +1054,77 @@ await test("profile reviews/lists visibility flags do not block public docs", as
   );
   await assertSucceeds(getDoc(doc(anon, "lists/l1")));
   await assertSucceeds(getDoc(doc(bob, "lists/l1")));
+});
+
+await test("tv progress is owner-only and queryable", async () => {
+  const ref = doc(alice, "users/alice/tvProgress/tv_1399");
+  await assertSucceeds(setDoc(ref, tvProgressDoc()));
+  await assertSucceeds(getDoc(ref));
+  await assertFails(getDoc(doc(anon, "users/alice/tvProgress/tv_1399")));
+  await assertFails(getDoc(doc(bob, "users/alice/tvProgress/tv_1399")));
+  await assertFails(setDoc(doc(bob, "users/alice/tvProgress/tv_1399"), tvProgressDoc()));
+
+  await assertSucceeds(
+    setDoc(
+      doc(alice, "users/alice/tvProgress/tv_1399"),
+      tvProgressDoc({
+        watchedEpisodes: { s1e1: true, s1e2: true, s1e3: true },
+        watchedCount: 3,
+        updatedAt: new Date(),
+      })
+    )
+  );
+
+  const owned = await assertSucceeds(
+    getDocs(
+      query(
+        collection(alice, "users/alice/tvProgress"),
+        where("mediaType", "==", "tv"),
+        orderBy("updatedAt", "desc")
+      )
+    )
+  );
+  if (owned.size !== 1) {
+    throw new Error(`Expected 1 progress document, got ${owned.size}`);
+  }
+  await assertFails(getDocs(collection(bob, "users/alice/tvProgress")));
+  await assertFails(deleteDoc(doc(bob, "users/alice/tvProgress/tv_1399")));
+  await assertSucceeds(deleteDoc(ref));
+});
+
+await test("tv progress validates payloads and protected identity", async () => {
+  const ref = doc(alice, "users/alice/tvProgress/tv_1400");
+  const invalidPayloads = [
+    tvProgressDoc({ tmdbId: 1400, mediaKey: "tv_1399" }),
+    tvProgressDoc({ tmdbId: 1400, mediaKey: "tv_1400", mediaType: "movie" }),
+    tvProgressDoc({ tmdbId: 1400, mediaKey: "tv_1400", watchedCount: 3 }),
+    tvProgressDoc({
+      tmdbId: 1400,
+      mediaKey: "tv_1400",
+      watchedEpisodes: { s1e1: false },
+      watchedCount: 1,
+    }),
+    tvProgressDoc({
+      tmdbId: 1400,
+      mediaKey: "tv_1400",
+      watchedEpisodes: { s1e1: "yes" },
+      watchedCount: 1,
+    }),
+  ];
+  for (const payload of invalidPayloads) {
+    await assertFails(setDoc(ref, payload));
+  }
+
+  await assertSucceeds(
+    setDoc(
+      ref,
+      tvProgressDoc({ tmdbId: 1400, mediaKey: "tv_1400" })
+    )
+  );
+  await assertFails(updateDoc(ref, { tmdbId: 1401 }));
+  await assertFails(updateDoc(ref, { mediaKey: "tv_1401" }));
+  await assertFails(updateDoc(ref, { watchedCount: 1 }));
+  await assertSucceeds(deleteDoc(ref));
 });
 
 await test("unknown collections are denied", async () => {

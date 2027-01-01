@@ -18,6 +18,7 @@ import ContentWrapper from "../../components/contentWrapper/contentWrapper";
 import TitleReviews from "../../components/reviews/TitleReviews";
 import TitleComments from "../../components/comments/TitleComments";
 import WhereToWatch from "../../components/watchProviders/WhereToWatch";
+import TvProgressPanel from "../../components/tvProgress/TvProgressPanel";
 import { useI18n } from "../../i18n";
 
 function Details() {
@@ -88,6 +89,13 @@ function Details() {
         <VideosSection data={data} loading={loading} />
         <ContentWrapper>
           <WhereToWatch mediaType={mediaType} tmdbId={id} />
+          {mediaType === "tv" && Number(id) > 0 && (
+            <TvProgressPanel
+              media={media}
+              tmdbId={Number(id)}
+              loading={mediaLoading}
+            />
+          )}
           <TitleReviews mediaKey={mediaKey} media={mediaSnapshot} />
           <TitleComments mediaKey={mediaKey} />
         </ContentWrapper>

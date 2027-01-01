@@ -1,0 +1,282 @@
+@import "../../mixin.scss";
+
+.tvProgress {
+  color: #fff;
+  background: rgba(4, 18, 38, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 2rem;
+
+  @include md {
+    padding: 1.75rem;
+  }
+
+  .tvProgressHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+
+    @include md {
+      flex-direction: row;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+
+    h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    p {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 0.9rem;
+    }
+  }
+
+  button {
+    min-height: 40px;
+    padding: 0.4rem 0.9rem;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(4, 21, 45, 0.7);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+
+    &:hover:not(:disabled) {
+      border-color: var(--pink);
+      color: var(--pink);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--pink);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+  }
+
+  .tvProgressPrimary {
+    border-color: var(--pink);
+    background: var(--pink);
+    color: #041226;
+
+    &:hover:not(:disabled) {
+      background: transparent;
+      color: var(--pink);
+    }
+  }
+
+  .tvProgressReset {
+    align-self: flex-start;
+    font-size: 0.8rem;
+  }
+
+  .tvProgressBar {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--gradient);
+      transition: width 0.25s ease;
+    }
+  }
+
+  .tvProgressSignIn,
+  .tvProgressError {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.9rem;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .tvProgressError {
+    color: #ffb4c8;
+    margin-bottom: 0.75rem;
+  }
+
+  .tvProgressMessage {
+    margin: 0 0 1rem;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.9rem;
+  }
+
+  .tvProgressActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding: 0.85rem;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .tvSeasonList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .tvSeason {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(4, 21, 45, 0.45);
+  }
+
+  .tvSeasonToggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    text-align: left;
+    font-size: 0.95rem;
+
+    &:hover:not(:disabled) {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.04);
+    }
+  }
+
+  .tvSeasonTitle {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tvSeasonMeta {
+    flex-shrink: 0;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+
+  .tvSeasonChevron {
+    width: 1.1rem;
+    flex-shrink: 0;
+    text-align: center;
+    color: var(--pink);
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  .tvSeasonBody {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 0.75rem;
+  }
+
+  .tvEpisodeList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .tvEpisode {
+    border-radius: 8px;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.55rem 0.5rem;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+
+    input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      accent-color: var(--pink);
+      cursor: pointer;
+
+      &:disabled {
+        cursor: default;
+      }
+    }
+
+    &.isWatched .tvEpisodeName {
+      color: rgba(255, 255, 255, 0.6);
+    }
+  }
+
+  .tvEpisodeCode {
+    flex-shrink: 0;
+    color: var(--pink);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .tvEpisodeName {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tvEpisodeAir {
+    flex-shrink: 0;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.78rem;
+  }
+
+  @media (max-width: 520px) {
+    .tvEpisodeAir {
+      display: none;
+    }
+
+    .tvSeasonToggle {
+      flex-wrap: wrap;
+    }
+
+    .tvSeasonMeta {
+      order: 3;
+      width: 100%;
+      padding-left: 0;
+    }
+
+    .tvSeasonChevron {
+      margin-left: auto;
+    }
+  }
+}

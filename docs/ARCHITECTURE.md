@@ -36,7 +36,7 @@ Routes are declared in `src/App.tsx`.
 | `/lists` | `Library` | Unified hub with Library, Diary, My Lists, and Discover tabs (`?tab=`); signed-out visitors see Discover. |
 | `/lists/:listId` | `ListDetail` | Ordered items, notes, and owner reorder/remove. |
 | `/u/:uid` | `PublicProfile` | Visibility-aware public profile with stats and Library, Diary, Reviews, and Lists tabs; owners get preview, edit, and privacy actions. |
-| `/stats` | `Stats` | Protected all-time/yearly stats, activity charts, and private Year in Review. |
+| `/stats` | `Stats` | Protected stats overview (All/Movies/TV filters, actual TV episode hours, mark movies watched, private Year in Review) and embedded release calendar view. |
 | `/contact` | `Contact` | Static contact page. |
 | `/mylist` | Redirect | Protected legacy route; redirects to `/lists?tab=library`. |
 | `/list/:shareId` | `SharedList` | Public share snapshot. |
@@ -55,6 +55,8 @@ Routes are declared in `src/App.tsx`.
 | Services | `src/services/*` | All Firestore reads/writes and domain rules. |
 | Auth | `src/context/AuthContext.tsx` | Auth state, profile bootstrap, migrations. |
 | Watch providers | `src/services/watchProviders.ts`, `src/context/WatchRegionContext.tsx`, `src/components/watchProviders/*` | TMDB provider data, region/my-services preferences, badges and filters. |
+| TV progress | `src/services/tvProgress.ts`, `src/services/tvEpisodes.ts`, `src/components/tvProgress/*` | Per-user episode progress, TMDB TV/season loading, next-up/catch-up controls on TV details. |
+| Release calendar | `src/services/releaseCalendar.ts`, `src/components/releaseCalendar/*` | Upcoming movie releases and TV episode air dates plus `.ics` export, embedded in Stats. |
 | Localization | `src/i18n/*` | Locale detection/persistence, typed catalogs, `t`/`tp` helpers, and TMDB language mapping. |
 | Store | `src/store/*` | Home/explore TMDB state only. |
 | Utilities | `src/utils/*` | API client, auth errors, Firebase config. |
@@ -122,15 +124,38 @@ profiles.
   `votes/*` and `comments/*` in chunks while the parent exists, using
   `isReviewOwner(reviewId)` in rules for the cascade.
 
+### TV episode progress and release calendar
+
+- `src/services/tvProgress.ts` stores per-show progress in owner-only
+  `users/{uid}/tvProgress/{mediaKey}` documents with a sparse
+  `watchedEpisodes` map of `"S:E": true` and a denormalized `watchedCount`.
+  Episode watch dates are intentionally not stored; catch-up marks aired
+  episodes without inventing diary entries.
+- `src/services/tvEpisodes.ts` caches TMDB TV details and season payloads and
+  derives next-unwatched, latest-aired, and episode-label helpers.
+  `TvProgressPanel` on TV details renders progress, next-up/catch-up, per-season
+  loading/error states, and reset.
+- `src/services/releaseCalendar.ts` builds upcoming movie-release and TV-episode
+  events from the user's library, handling missing air dates and local dates; it
+  also generates `.ics` files. `ReleaseCalendarPanel` is a view inside `/stats`
+  (not a standalone route), with All/TV/Movies filters, date/TBA groups, and
+  loading/empty/error states.
+- Firestore access is protected by owner-only rules, a `mediaType` + `updatedAt`
+  composite index, and emulator rules tests.
+
 ### Stats and Year in Review
 
-- `src/services/stats.ts` subscribes to the owner's library and diary and caches
-  locale-scoped TMDB movie/TV details in `localStorage` for 30 days to derive
-  genres and runtime. It requires no new Firestore collections, rules, or
-  indexes.
+- `src/services/stats.ts` subscribes to the owner's library, diary, and
+  tv-progress collections and caches locale-scoped TMDB movie/TV details in
+  `localStorage` for 30 days to derive genres and runtime.
 - `/stats` is protected. It shows all-time and yearly counts, activity, ratings,
   genres, decades, a library snapshot, and a private Year in Review with a
   top-10 recap once the user has at least 10 dated diary logs.
+- Stats can be filtered to All/Movies/TV. TV hours use tracked episode counts
+  when available and otherwise estimate 10 episodes per TV diary log (all yearly
+  TV hours are estimated). All-time overview also lists unwatched library movies
+  and logs them through the standard `addWatchEntry` flow.
+- The Stats header switches between the Overview and Release calendar views.
 
 ### Lists and shares
 
@@ -203,7 +228,8 @@ nonzero-counter reviews preserves counters and keeps them visible in Popular.
 Endpoints:
 
 - `GET /api/tmdb?endpoint=/movie/550&...` - TMDB proxy with exact path-pattern
-  and bounded query-key allow-lists; errors are not cached.
+  and bounded query-key allow-lists (including TV details and season endpoints);
+  errors are not cached.
 - `POST /api/chat` - authenticated AI chat/streaming endpoint; caller system
   prompts are ignored and `MOCK_AUTH` is local-dev only.
 - `POST /api/recommend` - optional AI recommendations; deterministic mock mode
