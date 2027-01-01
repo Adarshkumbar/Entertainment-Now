@@ -2,7 +2,7 @@
 
 Backlog item: **#10 Import/export (Letterboxd-compatible CSV) - High**.
 
-## Status (increment 2 shipped)
+## Status (increment 3 shipped)
 
 - `[x]` Increment 1 export: pure CSV/date/rating helpers live in
   `src/utils/csv.ts`; Firestore reads and file builders live in
@@ -16,10 +16,16 @@ Backlog item: **#10 Import/export (Letterboxd-compatible CSV) - High**.
   `diary.csv`, and `reviews.csv` plus additive native `library.csv` and
   `diary.csv` import. Native additive round-trip and progress/cancel shipped
   with this increment.
+- `[x]` Increment 3 polish: native replace mode with explicit destructive
+  confirmation and manual ambiguous-match resolution with TMDB candidate
+  pickers. Replacing a diary row can update an existing public review's
+  content fields without resetting vote counters or deleting comments; a
+  review-less native row does not remove an existing reviewed diary entry and
+  is reported as a conflict instead.
 - Files ship as separate CSV downloads and browser-side reads (no ZIP
   dependency). Native exports are lossless; Letterboxd-shaped exports are
-  movie-only and warn above 1,000,000 bytes. Native replace mode, manual
-  ambiguous-match resolution, and ZIP packaging remain increment 3.
+  movie-only and warn above 1,000,000 bytes. ZIP packaging remains optional and
+  requires explicit dependency approval.
 
 ## Goal
 
@@ -218,9 +224,10 @@ A Letterboxd export repeats the same film across `watched.csv`, `diary.csv`,
 - Use bounded concurrency with an in-memory cache per query and per `tmdbID` so
   repeated titles do not repeat requests.
 - Rows with no match, an invalid id, or multiple equally good matches are
-  reported as unmatched/ambiguous/invalid and are not written. The preview lists
-  them for a later manual resolution pass; the first increment can skip rather
-  than guess.
+  reported as unmatched/ambiguous/invalid and are not written. Ambiguous rows
+  expose their TMDB search candidates in the preview so the user can choose a
+  match and re-analyze before confirming; unresolved rows are skipped rather
+  than guessed.
 - Native exports with `mediaKey`/`tmdbId` skip TMDB search and validate the
   canonical key shape instead.
 
@@ -237,6 +244,12 @@ A Letterboxd export repeats the same film across `watched.csv`, `diary.csv`,
 - Native rows carry `entryId`; match an existing native diary entry by that id
   first, then by the natural key. Do not overwrite a newer native edit unless
   the user explicitly chooses replace mode.
+- Native replace mode updates matching existing library fields and native diary
+  entries, merges existing public review content without touching vote counters
+  or comments, and is blocked by an explicit destructive confirmation. A
+  review-less row does not delete an existing reviewed diary entry; that case is
+  reported as a conflict to protect votes and comments. Letterboxd conflicts
+  continue to skip.
 - Preference when an equivalent entry exists: skip it and report it as already
   present. Native round-trip imports may update only empty/missing fields unless
   the user explicitly chooses replace mode.
@@ -253,13 +266,16 @@ A Letterboxd export repeats the same film across `watched.csv`, `diary.csv`,
 
 Before committing an import, show:
 
-- counts of rows found, merged, matched, will-import, already-present, conflicts,
-  unmatched, ambiguous, and invalid;
+- counts of rows found, merged, matched, will-import, already-present,
+  existing entries to overwrite, conflicts, unmatched, ambiguous, and invalid;
 - file names and detected file types, including ignored unsupported files;
 - a compact sample of resolved matches;
 - disclosure of Letterboxd limitations (rating scale, missing spoiler flag, NZ
   date caveat, HTML stripped to text);
-- expandable lists of conflict/unmatched/ambiguous/invalid rows with reasons.
+- a native-only replace-mode toggle and explicit confirmation before destructive
+  writes;
+- expandable lists of conflict/unmatched/ambiguous/invalid rows with reasons and
+  TMDB candidate pickers for ambiguous rows.
 
 The confirm button is disabled when there is nothing importable. After the run,
 show a summary with counts and a way to dismiss or retry failed writes.
@@ -304,15 +320,15 @@ show a summary with counts and a way to dismiss or retry failed writes.
 2. **Letterboxd import:** multi-file parsing, cross-file merging, `tmdbID` and
    title/year matching with bounded concurrency, preview report, idempotent
    additive writes, additive native round-trip, and progress/cancel handling.
-3. **Replace mode + polish:** native replace-mode confirmation and optional ZIP
-   packaging if a dependency is approved.
+3. **Replace mode + polish:** native replace-mode confirmation, manual ambiguous
+   TMDB match resolution, and optional ZIP packaging if a dependency is
+   approved. Native replace mode and manual resolution shipped; ZIP packaging
+   remains optional pending approval.
 
 ## Open questions
 
 - Approve a small ZIP dependency for one-click export/import, or ship separate
   CSV downloads and manual ZIP extraction first?
-- Should ambiguous TMDB matches get an in-modal manual picker in increment 1 or
-  be deferred to a follow-up?
 - Do we want a spoiler prompt for imported Letterboxd reviews, or is defaulting
   to `false` with disclosure sufficient?
 - If users hit the 1 MB importer limit on large Letterboxd-shaped exports, should

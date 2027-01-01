@@ -77,12 +77,23 @@ export interface ImportRowRef {
   rowNumber?: number;
 }
 
+export interface ImportCandidate {
+  tmdbId: number;
+  title: string;
+  originalTitle: string;
+  releaseDate: string;
+  posterPath: string;
+  voteAverage: number | null;
+}
+
 export interface ImportIssue {
   reason: ImportReason;
   detail?: string;
   refs: ImportRowRef[];
   title: string;
   year: number | null;
+  resolutionKey?: string;
+  candidates?: ImportCandidate[];
 }
 
 export interface CsvRecord {
@@ -172,6 +183,8 @@ export interface NormalizeImportResult {
   notes: ImportNotes;
 }
 
+export type PlannedReviewAction = "none" | "create" | "update";
+
 export interface PlannedDiaryEntry {
   entryId: string;
   snapshot: RequiredMediaSnapshot;
@@ -183,6 +196,8 @@ export interface PlannedDiaryEntry {
   containsSpoilers: boolean;
   tags: string[];
   hasReview: boolean;
+  reviewAction: PlannedReviewAction;
+  isUpdate: boolean;
   createdAt: Date | null;
 }
 
@@ -208,6 +223,7 @@ export interface ImportPlanItem {
   year: number | null;
   library: PlannedLibrary | null;
   diary: PlannedDiaryEntry[];
+  overwritesExisting: boolean;
 }
 
 export interface ImportPlanCounts {
@@ -216,6 +232,7 @@ export interface ImportPlanCounts {
   matchedRows: number;
   willImport: number;
   alreadyPresent: number;
+  overwritesExisting: number;
   conflicts: number;
   unmatched: number;
   ambiguous: number;
@@ -250,6 +267,7 @@ export interface BuildImportPlanInput {
   generateId: () => string;
   fileSummaries: ImportFileSummary[];
   fatalError?: ImportReason;
+  replaceExisting?: boolean;
 }
 
 const LETTERBOXD_FILE_TYPES: Record<string, ImportFileKind> = {
@@ -1314,6 +1332,7 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
     generateId,
     fileSummaries,
     fatalError,
+    replaceExisting = false,
   } = input;
 
   if (fatalError) {
@@ -1332,6 +1351,7 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
         matchedRows: 0,
         willImport: 0,
         alreadyPresent: 0,
+        overwritesExisting: 0,
         conflicts: 0,
         unmatched: 0,
         ambiguous: 0,
@@ -1498,6 +1518,7 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
       tags: string[];
       entryId?: string;
       createdAt: Date | null;
+      isNative: boolean;
     }
 
     const diaryGroups = new Map<string, MatchedImportRow[]>();
@@ -1547,6 +1568,7 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
         tags: tagSource,
         entryId: entryIds.size === 1 ? [...entryIds][0] : undefined,
         createdAt,
+        isNative: dateRows.some((row) => row.kind === "native-diary"),
       });
     }
 
@@ -1588,20 +1610,50 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
       sameTags(existing.tags, draft.tags);
 
     const newDrafts: DiaryDraft[] = [];
+    const updatedDrafts: Array<{ draft: DiaryDraft; existing: DiaryEntry }> = [];
+    const updatedExistingIds = new Set<string>();
     for (const draft of drafts) {
       const byId = draft.entryId
         ? existingDiaryById.get(draft.entryId)
         : undefined;
       const naturalMatches =
         existingDiaryByNaturalKey.get(`${mediaKey}|${draft.dateKey}`) ?? [];
+      const naturalMatch =
+        naturalMatches.length === 1 ? naturalMatches[0] : null;
+      const match = byId ?? naturalMatch;
 
-      if (byId) {
-        if (!diaryMatchesExisting(byId, draft)) {
+      if (byId && existingMediaKey(byId) !== mediaKey) {
+        fields.add("diary");
+        existingConflict = true;
+        continue;
+      }
+      if (!byId && naturalMatches.length > 1) {
+        if (!naturalMatches.every((entry) => diaryMatchesExisting(entry, draft))) {
           fields.add("diary");
           existingConflict = true;
         }
-      } else if (naturalMatches.length) {
-        if (!naturalMatches.every((entry) => diaryMatchesExisting(entry, draft))) {
+        continue;
+      }
+      if (match) {
+        if (diaryMatchesExisting(match, draft)) {
+          continue;
+        }
+        if (replaceExisting && draft.isNative) {
+          const existingHasReview =
+            match.hasReview === true || Boolean(match.reviewId);
+          if (existingHasReview && draft.review.length === 0) {
+            fields.add("diary");
+            existingConflict = true;
+            continue;
+          }
+          if (updatedExistingIds.has(match.id)) {
+            fields.add("diary");
+            existingConflict = true;
+            continue;
+          }
+          updatedExistingIds.add(match.id);
+          updatedDrafts.push({ draft, existing: match });
+        } else {
           fields.add("diary");
           existingConflict = true;
         }
@@ -1614,6 +1666,9 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
       return { conflict: { fields, existing: existingConflict } };
     }
 
+    const hasNativeRows =
+      hasNativeLibraryRow || rows.some((row) => row.kind === "native-diary");
+
     const existing = existingLibraryByKey.get(mediaKey) ?? null;
     const existingStatus: WatchStatus | null = existing?.status ?? null;
     const existingRating: number | null = existing?.rating ?? null;
@@ -1621,6 +1676,14 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
     let mergedStatus: WatchStatus | null = desiredStatus;
     if (!existing) {
       mergedStatus = desiredStatus;
+    } else if (replaceExisting && hasNativeRows) {
+      if (hasNativeLibraryRow) {
+        mergedStatus = nativeStatus;
+      } else if (desiredStatus != null) {
+        mergedStatus = desiredStatus;
+      } else {
+        mergedStatus = existingStatus;
+      }
     } else if (desiredStatus == null) {
       mergedStatus = existingStatus;
     } else if (existingStatus == null) {
@@ -1637,7 +1700,19 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
     }
 
     let mergedRating: number | null = existingRating;
-    if (importRating != null) {
+    if (replaceExisting && hasNativeRows) {
+      const nativeLibraryRating = hasNativeLibraryRow
+        ? nativeLibraryRows[0].rating ?? null
+        : null;
+      const desiredRating = hasNativeLibraryRow
+        ? nativeLibraryRating ?? importRating
+        : importRating;
+      if (desiredRating != null) {
+        mergedRating = desiredRating;
+      } else if (hasNativeLibraryRow) {
+        mergedRating = null;
+      }
+    } else if (importRating != null) {
       if (existingRating != null && existingRating !== importRating) {
         fields.add("rating");
         existingConflict = true;
@@ -1663,12 +1738,19 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
 
     const allDiaryMilestones: Array<{ watchedOn: Date; rewatch: boolean }> = [];
     for (const entry of existingDiaryByMedia.get(mediaKey) ?? []) {
+      if (updatedExistingIds.has(entry.id)) continue;
       const date = toDateOrNull(entry.watchedOn);
       if (date) {
         allDiaryMilestones.push({ watchedOn: date, rewatch: entry.rewatch === true });
       }
     }
     for (const draft of newDrafts) {
+      allDiaryMilestones.push({
+        watchedOn: draft.watchedOn,
+        rewatch: draft.rewatch,
+      });
+    }
+    for (const { draft } of updatedDrafts) {
       allDiaryMilestones.push({
         watchedOn: draft.watchedOn,
         rewatch: draft.rewatch,
@@ -1701,10 +1783,14 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
         desiredLastWatchedAt = nativeMeta?.lastWatchedAt ?? null;
         desiredRewatchCount = nativeMeta?.rewatchCount ?? 0;
       }
-    } else if (newDrafts.length > 0) {
+    } else if (newDrafts.length > 0 || updatedDrafts.length > 0) {
       desiredWatchedAt = computedHistory.watchedAt;
       desiredLastWatchedAt = computedHistory.lastWatchedAt;
       desiredRewatchCount = computedHistory.rewatchCount;
+    } else if (replaceExisting && hasNativeLibraryRow) {
+      desiredWatchedAt = nativeMeta?.watchedAt ?? null;
+      desiredLastWatchedAt = nativeMeta?.lastWatchedAt ?? null;
+      desiredRewatchCount = nativeMeta?.rewatchCount ?? 0;
     } else {
       desiredWatchedAt =
         toDateOrNull(existing.watchedAt) ?? nativeMeta?.watchedAt ?? null;
@@ -1719,20 +1805,32 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
           : nativeMeta?.rewatchCount ?? existing.rewatchCount ?? 0;
     }
 
-    const favorite = existing
+    const useNativeLibraryValues =
+      replaceExisting && hasNativeLibraryRow && Boolean(nativeMeta);
+    const favorite = useNativeLibraryValues
+      ? nativeMeta!.favorite
+      : existing
       ? existing.favorite ?? nativeMeta?.favorite ?? false
       : nativeMeta?.favorite ?? false;
-    const liked = existing
+    const liked = useNativeLibraryValues
+      ? nativeMeta!.liked
+      : existing
       ? existing.liked ?? nativeMeta?.liked ?? false
       : nativeMeta?.liked ?? false;
-    const note = existing
+    const note = useNativeLibraryValues
+      ? nativeMeta!.note
+      : existing
       ? existing.note ?? nativeMeta?.note ?? ""
       : nativeMeta?.note ?? "";
-    const tags = existing
+    const tags = useNativeLibraryValues
+      ? nativeMeta!.tags
+      : existing
       ? Array.isArray(existing.tags)
         ? existing.tags
         : nativeMeta?.tags ?? []
       : nativeMeta?.tags ?? [];
+    const desiredAddedAt =
+      replaceExisting && hasNativeLibraryRow ? nativeMeta?.addedAt ?? null : null;
 
     const newDiaryEntries: PlannedDiaryEntry[] = newDrafts.map((draft) => {
       const entryId = draft.entryId || generateId();
@@ -1747,9 +1845,43 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
         containsSpoilers: draft.containsSpoilers,
         tags: draft.tags,
         hasReview: draft.review.length > 0,
+        reviewAction: draft.review.length > 0 ? "create" : "none",
+        isUpdate: false,
         createdAt: draft.createdAt,
       };
     });
+    const updatedDiaryEntries: PlannedDiaryEntry[] = updatedDrafts.map(
+      ({ draft, existing: existingEntry }) => {
+        const existingHasReview =
+          existingEntry.hasReview === true || Boolean(existingEntry.reviewId);
+        const hasReview = draft.review.length > 0;
+        const reviewAction: PlannedReviewAction = hasReview
+          ? existingHasReview
+            ? "update"
+            : "create"
+          : "none";
+        return {
+          entryId: existingEntry.id,
+          snapshot: desiredSnapshot,
+          mediaKey,
+          watchedOn: draft.watchedOn,
+          rewatch: draft.rewatch,
+          rating: draft.rating,
+          review: draft.review,
+          containsSpoilers: draft.containsSpoilers,
+          tags: draft.tags,
+          hasReview,
+          reviewAction,
+          isUpdate: true,
+          createdAt:
+            draft.createdAt ?? toDateOrNull(existingEntry.createdAt),
+        };
+      }
+    );
+    const plannedDiaryEntries = [
+      ...newDiaryEntries,
+      ...updatedDiaryEntries,
+    ];
 
     let library: PlannedLibrary | null = null;
     if (!existing) {
@@ -1784,6 +1916,8 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
         !sameMillis(desiredWatchedAt, existing.watchedAt) ||
         !sameMillis(desiredLastWatchedAt, existing.lastWatchedAt) ||
         desiredRewatchCount !== (existing.rewatchCount ?? 0);
+      const addedAtChanged =
+        desiredAddedAt != null && !sameMillis(desiredAddedAt, existing.addedAt);
 
       if (
         snapshotChanged ||
@@ -1793,7 +1927,8 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
         likedChanged ||
         noteChanged ||
         tagsChanged ||
-        historyChanged
+        historyChanged ||
+        addedAtChanged
       ) {
         library = {
           create: false,
@@ -1808,14 +1943,21 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
           rewatchCount: desiredRewatchCount,
           note,
           tags,
-          addedAt: null,
+          addedAt: desiredAddedAt,
         };
       }
     }
 
-    if (!library && newDiaryEntries.length === 0) {
+    if (!library && plannedDiaryEntries.length === 0) {
       return { alreadyPresent: true };
     }
+
+    const overwritesExisting =
+      (replaceExisting &&
+        Boolean(existing) &&
+        Boolean(library) &&
+        hasNativeRows) ||
+      plannedDiaryEntries.some((entry) => entry.isUpdate);
 
     return {
       item: {
@@ -1823,7 +1965,8 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
         title: displayTitle,
         year: displayYear,
         library,
-        diary: newDiaryEntries,
+        diary: plannedDiaryEntries,
+        overwritesExisting,
       },
     };
   };
@@ -1832,6 +1975,7 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
   const conflictIssues: ImportIssue[] = [];
   const sampleMatches: ImportSampleMatch[] = [];
   let alreadyPresent = 0;
+  let overwritesExisting = 0;
 
   for (const [mediaKey, rows] of groups) {
     if (sampleMatches.length < 5) {
@@ -1867,6 +2011,7 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
       });
     } else if (result.item) {
       items.push(result.item);
+      if (result.item.overwritesExisting) overwritesExisting += 1;
     } else {
       alreadyPresent += 1;
     }
@@ -1885,6 +2030,7 @@ export const buildImportPlan = (input: BuildImportPlanInput): ImportPlan => {
     matchedRows: matchedRows.length,
     willImport: items.length,
     alreadyPresent,
+    overwritesExisting,
     conflicts: issues.conflicts.length,
     unmatched: issues.unmatched.length,
     ambiguous: issues.ambiguous.length,

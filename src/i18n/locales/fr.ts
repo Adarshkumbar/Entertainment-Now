@@ -436,7 +436,7 @@ export const fr: Record<TranslationKey, string> = {
   "dataImport.formats":
     "Prend en charge les CSV watchlist, vus, notes, journal et critiques de Letterboxd, ainsi que les CSV library et diary natifs.",
   "dataImport.limits":
-    "Jusqu'à 20 000 lignes et 10 Mo par fichier. Les imports sont additifs et n'écrasent jamais les entrées existantes.",
+    "Jusqu'à 20 000 lignes et 10 Mo par fichier. Les imports sont additifs par défaut ; les fichiers natifs peuvent utiliser le mode remplacement avec confirmation.",
   "dataImport.reading": "Lecture des fichiers...",
   "dataImport.analyzing": "Recherche des titres sur TMDB...",
   "dataImport.fileReadError":
@@ -479,7 +479,7 @@ export const fr: Record<TranslationKey, string> = {
   "dataImport.movieOnlyNote":
     "Les fichiers Letterboxd ne contiennent que des films. Les fichiers natifs peuvent contenir des films et des séries.",
   "dataImport.additiveNote":
-    "Les imports ajoutent uniquement de nouveaux titres et entrées. Les éléments library et les entrées de journal existants ne sont jamais écrasés.",
+    "Par défaut, les imports ajoutent uniquement de nouveaux titres et entrées. Le mode remplacement natif peut écraser les éléments library et entrées de journal correspondants après confirmation.",
   "dataImport.dateFallbackLabel":
     "Lignes sans Watched Date : {count}. Utiliser Date comme solution de repli.",
   "dataImport.dateFallbackCaveat":
@@ -541,7 +541,7 @@ export const fr: Record<TranslationKey, string> = {
   "dataImport.reason.unmatched":
     "Aucun film ou série correspondant n'a été trouvé sur TMDB.",
   "dataImport.reason.ambiguous":
-    "Plusieurs titres correspondaient ; cette ligne a été ignorée.",
+    "Plusieurs titres correspondaient. Choisissez la bonne correspondance ci-dessous ou cette ligne est ignorée.",
   "dataImport.reason.lookupFailed":
     "La recherche TMDB a échoué. Réessayez l'import.",
   "dataImport.reason.conflictingFields":
@@ -550,6 +550,21 @@ export const fr: Record<TranslationKey, string> = {
     "L'import entre en conflit avec une entrée existante et n'a pas été écrasé.",
   "dataImport.reason.unsupportedFile":
     "Fichier non pris en charge. Utilisez une exportation CSV Letterboxd ou native.",
+  "dataImport.countOverwrites": "Entrées existantes à écraser",
+  "dataImport.replaceLabel": "Remplacer les entrées existantes correspondantes",
+  "dataImport.replaceCaveat":
+    "Fichiers natifs uniquement. Les champs library et entrées de journal existants sont mis à jour ; les conflits Letterboxd restent ignorés.",
+  "dataImport.resolvePick": "Choisissez le titre TMDB correspondant",
+  "dataImport.resolvePlaceholder": "Sélectionner un titre",
+  "dataImport.resolveApply": "Appliquer les correspondances sélectionnées : {count}",
+  "dataImport.resolveHint":
+    "Les correspondances sélectionnées sont vérifiées à nouveau avant de confirmer l'import.",
+  "dataImport.reviewReplace": "Vérifier l'import avec remplacement ({count})",
+  "dataImport.replaceConfirmTitle": "Confirmer l'import avec remplacement",
+  "dataImport.replaceConfirmBody":
+    "Cela écrasera {count} titres ou entrées de journal existants. Cette action est irréversible.",
+  "dataImport.replaceConfirmButton": "Écraser et importer",
+  "dataImport.replaceCancel": "Retour",
 
   "myList.tabAll": "Tous",
   "myList.tabWatchlist": "Liste de suivi",

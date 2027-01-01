@@ -439,7 +439,7 @@ export const es: Record<TranslationKey, string> = {
   "dataImport.formats":
     "Admite CSV de watchlist, vistos, valoraciones, diario y reseñas de Letterboxd, además de library y diary nativos.",
   "dataImport.limits":
-    "Hasta 20.000 filas y 10 MB por archivo. Las importaciones son aditivas y nunca sobrescriben entradas existentes.",
+    "Hasta 20.000 filas y 10 MB por archivo. Las importaciones son aditivas por defecto; los archivos nativos pueden usar el modo de reemplazo con confirmación.",
   "dataImport.reading": "Leyendo archivos...",
   "dataImport.analyzing": "Buscando títulos en TMDB...",
   "dataImport.fileReadError":
@@ -482,7 +482,7 @@ export const es: Record<TranslationKey, string> = {
   "dataImport.movieOnlyNote":
     "Los archivos de Letterboxd incluyen solo películas. Los archivos nativos pueden incluir películas y series.",
   "dataImport.additiveNote":
-    "Las importaciones solo añaden títulos y entradas nuevas. Los elementos de library y las entradas del diario existentes nunca se sobrescriben.",
+    "Por defecto, las importaciones solo añaden títulos y entradas nuevas. El modo de reemplazo nativo puede sobrescribir elementos de library y entradas del diario coincidentes después de que confirmes.",
   "dataImport.dateFallbackLabel":
     "Filas sin Watched Date: {count}. Usar Date como alternativa.",
   "dataImport.dateFallbackCaveat":
@@ -540,7 +540,7 @@ export const es: Record<TranslationKey, string> = {
   "dataImport.reason.unmatched":
     "No se encontró un título de película o serie en TMDB.",
   "dataImport.reason.ambiguous":
-    "Coincidieron varios títulos; esta fila se omitió.",
+    "Coincidió más de un título. Elige la coincidencia correcta abajo o esta fila se omite.",
   "dataImport.reason.lookupFailed":
     "Falló la búsqueda en TMDB. Intenta importar de nuevo.",
   "dataImport.reason.conflictingFields":
@@ -549,6 +549,21 @@ export const es: Record<TranslationKey, string> = {
     "La importación entra en conflicto con una entrada existente y no se sobrescribió.",
   "dataImport.reason.unsupportedFile":
     "Archivo no compatible. Usa una exportación CSV de Letterboxd o nativa.",
+  "dataImport.countOverwrites": "Entradas existentes a sobrescribir",
+  "dataImport.replaceLabel": "Reemplazar entradas existentes coincidentes",
+  "dataImport.replaceCaveat":
+    "Solo archivos nativos. Se actualizan los campos de library y las entradas del diario existentes; los conflictos de Letterboxd se siguen omitiendo.",
+  "dataImport.resolvePick": "Elige el título de TMDB que coincide",
+  "dataImport.resolvePlaceholder": "Selecciona un título",
+  "dataImport.resolveApply": "Aplicar coincidencias seleccionadas: {count}",
+  "dataImport.resolveHint":
+    "Las coincidencias seleccionadas se vuelven a comprobar antes de confirmar la importación.",
+  "dataImport.reviewReplace": "Revisar importación con reemplazo ({count})",
+  "dataImport.replaceConfirmTitle": "Confirmar importación con reemplazo",
+  "dataImport.replaceConfirmBody":
+    "Esto sobrescribirá {count} títulos o entradas del diario existentes. No se puede deshacer.",
+  "dataImport.replaceConfirmButton": "Sobrescribir e importar",
+  "dataImport.replaceCancel": "Volver",
 
   "myList.tabAll": "Todo",
   "myList.tabWatchlist": "Mi lista",
