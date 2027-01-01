@@ -434,7 +434,7 @@ export const ja: Record<TranslationKey, string> = {
   "dataImport.formats":
     "Letterboxd の watchlist、watched、ratings、diary、reviews の CSV と、ネイティブの library、diary の CSV に対応しています。",
   "dataImport.limits":
-    "1 ファイルあたり最大 20,000 行、10 MB。インポートは追加のみで、既存の項目は上書きされません。",
+    "1 ファイルあたり最大 20,000 行、10 MB。インポートは既定で追加のみです。ネイティブファイルは確認付きの置換モードを使用できます。",
   "dataImport.reading": "ファイルを読み込んでいます...",
   "dataImport.analyzing": "TMDB でタイトルを照合しています...",
   "dataImport.fileReadError":
@@ -477,7 +477,7 @@ export const ja: Record<TranslationKey, string> = {
   "dataImport.movieOnlyNote":
     "Letterboxd ファイルには映画のみが含まれます。ネイティブファイルには映画と TV の両方を含められます。",
   "dataImport.additiveNote":
-    "インポートは新しいタイトルと項目のみを追加します。既存の library 項目と diary 項目は上書きされません。",
+    "既定では、インポートは新しいタイトルと項目のみを追加します。ネイティブの置換モードは、確認後に一致する library 項目と diary 項目を上書きできます。",
   "dataImport.dateFallbackLabel":
     "Watched Date がない行: {count}。Date をフォールバックとして使用する。",
   "dataImport.dateFallbackCaveat":
@@ -533,7 +533,7 @@ export const ja: Record<TranslationKey, string> = {
   "dataImport.reason.unmatched":
     "TMDB で一致する映画または TV タイトルが見つかりませんでした。",
   "dataImport.reason.ambiguous":
-    "複数のタイトルが一致しました。この行はスキップされました。",
+    "複数のタイトルが一致しました。下で正しい一致を選択するか、この行はスキップされます。",
   "dataImport.reason.lookupFailed":
     "TMDB の検索に失敗しました。もう一度インポートしてください。",
   "dataImport.reason.conflictingFields": "行に矛盾する値があります。",
@@ -541,6 +541,21 @@ export const ja: Record<TranslationKey, string> = {
     "インポートが既存の項目と競合したため、上書きされませんでした。",
   "dataImport.reason.unsupportedFile":
     "未対応のファイルです。Letterboxd またはネイティブの CSV エクスポートを使用してください。",
+  "dataImport.countOverwrites": "上書きする既存項目",
+  "dataImport.replaceLabel": "一致する既存項目を置き換える",
+  "dataImport.replaceCaveat":
+    "ネイティブファイルのみ。既存の library フィールドと diary 項目が更新されます。Letterboxd の競合は引き続きスキップされます。",
+  "dataImport.resolvePick": "一致する TMDB タイトルを選択",
+  "dataImport.resolvePlaceholder": "タイトルを選択",
+  "dataImport.resolveApply": "選択した一致を適用: {count}",
+  "dataImport.resolveHint":
+    "インポートを確定する前に、選択した一致が再確認されます。",
+  "dataImport.reviewReplace": "置換インポートを確認 ({count})",
+  "dataImport.replaceConfirmTitle": "置換インポートを確認",
+  "dataImport.replaceConfirmBody":
+    "既存のタイトルまたは diary 項目 {count} 件を上書きします。元に戻すことはできません。",
+  "dataImport.replaceConfirmButton": "上書きしてインポート",
+  "dataImport.replaceCancel": "戻る",
 
   "myList.tabAll": "すべて",
   "myList.tabWatchlist": "ウォッチリスト",

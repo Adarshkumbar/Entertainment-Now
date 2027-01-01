@@ -16,8 +16,9 @@ task/spec markdown instead of reimplementing it.
 ## Next up
 
 - **#10 Import/export (Letterboxd-compatible CSV)** is in progress (increments
-  1-2 shipped: export plus Letterboxd/native additive import; replace mode and
-  ZIP packaging remain). See [`IMPORT_EXPORT.md`](IMPORT_EXPORT.md) for the
+  1-3 shipped: export, Letterboxd/native additive import, native replace mode,
+  and manual ambiguous-match resolution; optional ZIP packaging remains pending
+  dependency approval). See [`IMPORT_EXPORT.md`](IMPORT_EXPORT.md) for the
   delivery spec and phased increments.
 - **#8 TV episode tracking and release calendar** is the highest-priority feature
   gap after #10. See the competitor research for the evidence.
@@ -368,7 +369,7 @@ inconsistencies were fixed first; G1-G16 are fixed.
 
 ### 10. Import/export (Letterboxd-compatible CSV) - High
 
-- Status: `[~]` (increments 1-2 shipped; replace mode/ZIP next)
+- Status: `[~]` (increments 1-3 shipped; optional ZIP pending approval)
 - Progress:
   - `[x]` Increment 1: `src/utils/csv.ts` CSV/date/rating helpers,
     `src/services/exportData.ts` native (`library.csv`, `diary.csv`) and
@@ -382,8 +383,10 @@ inconsistencies were fixed first; G1-G16 are fixed.
     preview/report, date-fallback confirmation, progress/cancel, retry, and
     results; all seven locales. Supports Letterboxd multi-file import plus
     additive native `library.csv`/`diary.csv` round-trip.
-  - `[ ]` Increment 3: native replace-mode import and optional ZIP packaging if
-    a dependency is approved.
+  - `[x]` Increment 3: native replace-mode import with explicit destructive
+    confirmation, manual ambiguous-match resolution with TMDB candidate pickers,
+    and review-content merge that preserves votes/comments. Optional ZIP
+    packaging remains pending dependency approval.
 - Spec: [`IMPORT_EXPORT.md`](IMPORT_EXPORT.md)
 - Why: import lowers switching cost and export protects user data. After TV
   Time's July 2026 shutdown, Simkl's PRO/VIP gate on Trakt/TV Time imports, and

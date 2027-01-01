@@ -436,7 +436,7 @@ export const hi: Record<TranslationKey, string> = {
   "dataImport.formats":
     "Letterboxd की watchlist, watched, ratings, diary और reviews CSV के साथ-साथ मूल library और diary CSV समर्थित हैं।",
   "dataImport.limits":
-    "प्रति फ़ाइल अधिकतम 20,000 पंक्तियाँ और 10 MB। आयात केवल जोड़ते हैं और मौजूदा प्रविष्टियों को कभी नहीं बदलते।",
+    "प्रति फ़ाइल अधिकतम 20,000 पंक्तियाँ और 10 MB। आयात डिफ़ॉल्ट रूप से केवल जोड़ते हैं; मूल फ़ाइलें पुष्टि के साथ बदलने का मोड इस्तेमाल कर सकती हैं।",
   "dataImport.reading": "फ़ाइलें पढ़ी जा रही हैं...",
   "dataImport.analyzing": "TMDB के साथ शीर्षक मिलाए जा रहे हैं...",
   "dataImport.fileReadError":
@@ -479,7 +479,7 @@ export const hi: Record<TranslationKey, string> = {
   "dataImport.movieOnlyNote":
     "Letterboxd फ़ाइलों में केवल फ़िल्में होती हैं। मूल फ़ाइलों में फ़िल्में और TV दोनों हो सकते हैं।",
   "dataImport.additiveNote":
-    "आयात केवल नए शीर्षक और प्रविष्टियाँ जोड़ता है। मौजूदा library आइटम और diary प्रविष्टियाँ कभी नहीं बदली जातीं।",
+    "डिफ़ॉल्ट रूप से आयात केवल नए शीर्षक और प्रविष्टियाँ जोड़ते हैं। मूल बदलने का मोड आपकी पुष्टि के बाद मिलते-जुलते library आइटम और diary प्रविष्टियाँ बदल सकता है।",
   "dataImport.dateFallbackLabel":
     "Watched Date रहित पंक्तियाँ: {count}। Date को फ़ॉलबैक के रूप में उपयोग करें।",
   "dataImport.dateFallbackCaveat":
@@ -537,7 +537,7 @@ export const hi: Record<TranslationKey, string> = {
   "dataImport.reason.unmatched":
     "TMDB पर कोई मिलती फ़िल्म या TV शीर्षक नहीं मिला।",
   "dataImport.reason.ambiguous":
-    "एक से अधिक शीर्षक मिले; यह पंक्ति छोड़ी गई।",
+    "एक से अधिक शीर्षक मिले। नीचे सही मिलान चुनें या यह पंक्ति छोड़ दी जाएगी।",
   "dataImport.reason.lookupFailed":
     "TMDB खोज विफल रही। आयात फिर से आज़माएँ।",
   "dataImport.reason.conflictingFields":
@@ -546,6 +546,21 @@ export const hi: Record<TranslationKey, string> = {
     "आयात मौजूदा प्रविष्टि से टकराता है और उसे ओवरराइट नहीं किया गया।",
   "dataImport.reason.unsupportedFile":
     "असमर्थित फ़ाइल। Letterboxd या मूल CSV निर्यात का उपयोग करें।",
+  "dataImport.countOverwrites": "बदली जाने वाली मौजूदा प्रविष्टियाँ",
+  "dataImport.replaceLabel": "मिलती-जुलती मौजूदा प्रविष्टियाँ बदलें",
+  "dataImport.replaceCaveat":
+    "केवल मूल फ़ाइलें। मौजूदा library फ़ील्ड और diary प्रविष्टियाँ अपडेट होती हैं; Letterboxd के टकराव फिर भी छोड़े जाते हैं।",
+  "dataImport.resolvePick": "मिलता हुआ TMDB शीर्षक चुनें",
+  "dataImport.resolvePlaceholder": "एक शीर्षक चुनें",
+  "dataImport.resolveApply": "चुने गए मिलान लागू करें: {count}",
+  "dataImport.resolveHint":
+    "आयात की पुष्टि करने से पहले चुने गए मिलान फिर से जाँचे जाते हैं।",
+  "dataImport.reviewReplace": "बदलाव सहित आयात की समीक्षा करें ({count})",
+  "dataImport.replaceConfirmTitle": "बदलाव सहित आयात की पुष्टि करें",
+  "dataImport.replaceConfirmBody":
+    "यह {count} मौजूदा शीर्षक या diary प्रविष्टियाँ बदल देगा। इसे पूर्ववत नहीं किया जा सकता।",
+  "dataImport.replaceConfirmButton": "बदलें और आयात करें",
+  "dataImport.replaceCancel": "वापस",
 
   "myList.tabAll": "सभी",
   "myList.tabWatchlist": "वॉचलिस्ट",

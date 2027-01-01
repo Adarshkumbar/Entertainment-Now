@@ -19,6 +19,7 @@ import {
   buildImportPlan,
   normalizeImportRows,
   parseImportFiles,
+  type ImportCandidate,
   type ImportIssue,
   type ImportNotes,
   type ImportPlan,
@@ -31,14 +32,7 @@ import {
 const MATCH_CONCURRENCY = 6;
 const BATCH_OPERATION_LIMIT = 450;
 
-export interface ImportSearchCandidate {
-  tmdbId: number;
-  title: string;
-  originalTitle: string;
-  releaseDate: string;
-  posterPath: string;
-  voteAverage: number | null;
-}
+export type ImportSearchCandidate = ImportCandidate;
 
 export interface ImportMatchCache {
   moviesById: Map<number, RequiredMediaSnapshot | null>;
@@ -57,6 +51,8 @@ export const createImportMatchCache = (): ImportMatchCache => ({
 export interface AnalyzeImportOptions {
   useDateFallback?: boolean;
   cache?: ImportMatchCache;
+  replaceExisting?: boolean;
+  resolutions?: Record<string, number>;
 }
 
 export interface ImportProgress {
@@ -229,7 +225,11 @@ const chooseCandidate = (
   candidates: ImportSearchCandidate[],
   title: string,
   year: number | null
-): { candidate?: ImportSearchCandidate; reason?: "unmatched" | "ambiguous" } => {
+): {
+  candidate?: ImportSearchCandidate;
+  reason?: "unmatched" | "ambiguous";
+  candidates?: ImportSearchCandidate[];
+} => {
   const normalized = normalizeTitle(title);
   const exact = candidates.filter((candidate) =>
     titleMatchesRow(candidate, normalized)
@@ -241,7 +241,9 @@ const chooseCandidate = (
       (candidate) => releaseYearOf(candidate.releaseDate) === year
     );
     if (dated.length === 1) return { candidate: dated[0] };
-    if (dated.length > 1) return { reason: "ambiguous" };
+    if (dated.length > 1) {
+      return { reason: "ambiguous", candidates: dated };
+    }
     if (
       exact.length === 1 &&
       releaseYearOf(exact[0].releaseDate) == null
@@ -252,7 +254,7 @@ const chooseCandidate = (
   }
 
   if (exact.length === 1) return { candidate: exact[0] };
-  return { reason: "ambiguous" };
+  return { reason: "ambiguous", candidates: exact };
 };
 
 const rowIssue = (
@@ -269,10 +271,39 @@ const rowIssue = (
   year: row.year,
 });
 
+const rowResolutionKey = (row: NormalizedImportRow): string =>
+  `${row.fileName}::${row.rowNumber}::${row.kind}::${normalizeTitle(
+    row.title
+  )}::${row.year ?? ""}`;
+
 const matchLetterboxdRow = async (
   row: NormalizedImportRow,
-  cache: ImportMatchCache
+  cache: ImportMatchCache,
+  resolutions?: Record<string, number>
 ): Promise<MatchOutcome> => {
+  const selectedTmdbId = normalizeTmdbId(resolutions?.[rowResolutionKey(row)]);
+  if (selectedTmdbId != null) {
+    try {
+      const movie = await loadMovieById(selectedTmdbId, cache);
+      if (!movie) {
+        return {
+          ok: false,
+          issue: rowIssue(row, "unmatched", `TMDB ${selectedTmdbId}`),
+        };
+      }
+      return { ok: true, row: { ...row, media: movie } };
+    } catch (error) {
+      return {
+        ok: false,
+        issue: rowIssue(
+          row,
+          "lookupFailed",
+          error instanceof Error ? error.message : undefined
+        ),
+      };
+    }
+  }
+
   if (row.tmdbId != null) {
     try {
       const movie = await loadMovieById(row.tmdbId, cache);
@@ -299,10 +330,12 @@ const matchLetterboxdRow = async (
     const candidates = await loadMovieSearch(row.title, row.year, cache);
     const choice = chooseCandidate(candidates, row.title, row.year);
     if (!choice.candidate) {
-      return {
-        ok: false,
-        issue: rowIssue(row, choice.reason ?? "unmatched"),
-      };
+      const issue = rowIssue(row, choice.reason ?? "unmatched");
+      if (choice.reason === "ambiguous") {
+        issue.resolutionKey = rowResolutionKey(row);
+        issue.candidates = choice.candidates ?? candidates;
+      }
+      return { ok: false, issue };
     }
     return {
       ok: true,
@@ -322,7 +355,8 @@ const matchLetterboxdRow = async (
 
 const matchRows = async (
   rows: NormalizedImportRow[],
-  cache: ImportMatchCache
+  cache: ImportMatchCache,
+  resolutions?: Record<string, number>
 ): Promise<MatchOutcome[]> => {
   const outcomes: Array<MatchOutcome | undefined> = new Array(rows.length);
   let cursor = 0;
@@ -338,7 +372,7 @@ const matchRows = async (
           row: { ...row, media: row.nativeSnapshot },
         };
       } else {
-        outcomes[index] = await matchLetterboxdRow(row, cache);
+        outcomes[index] = await matchLetterboxdRow(row, cache, resolutions);
       }
     }
   };
@@ -373,6 +407,7 @@ export const analyzeImport = async (
       generateId,
       fileSummaries: parsed.fileSummaries,
       fatalError: parsed.fatalError,
+      replaceExisting: options.replaceExisting,
     });
   }
 
@@ -394,12 +429,13 @@ export const analyzeImport = async (
       notes: normalized.notes,
       generateId,
       fileSummaries: parsed.fileSummaries,
+      replaceExisting: options.replaceExisting,
     });
   }
 
   const [data, outcomes] = await Promise.all([
     getExportData(uid),
-    matchRows(normalized.rows, cache),
+    matchRows(normalized.rows, cache, options.resolutions),
   ]);
 
   const matchedRows: MatchedImportRow[] = [];
@@ -431,6 +467,7 @@ export const analyzeImport = async (
     notes: normalized.notes,
     generateId,
     fileSummaries: parsed.fileSummaries,
+    replaceExisting: options.replaceExisting,
   });
 };
 
@@ -540,7 +577,8 @@ export const executeImport = async (
     itemTotals.set(index, {
       library: library ? 1 : 0,
       diary: item.diary.length,
-      reviews: item.diary.filter((entry) => entry.hasReview).length,
+      reviews: item.diary.filter((entry) => entry.reviewAction !== "none")
+        .length,
     });
 
     if (library) {
@@ -584,8 +622,12 @@ export const executeImport = async (
           : serverTimestamp();
         batch.set(ref, payload);
       } else {
-        if (library.ratingChanged && library.rating != null) {
-          payload.ratedAt = serverTimestamp();
+        if (library.ratingChanged) {
+          payload.ratedAt =
+            library.rating != null ? serverTimestamp() : null;
+        }
+        if (library.addedAt) {
+          payload.addedAt = Timestamp.fromDate(library.addedAt);
         }
         batch.set(ref, payload, { merge: true });
       }
@@ -599,7 +641,8 @@ export const executeImport = async (
         cancelled = true;
         break outer;
       }
-      const entryOperations = entry.hasReview ? 2 : 1;
+      const hasReviewOperation = entry.reviewAction !== "none";
+      const entryOperations = hasReviewOperation ? 2 : 1;
       if (needsFlush(entryOperations)) {
         await flushBatch();
         if (options.signal?.aborted) {
@@ -611,8 +654,8 @@ export const executeImport = async (
       const entryRef = doc(db, "users", uid, "diary", entry.entryId);
       const createdAt = entry.createdAt
         ? Timestamp.fromDate(entry.createdAt)
-        : serverTimestamp();
-      batch.set(entryRef, {
+        : null;
+      const entryPayload: Record<string, unknown> = {
         mediaType: entry.snapshot.mediaType,
         tmdbId: entry.snapshot.tmdbId,
         title: entry.snapshot.title,
@@ -628,34 +671,57 @@ export const executeImport = async (
         tags: entry.tags,
         hasReview: entry.hasReview,
         reviewId: entry.hasReview ? entry.entryId : null,
-        createdAt,
         updatedAt: serverTimestamp(),
-      });
+      };
+      if (createdAt) {
+        entryPayload.createdAt = createdAt;
+      } else if (!entry.isUpdate) {
+        entryPayload.createdAt = serverTimestamp();
+      }
+      if (entry.isUpdate) {
+        batch.set(entryRef, entryPayload, { merge: true });
+      } else {
+        batch.set(entryRef, entryPayload);
+      }
       attemptedIndexes.add(index);
       ensureCounts(batchStats, index).diary += 1;
       batchOperations += 1;
 
-      if (entry.hasReview) {
-        batch.set(doc(db, "reviews", entry.entryId), {
-          entryId: entry.entryId,
-          uid,
-          author,
-          mediaType: entry.snapshot.mediaType,
-          tmdbId: entry.snapshot.tmdbId,
-          title: entry.snapshot.title,
-          posterPath: entry.snapshot.posterPath,
-          releaseDate: entry.snapshot.releaseDate,
-          voteAverage: entry.snapshot.voteAverage,
-          mediaKey: entry.mediaKey,
-          rating: entry.rating,
-          body: entry.review,
-          containsSpoilers: entry.containsSpoilers,
-          upvoteCount: 0,
-          downvoteCount: 0,
-          score: 0,
-          createdAt,
-          updatedAt: serverTimestamp(),
-        });
+      if (hasReviewOperation) {
+        const reviewRef = doc(db, "reviews", entry.entryId);
+        if (entry.reviewAction === "create") {
+          batch.set(reviewRef, {
+            entryId: entry.entryId,
+            uid,
+            author,
+            mediaType: entry.snapshot.mediaType,
+            tmdbId: entry.snapshot.tmdbId,
+            title: entry.snapshot.title,
+            posterPath: entry.snapshot.posterPath,
+            releaseDate: entry.snapshot.releaseDate,
+            voteAverage: entry.snapshot.voteAverage,
+            mediaKey: entry.mediaKey,
+            rating: entry.rating,
+            body: entry.review,
+            containsSpoilers: entry.containsSpoilers,
+            upvoteCount: 0,
+            downvoteCount: 0,
+            score: 0,
+            createdAt: createdAt ?? serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        } else if (entry.reviewAction === "update") {
+          batch.set(
+            reviewRef,
+            {
+              rating: entry.rating,
+              body: entry.review,
+              containsSpoilers: entry.containsSpoilers,
+              updatedAt: serverTimestamp(),
+            },
+            { merge: true }
+          );
+        }
         ensureCounts(batchStats, index).reviews += 1;
         batchOperations += 1;
       }

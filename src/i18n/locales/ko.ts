@@ -434,7 +434,7 @@ export const ko: Record<TranslationKey, string> = {
   "dataImport.formats":
     "Letterboxd watchlist, watched, ratings, diary, reviews CSV와 기본 library, diary CSV를 지원합니다.",
   "dataImport.limits":
-    "파일당 최대 20,000행, 10MB. 가져오기는 추가만 하며 기존 항목을 덮어쓰지 않습니다.",
+    "파일당 최대 20,000행, 10MB. 가져오기는 기본적으로 추가만 합니다. 기본 파일은 확인 후 바꾸기 모드를 사용할 수 있습니다.",
   "dataImport.reading": "파일을 읽는 중...",
   "dataImport.analyzing": "TMDB에서 제목을 찾는 중...",
   "dataImport.fileReadError":
@@ -477,7 +477,7 @@ export const ko: Record<TranslationKey, string> = {
   "dataImport.movieOnlyNote":
     "Letterboxd 파일에는 영화만 포함됩니다. 기본 파일에는 영화와 TV가 모두 포함될 수 있습니다.",
   "dataImport.additiveNote":
-    "가져오기는 새 제목과 항목만 추가합니다. 기존 library 항목과 diary 항목은 덮어쓰지 않습니다.",
+    "기본적으로 가져오기는 새 제목과 항목만 추가합니다. 기본 바꾸기 모드는 확인 후 일치하는 library 항목과 diary 항목을 덮어쓸 수 있습니다.",
   "dataImport.dateFallbackLabel":
     "Watched Date가 없는 행: {count}. Date를 대체 값으로 사용.",
   "dataImport.dateFallbackCaveat":
@@ -533,7 +533,7 @@ export const ko: Record<TranslationKey, string> = {
   "dataImport.reason.unmatched":
     "TMDB에서 일치하는 영화 또는 TV 제목을 찾을 수 없습니다.",
   "dataImport.reason.ambiguous":
-    "여러 제목이 일치하여 이 행을 건너뛰었습니다.",
+    "여러 제목이 일치했습니다. 아래에서 올바른 일치 항목을 선택하거나 이 행을 건너뜁니다.",
   "dataImport.reason.lookupFailed":
     "TMDB 조회에 실패했습니다. 다시 가져와 보세요.",
   "dataImport.reason.conflictingFields":
@@ -542,6 +542,21 @@ export const ko: Record<TranslationKey, string> = {
     "가져오기가 기존 항목과 충돌하여 덮어쓰지 않았습니다.",
   "dataImport.reason.unsupportedFile":
     "지원되지 않는 파일입니다. Letterboxd 또는 기본 CSV 내보내기를 사용하세요.",
+  "dataImport.countOverwrites": "덮어쓸 기존 항목",
+  "dataImport.replaceLabel": "일치하는 기존 항목 바꾸기",
+  "dataImport.replaceCaveat":
+    "기본 파일만 해당합니다. 기존 library 필드와 diary 항목이 업데이트되며 Letterboxd 충돌은 계속 건너뜁니다.",
+  "dataImport.resolvePick": "일치하는 TMDB 제목 선택",
+  "dataImport.resolvePlaceholder": "제목 선택",
+  "dataImport.resolveApply": "선택한 일치 항목 적용: {count}",
+  "dataImport.resolveHint":
+    "가져오기를 확인하기 전에 선택한 일치 항목을 다시 검사합니다.",
+  "dataImport.reviewReplace": "바꾸기 가져오기 검토 ({count})",
+  "dataImport.replaceConfirmTitle": "바꾸기 가져오기 확인",
+  "dataImport.replaceConfirmBody":
+    "기존 제목 또는 diary 항목 {count}개를 덮어씁니다. 되돌릴 수 없습니다.",
+  "dataImport.replaceConfirmButton": "덮어쓰고 가져오기",
+  "dataImport.replaceCancel": "뒤로",
 
   "myList.tabAll": "전체",
   "myList.tabWatchlist": "위시리스트",

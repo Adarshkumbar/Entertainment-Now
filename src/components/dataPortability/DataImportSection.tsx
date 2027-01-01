@@ -95,6 +95,7 @@ const COUNT_FIELDS: Array<{
   { key: "matchedRows", labelKey: "dataImport.countMatched" },
   { key: "willImport", labelKey: "dataImport.countWillImport" },
   { key: "alreadyPresent", labelKey: "dataImport.countAlreadyPresent" },
+  { key: "overwritesExisting", labelKey: "dataImport.countOverwrites" },
   { key: "conflicts", labelKey: "dataImport.countConflicts" },
   { key: "unmatched", labelKey: "dataImport.countUnmatched" },
   { key: "ambiguous", labelKey: "dataImport.countAmbiguous" },
@@ -124,6 +125,9 @@ export default function DataImportSection({
   const [sources, setSources] = useState<ImportSourceFile[]>([]);
   const [plan, setPlan] = useState<ImportPlan | null>(null);
   const [useDateFallback, setUseDateFallback] = useState(false);
+  const [replaceExisting, setReplaceExisting] = useState(false);
+  const [resolutions, setResolutions] = useState<Record<string, number>>({});
+  const [confirmingReplace, setConfirmingReplace] = useState(false);
   const [error, setError] = useState<TranslationKey | "">("");
   const [result, setResult] = useState<ImportExecutionResult | null>(null);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
@@ -172,17 +176,22 @@ export default function DataImportSection({
   const runAnalysis = async (
     nextSources: ImportSourceFile[],
     nextFallback: boolean,
+    nextReplace: boolean,
+    nextResolutions: Record<string, number>,
     seq: number
   ) => {
     setStage("analyzing");
     setError("");
     setPlan(null);
+    setConfirmingReplace(false);
     const cache = cacheRef.current ?? createImportMatchCache();
     cacheRef.current = cache;
     try {
       const nextPlan = await analyzeImport(uid, nextSources, {
         useDateFallback: nextFallback,
         cache,
+        replaceExisting: nextReplace,
+        resolutions: nextResolutions,
       });
       if (!mountedRef.current || seq !== requestSeqRef.current) return;
       setPlan(nextPlan);
@@ -210,6 +219,9 @@ export default function DataImportSection({
     setResult(null);
     setProgress(null);
     setUseDateFallback(false);
+    setReplaceExisting(false);
+    setResolutions({});
+    setConfirmingReplace(false);
     setCancelling(false);
 
     try {
@@ -225,7 +237,7 @@ export default function DataImportSection({
       if (!mountedRef.current || seq !== requestSeqRef.current) return;
       cacheRef.current = createImportMatchCache();
       setSources(nextSources);
-      await runAnalysis(nextSources, false, seq);
+      await runAnalysis(nextSources, false, false, {}, seq);
     } catch {
       if (!mountedRef.current || seq !== requestSeqRef.current) return;
       setSources([]);
@@ -240,7 +252,13 @@ export default function DataImportSection({
     const seq = requestSeqRef.current;
     setResult(null);
     setProgress(null);
-    void runAnalysis(sources, useDateFallback, seq);
+    void runAnalysis(
+      sources,
+      useDateFallback,
+      replaceExisting,
+      resolutions,
+      seq
+    );
   };
 
   const handleFallbackToggle = (event: ChangeEvent<HTMLInputElement>) => {
@@ -251,7 +269,55 @@ export default function DataImportSection({
     setProgress(null);
     requestSeqRef.current += 1;
     const seq = requestSeqRef.current;
-    void runAnalysis(sources, checked, seq);
+    void runAnalysis(sources, checked, replaceExisting, resolutions, seq);
+  };
+
+  const handleReplaceToggle = (event: ChangeEvent<HTMLInputElement>) => {
+    if (busy || !sources.length) return;
+    const checked = event.target.checked;
+    setReplaceExisting(checked);
+    setConfirmingReplace(false);
+    setResult(null);
+    setProgress(null);
+    requestSeqRef.current += 1;
+    const seq = requestSeqRef.current;
+    void runAnalysis(
+      sources,
+      useDateFallback,
+      checked,
+      resolutions,
+      seq
+    );
+  };
+
+  const handleResolutionChange = (key: string, value: string) => {
+    setResolutions((previous) => {
+      const next = { ...previous };
+      if (!value) {
+        delete next[key];
+      } else {
+        const tmdbId = Number(value);
+        if (Number.isSafeInteger(tmdbId) && tmdbId > 0) {
+          next[key] = tmdbId;
+        }
+      }
+      return next;
+    });
+  };
+
+  const handleApplyResolutions = () => {
+    if (!sources.length || busy) return;
+    requestSeqRef.current += 1;
+    const seq = requestSeqRef.current;
+    setResult(null);
+    setProgress(null);
+    void runAnalysis(
+      sources,
+      useDateFallback,
+      replaceExisting,
+      resolutions,
+      seq
+    );
   };
 
   const beginImport = async (onlyItemIndexes?: number[]) => {
@@ -260,6 +326,7 @@ export default function DataImportSection({
     abortRef.current = controller;
     setError("");
     setCancelling(false);
+    setConfirmingReplace(false);
     setStage("importing");
     setProgress({
       completedItems: 0,
@@ -303,27 +370,65 @@ export default function DataImportSection({
     abortRef.current?.abort();
   };
 
-  const renderIssue = (issue: ImportIssue, key: string) => (
-    <li key={key}>
-      <div className="dataImportIssueTitle">
-        <strong>{issue.title || t("dataImport.untitled")}</strong>
-        {issue.year != null && <span> ({issue.year})</span>}
-      </div>
-      <div className="dataImportIssueReason">
-        {reasonLabel(issue.reason)}
-        {issue.detail ? ` - ${issue.detail}` : ""}
-      </div>
-      <div className="dataImportIssueRef">
-        {issue.refs
-          .map((ref) =>
-            ref.rowNumber
-              ? `${ref.fileName}:${ref.rowNumber}`
-              : ref.fileName
-          )
-          .join(", ")}
-      </div>
-    </li>
-  );
+  const candidateLabel = (
+    candidate: NonNullable<ImportIssue["candidates"]>[number]
+  ): string => {
+    const title =
+      candidate.title || candidate.originalTitle || t("dataImport.untitled");
+    const year = candidate.releaseDate.match(/^\d{4}/)?.[0];
+    return `${title}${year ? ` (${year})` : ""} - TMDB ${candidate.tmdbId}`;
+  };
+
+  const renderIssue = (issue: ImportIssue, key: string) => {
+    const resolutionKey = issue.resolutionKey;
+    const candidates = issue.candidates ?? [];
+    const selected =
+      resolutionKey && resolutions[resolutionKey] != null
+        ? String(resolutions[resolutionKey])
+        : "";
+    return (
+      <li key={key}>
+        <div className="dataImportIssueTitle">
+          <strong>{issue.title || t("dataImport.untitled")}</strong>
+          {issue.year != null && <span> ({issue.year})</span>}
+        </div>
+        <div className="dataImportIssueReason">
+          {reasonLabel(issue.reason)}
+          {issue.detail ? ` - ${issue.detail}` : ""}
+        </div>
+        <div className="dataImportIssueRef">
+          {issue.refs
+            .map((ref) =>
+              ref.rowNumber
+                ? `${ref.fileName}:${ref.rowNumber}`
+                : ref.fileName
+            )
+            .join(", ")}
+        </div>
+        {issue.reason === "ambiguous" &&
+          resolutionKey &&
+          candidates.length > 0 && (
+            <label className="dataImportResolution">
+              <span>{t("dataImport.resolvePick")}</span>
+              <select
+                value={selected}
+                onChange={(event) =>
+                  handleResolutionChange(resolutionKey, event.target.value)
+                }
+                disabled={busy}
+              >
+                <option value="">{t("dataImport.resolvePlaceholder")}</option>
+                {candidates.map((candidate) => (
+                  <option key={candidate.tmdbId} value={candidate.tmdbId}>
+                    {candidateLabel(candidate)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+      </li>
+    );
+  };
 
   const canImport =
     stage === "ready" &&
@@ -331,6 +436,13 @@ export default function DataImportSection({
     Boolean(plan) &&
     !plan?.fatalError &&
     (plan?.items.length ?? 0) > 0;
+
+  const selectedAmbiguousCount =
+    plan?.issues.ambiguous.filter(
+      (issue) =>
+        issue.resolutionKey &&
+        resolutions[issue.resolutionKey] != null
+    ).length ?? 0;
 
   const progressPercent =
     progress && progress.totalItems > 0
@@ -513,6 +625,21 @@ export default function DataImportSection({
             </label>
           )}
 
+          {plan.notes.hasNative && !plan.fatalError && (
+            <label className="dataImportCheckbox dataImportReplaceCheckbox">
+              <input
+                type="checkbox"
+                checked={replaceExisting}
+                onChange={handleReplaceToggle}
+                disabled={busy}
+              />
+              <span>
+                <strong>{t("dataImport.replaceLabel")}</strong>
+                <small>{t("dataImport.replaceCaveat")}</small>
+              </span>
+            </label>
+          )}
+
           {ISSUE_GROUPS.map(({ key, labelKey }) => {
             const issues = plan.issues[key];
             if (!issues.length) return null;
@@ -537,6 +664,22 @@ export default function DataImportSection({
               </details>
             );
           })}
+
+          {selectedAmbiguousCount > 0 && (
+            <div className="dataImportResolveActions">
+              <button
+                type="button"
+                className="ghostBtn"
+                onClick={handleApplyResolutions}
+                disabled={busy}
+              >
+                {t("dataImport.resolveApply", {
+                  count: selectedAmbiguousCount,
+                })}
+              </button>
+              <p className="dataImportHint">{t("dataImport.resolveHint")}</p>
+            </div>
+          )}
 
           {stage === "importing" ? (
             <div className="dataImportProgress" role="status">
@@ -566,17 +709,66 @@ export default function DataImportSection({
                   : t("dataImport.cancel")}
               </button>
             </div>
+          ) : confirmingReplace &&
+            replaceExisting &&
+            plan.counts.overwritesExisting > 0 ? (
+            <div
+              className="dataImportReplaceConfirm"
+              role="alertdialog"
+              aria-label={t("dataImport.replaceConfirmTitle")}
+            >
+              <p className="dataImportReplaceTitle">
+                <FaExclamationTriangle aria-hidden="true" />{" "}
+                <strong>{t("dataImport.replaceConfirmTitle")}</strong>
+              </p>
+              <p>
+                {t("dataImport.replaceConfirmBody", {
+                  count: plan.counts.overwritesExisting,
+                })}
+              </p>
+              <div className="dataImportActions">
+                <button
+                  type="button"
+                  className="primaryBtn dataImportConfirm"
+                  onClick={() => void beginImport()}
+                  disabled={!canImport}
+                >
+                  {t("dataImport.replaceConfirmButton")}
+                </button>
+                <button
+                  type="button"
+                  className="ghostBtn"
+                  onClick={() => setConfirmingReplace(false)}
+                >
+                  {t("dataImport.replaceCancel")}
+                </button>
+              </div>
+            </div>
           ) : (
             <div className="dataImportActions">
               <button
                 type="button"
                 className="primaryBtn dataImportConfirm"
-                onClick={() => void beginImport()}
+                onClick={() => {
+                  if (
+                    replaceExisting &&
+                    plan.counts.overwritesExisting > 0
+                  ) {
+                    setConfirmingReplace(true);
+                  } else {
+                    void beginImport();
+                  }
+                }}
                 disabled={!canImport}
               >
-                {t("dataImport.confirm", {
-                  count: plan.items.length,
-                })}
+                {replaceExisting &&
+                plan.counts.overwritesExisting > 0
+                  ? t("dataImport.reviewReplace", {
+                      count: plan.counts.overwritesExisting,
+                    })
+                  : t("dataImport.confirm", {
+                      count: plan.items.length,
+                    })}
               </button>
               {!plan.fatalError && plan.items.length === 0 && (
                 <p className="dataImportHint">

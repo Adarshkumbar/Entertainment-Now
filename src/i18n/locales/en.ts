@@ -429,7 +429,7 @@ export const en = {
   "dataImport.formats":
     "Supports Letterboxd watchlist, watched, ratings, diary, and reviews CSVs, plus native library and diary CSVs.",
   "dataImport.limits":
-    "Up to 20,000 rows and 10 MB per file. Imports are additive and never overwrite existing entries.",
+    "Up to 20,000 rows and 10 MB per file. Imports are additive by default; native files can use replace mode with confirmation.",
   "dataImport.reading": "Reading files...",
   "dataImport.analyzing": "Matching titles with TMDB...",
   "dataImport.fileReadError":
@@ -472,7 +472,7 @@ export const en = {
   "dataImport.movieOnlyNote":
     "Letterboxd files include movies only. Native files can include movies and TV.",
   "dataImport.additiveNote":
-    "Imports only add new titles and entries. Existing library items and diary entries are never overwritten.",
+    "By default, imports only add new titles and entries. Native replace mode can overwrite matching library items and diary entries after you confirm.",
   "dataImport.dateFallbackLabel":
     "Rows missing Watched Date: {count}. Use Date as a fallback.",
   "dataImport.dateFallbackCaveat":
@@ -526,7 +526,7 @@ export const en = {
   "dataImport.reason.unmatched":
     "No matching movie or TV title was found on TMDB.",
   "dataImport.reason.ambiguous":
-    "More than one title matched; this row was skipped.",
+    "More than one title matched. Choose the correct match below or this row is skipped.",
   "dataImport.reason.lookupFailed":
     "TMDB lookup failed. Try importing again.",
   "dataImport.reason.conflictingFields":
@@ -535,6 +535,21 @@ export const en = {
     "The import conflicts with an existing entry and was not overwritten.",
   "dataImport.reason.unsupportedFile":
     "Unsupported file. Use a Letterboxd or native CSV export.",
+  "dataImport.countOverwrites": "Existing entries to overwrite",
+  "dataImport.replaceLabel": "Replace matching existing entries",
+  "dataImport.replaceCaveat":
+    "Native files only. Existing library fields and diary entries are updated; Letterboxd conflicts still skip.",
+  "dataImport.resolvePick": "Choose the matching TMDB title",
+  "dataImport.resolvePlaceholder": "Select a title",
+  "dataImport.resolveApply": "Apply selected matches: {count}",
+  "dataImport.resolveHint":
+    "Selected matches are re-checked before you confirm the import.",
+  "dataImport.reviewReplace": "Review replace import ({count})",
+  "dataImport.replaceConfirmTitle": "Confirm replace import",
+  "dataImport.replaceConfirmBody":
+    "This will overwrite {count} existing titles or diary entries. This cannot be undone.",
+  "dataImport.replaceConfirmButton": "Overwrite and import",
+  "dataImport.replaceCancel": "Back",
 
   "myList.tabAll": "All",
   "myList.tabWatchlist": "Watchlist",

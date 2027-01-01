@@ -414,7 +414,7 @@ export const zh: Record<TranslationKey, string> = {
   "dataImport.formats":
     "支持 Letterboxd 的 watchlist、watched、ratings、diary 和 reviews CSV，以及原生 library 和 diary CSV。",
   "dataImport.limits":
-    "每个文件最多 20,000 行和 10 MB。导入只会添加内容，绝不会覆盖现有条目。",
+    "每个文件最多 20,000 行和 10 MB。导入默认只添加内容；原生文件可在确认后使用替换模式。",
   "dataImport.reading": "正在读取文件...",
   "dataImport.analyzing": "正在 TMDB 中匹配标题...",
   "dataImport.fileReadError": "无法读取所选文件。请重试。",
@@ -454,7 +454,7 @@ export const zh: Record<TranslationKey, string> = {
   "dataImport.movieOnlyNote":
     "Letterboxd 文件仅包含电影。原生文件可以包含电影和 TV。",
   "dataImport.additiveNote":
-    "导入只会添加新标题和条目。现有 library 项目和 diary 条目绝不会被覆盖。",
+    "默认情况下，导入只会添加新标题和条目。原生替换模式可在您确认后覆盖匹配的 library 项目和 diary 条目。",
   "dataImport.dateFallbackLabel":
     "缺少 Watched Date 的行：{count}。使用 Date 作为回退。",
   "dataImport.dateFallbackCaveat":
@@ -508,7 +508,7 @@ export const zh: Record<TranslationKey, string> = {
   "dataImport.reason.unmatched":
     "在 TMDB 上找不到匹配的电影或 TV 标题。",
   "dataImport.reason.ambiguous":
-    "匹配到多个标题；已跳过此行。",
+    "匹配到多个标题。请在下方选择正确的匹配，否则会跳过此行。",
   "dataImport.reason.lookupFailed":
     "TMDB 查询失败。请再次尝试导入。",
   "dataImport.reason.conflictingFields": "该行包含冲突的值。",
@@ -516,6 +516,21 @@ export const zh: Record<TranslationKey, string> = {
     "导入与现有条目冲突，因此未被覆盖。",
   "dataImport.reason.unsupportedFile":
     "不支持的文件。请使用 Letterboxd 或原生 CSV 导出。",
+  "dataImport.countOverwrites": "将覆盖的现有条目",
+  "dataImport.replaceLabel": "替换匹配的现有条目",
+  "dataImport.replaceCaveat":
+    "仅限原生文件。现有 library 字段和 diary 条目会被更新；Letterboxd 冲突仍会跳过。",
+  "dataImport.resolvePick": "选择匹配的 TMDB 标题",
+  "dataImport.resolvePlaceholder": "选择一个标题",
+  "dataImport.resolveApply": "应用所选匹配：{count}",
+  "dataImport.resolveHint":
+    "在您确认导入之前，会重新检查所选的匹配。",
+  "dataImport.reviewReplace": "查看替换导入 ({count})",
+  "dataImport.replaceConfirmTitle": "确认替换导入",
+  "dataImport.replaceConfirmBody":
+    "这将覆盖 {count} 个现有标题或 diary 条目。此操作无法撤销。",
+  "dataImport.replaceConfirmButton": "覆盖并导入",
+  "dataImport.replaceCancel": "返回",
 
   "myList.tabAll": "全部",
   "myList.tabWatchlist": "待看",

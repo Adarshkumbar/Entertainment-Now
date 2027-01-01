@@ -151,15 +151,18 @@ profiles.
   `watchlist.csv`, `diary.csv`, `ratings.csv`, and `watched.csv` files. Pure CSV,
   date, and rating helpers live in `src/utils/csv.ts`.
 - `src/services/importCsv.ts` parses and normalizes Letterboxd and native CSVs,
-  merges repeated rows by `mediaKey`, detects conflicts, and builds a preview
-  plan; `src/services/importData.ts` resolves TMDB matches with bounded
-  concurrency and writes library, diary, and public review docs in idempotent
-  additive batches.
+  merges repeated rows by `mediaKey`, detects conflicts, and builds additive or
+  native replace preview plans; `src/services/importData.ts` resolves TMDB
+  matches with bounded concurrency, supports manual ambiguous-match selections,
+  and writes library, diary, and public review docs in idempotent batches.
+  Replace-mode review updates merge only review content fields so vote counters
+  and comments are preserved.
 - `DataPortabilityModal` and `DataImportSection`
   (`src/components/dataPortability/`) are opened from the Library account menu.
   They handle export loading/empty/error states, manual downloads, import
-  preview/counts/issues, date-fallback confirmation, progress/cancel, and
-  results. No new collections, rules, or indexes are involved.
+  preview/counts/issues, date-fallback confirmation, ambiguous TMDB candidate
+  pickers, native replace-mode confirmation, progress/cancel, and results. No
+  new collections, rules, or indexes are involved.
 
 ### Where to watch
 

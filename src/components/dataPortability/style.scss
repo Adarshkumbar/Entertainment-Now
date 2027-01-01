@@ -440,6 +440,63 @@
     font-size: 12px;
   }
 
+  .dataImportResolution {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 8px;
+
+    span {
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 11px;
+    }
+
+    select {
+      width: 100%;
+      min-height: 34px;
+      padding: 6px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      background: rgba(4, 21, 45, 0.85);
+      color: #fff;
+      font: inherit;
+      font-size: 12px;
+    }
+  }
+
+  .dataImportResolveActions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .dataImportReplaceConfirm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid rgba(255, 138, 118, 0.45);
+    border-radius: 10px;
+    background: rgba(74, 17, 27, 0.35);
+
+    > p {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .dataImportReplaceTitle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #ffd28a;
+      font-size: 14px;
+    }
+  }
+
   .dataImportActions {
     display: flex;
     flex-wrap: wrap;
