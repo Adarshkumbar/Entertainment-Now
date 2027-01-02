@@ -1,10 +1,11 @@
-import { FaGithub, FaTwitter, FaLinkedin,FaDiscord } from "react-icons/fa";
+import { FaGithub, FaLinkedin,FaDiscord } from "react-icons/fa";
 
 import { Link } from "react-router-dom";
 
 
 import "./style.scss";
 import ContentWrapper from "../contentWrapper/contentWrapper";
+import XIcon from "../socialIcons/XIcon";
 import { useI18n } from "../../i18n";
 
 const Footer = () => {
@@ -44,9 +45,16 @@ const Footer = () => {
               <FaLinkedin />
             </span>
           </Link>
-          <span className="icon">
-            <FaTwitter />
-          </span>
+          <a
+            href="https://x.com/AdarshKumbr"
+            target="_blank" rel="noopener noreferrer"
+            style={{ color: "#FFF" }}
+            aria-label="X"
+          >
+            <span className="icon">
+              <XIcon />
+            </span>
+          </a>
           <a
             href="https://discord.gg/wAw3Wg2JwF"
             target="_blank" rel="noopener noreferrer"

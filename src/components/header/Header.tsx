@@ -27,10 +27,24 @@ const Header = () => {
   const [showSearch, setShowSearch] = useState(false); //search bar opening/closing with this
   const navigate = useNavigate(); //use navigate to navigate to those pages
   const location = useLocation();//Basically it shows current location of page i.e home,movies,login etc
+  const isHomePage = location.pathname === "/";
 
 useEffect(()=>{
   window.scrollTo(0,0);
+  setShowSearch(false);
 },[location])
+
+useEffect(() => {
+  const desktopQuery = window.matchMedia("(min-width: 1280px)");
+  const closeCompactMenus = (event: MediaQueryListEvent) => {
+    if (event.matches) {
+      setMobileMenu(false);
+      setShowSearch(false);
+    }
+  };
+  desktopQuery.addEventListener("change", closeCompactMenus);
+  return () => desktopQuery.removeEventListener("change", closeCompactMenus);
+}, [])
 
 
   useEffect(()=>{// using this to make changes while scrolling ...effects and stuff
@@ -95,6 +109,11 @@ useEffect(()=>{
     setShowSearch(false);
   };
 
+  const openAccount = () => {
+    setMobileMenu(false);
+    navigate(user ? "/lists?tab=library" : "/login");
+  };
+
   const navigationHandler = (type: NavType) => {
     if (type === "movie") {
       navigate("/explore/movie");
@@ -154,9 +173,7 @@ useEffect(()=>{
               {t("nav.library")}
             </li>
             <li
-              className={`menuItem statsNavItem ${
-                isActive("stats") ? "isActive" : ""
-              }`}
+              className={`menuItem ${isActive("stats") ? "isActive" : ""}`}
               onClick={() => navigationHandler("stats")}
             >
               {t("nav.stats")}
@@ -182,25 +199,42 @@ useEffect(()=>{
                 ))}
               </select>
             </li>
-            <li className="menuItem">
+            <li
+              className={`menuItem mobileAccountItem ${
+                isActive("library") ? "isActive" : ""
+              }`}
+            >
               <button
                 type="button"
-                className="iconBtn"
-                aria-label={t("nav.openSearch")}
-                onClick={openSearch}
+                className="mobileAccountButton"
+                onClick={openAccount}
               >
-                <HiOutlineSearch aria-hidden="true" />
+                <FaUserCircle aria-hidden="true" />
+                <span>
+                  {user
+                    ? user.displayName || t("nav.account")
+                    : t("common.signIn")}
+                </span>
               </button>
             </li>
+            {!isHomePage && (
+              <li className="menuItem searchNavItem">
+                <button
+                  type="button"
+                  className="iconBtn"
+                  aria-label={t("nav.openSearch")}
+                  onClick={openSearch}
+                >
+                  <HiOutlineSearch aria-hidden="true" />
+                </button>
+              </li>
+            )}
           </ul>
 
           <button
             type="button"
             className={`accountEntry ${isActive("library") ? "isActive" : ""}`}
-            onClick={() => {
-              setMobileMenu(false);
-              navigate(user ? "/lists?tab=library" : "/login");
-            }}
+            onClick={openAccount}
             aria-label={user ? t("nav.openAccount") : t("common.signIn")}
           >
             <FaUserCircle aria-hidden="true" />
@@ -210,14 +244,16 @@ useEffect(()=>{
           </button>
 
           <div className="mobileMenuItems">
-            <button
-              type="button"
-              className="iconBtn"
-              aria-label={t("nav.openSearch")}
-              onClick={openSearch}
-            >
-              <HiOutlineSearch aria-hidden="true" />
-            </button>
+            {!isHomePage && (
+              <button
+                type="button"
+                className="iconBtn"
+                aria-label={t("nav.openSearch")}
+                onClick={openSearch}
+              >
+                <HiOutlineSearch aria-hidden="true" />
+              </button>
+            )}
             {mobileMenu ? (
               <button
                 type="button"
@@ -239,12 +275,13 @@ useEffect(()=>{
             )}
           </div>
         </ContentWrapper>
-        {showSearch && (
+        {showSearch && !isHomePage && (
           <div className="searchBar">
             <ContentWrapper>
               <div className="searchInput">
                 <input
                   type="text"
+                  autoFocus
                   placeholder={t("nav.searchPlaceholder")}
                   aria-label={t("nav.openSearch")}
                   onKeyUp={searchQueryHandler}
