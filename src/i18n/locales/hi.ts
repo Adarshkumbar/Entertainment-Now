@@ -958,4 +958,78 @@ export const hi: Record<TranslationKey, string> = {
     "सेक्शन दृश्यता library, diary, reviews और lists के लिए केवल true/false मान स्वीकार करती है।",
   "errors.signInAi": "AI सुविधाओं का उपयोग करने के लिए कृपया साइन इन करें।",
   "errors.requestFailed": "अनुरोध विफल रहा",
+  "tvProgress.heading": "एपिसोड प्रगति",
+  "tvProgress.progressSummary": "{total} में से {watched} एपिसोड देखे",
+  "tvProgress.reset": "प्रगति रीसेट करें",
+  "tvProgress.resetConfirm":
+    "क्या इस शो के सभी देखे गए एपिसोड हटाने हैं?",
+  "tvProgress.signInPrompt":
+    "अपने एपिसोड ट्रैक करने के लिए साइन इन करें।",
+  "tvProgress.loadError": "आपकी एपिसोड प्रगति लोड नहीं हो सकी।",
+  "tvProgress.nextUp": "अगला: {code}",
+  "tvProgress.markNext": "{code} को देखा हुआ चिह्नित करें",
+  "tvProgress.catchingUp": "अपडेट हो रहा है...",
+  "tvProgress.catchUp": "बाकी देखें ({count})",
+  "tvProgress.allCaughtUp":
+    "आप सभी प्रसारित एपिसोड देख चुके हैं।",
+  "tvProgress.actionError":
+    "आपकी प्रगति सेव नहीं हो सकी। कृपया फिर कोशिश करें।",
+  "tvProgress.noEpisodes":
+    "इस शो के लिए एपिसोड जानकारी उपलब्ध नहीं है।",
+  "tvProgress.season": "सीज़न {number}",
+  "tvProgress.seasonProgress": "{watched}/{total} देखे",
+  "tvProgress.seasonEpisodesEmpty":
+    "इस सीज़न में कोई एपिसोड नहीं मिला।",
+  "tvProgress.loadSeasonError": "यह सीज़न लोड नहीं हो सका।",
+  "tvProgress.untitledEpisode": "बिना शीर्षक वाला एपिसोड",
+  "tvProgress.upcoming": "आगामी",
+
+  "calendar.heading": "रिलीज़ कैलेंडर",
+  "calendar.subtitle":
+    "आपके शो के आगामी एपिसोड और लाइब्रेरी की फ़िल्मों की रिलीज़ तारीखें।",
+  "calendar.exportIcs": ".ics डाउनलोड करें",
+  "calendar.filterAll": "सभी",
+  "calendar.filterTv": "टीवी",
+  "calendar.filterMovies": "फ़िल्में",
+  "calendar.filterAria": "कैलेंडर रिलीज़ फ़िल्टर करें",
+  "calendar.partialLoad":
+    "कुछ शो लोड नहीं हो सके। उपलब्ध रिलीज़ दिखाई जा रही हैं।",
+  "calendar.loadError":
+    "आपका रिलीज़ कैलेंडर लोड नहीं हो सका। कृपया फिर कोशिश करें।",
+  "calendar.noEvents": "अभी कोई आगामी रिलीज़ नहीं है।",
+  "calendar.noEventsBody":
+    "आगामी एपिसोड और रिलीज़ यहाँ देखने के लिए अपनी लाइब्रेरी में शो और फ़िल्में जोड़ें।",
+  "calendar.noFilterEvents":
+    "इस फ़िल्टर से मेल खाती कोई आगामी रिलीज़ नहीं है।",
+  "calendar.tbaHeading": "तारीख की घोषणा बाद में",
+  "calendar.tomorrow": "कल",
+  "calendar.tvBadge": "टीवी",
+  "calendar.movieBadge": "फ़िल्म",
+  "calendar.inProduction": "निर्माण में",
+  "calendar.movieRelease": "फ़िल्म रिलीज़",
+
+  "stats.viewAria": "आँकड़ों का दृश्य",
+  "stats.viewOverview": "अवलोकन",
+  "stats.viewCalendar": "रिलीज़ कैलेंडर",
+  "stats.mediaFilterAria": "मीडिया प्रकार से आँकड़े फ़िल्टर करें",
+  "stats.filterAll": "सभी",
+  "stats.filterMovies": "फ़िल्में",
+  "stats.filterTv": "टीवी",
+  "stats.tvEpisodeHours":
+    "टीवी घंटे आपकी ट्रैक की गई एपिसोड प्रगति का उपयोग करते हैं।",
+  "stats.tvEpisodeEstimateMixed":
+    "ट्रैक किए गए एपिसोड आपकी प्रगति का उपयोग करते हैं; अन्य टीवी समय प्रति लॉग 10 एपिसोड से अनुमानित है।",
+  "stats.trackedEpisodes": "{count} ट्रैक किए गए एपिसोड",
+  "stats.markMoviesWatched": "फ़िल्में देखी हुई चिह्नित करें",
+  "stats.markMoviesWatchedHint":
+    "किसी फ़िल्म को आज देखा हुआ लॉग करें। इससे आपकी डायरी, लाइब्रेरी और आँकड़े अपडेट होंगे।",
+  "stats.markWatched": "देखी हुई चिह्नित करें",
+  "stats.markingWatched": "सेव हो रहा है...",
+  "stats.noMoviesToMark":
+    "आपकी लाइब्रेरी में कोई न देखी हुई फ़िल्म नहीं है।",
+  "stats.markWatchedError":
+    "यह फ़िल्म देखी हुई चिह्नित नहीं हो सकी। कृपया फिर कोशिश करें।",
+
+  "errors.signInTvProgress":
+    "एपिसोड ट्रैक करने के लिए आपको साइन इन करना होगा।",
 };

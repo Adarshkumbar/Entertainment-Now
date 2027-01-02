@@ -10,6 +10,7 @@ const ALLOWED_ENDPOINTS: RegExp[] = [
   /^(movie|tv)\/(popular|top_rated|upcoming|now_playing|on_the_air|airing_today)$/,
   /^(movie|tv)\/[1-9]\d*$/,
   /^(movie|tv)\/[1-9]\d*\/(videos|credits|similar|recommendations|watch\/providers)$/,
+  /^tv\/[1-9]\d*\/season\/(0|[1-9]\d*)$/,
   /^(person|collection)\/[1-9]\d*$/,
   /^person\/[1-9]\d*\/(movie_credits|tv_credits)$/,
   /^discover\/(movie|tv)$/,

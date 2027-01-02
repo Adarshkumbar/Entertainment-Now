@@ -931,6 +931,70 @@ export const en = {
     "Section visibility only accepts true/false values for library, diary, reviews, and lists.",
   "errors.signInAi": "Please sign in to use AI features.",
   "errors.requestFailed": "Request failed",
+  "tvProgress.heading": "Episode progress",
+  "tvProgress.progressSummary": "{watched} of {total} episodes watched",
+  "tvProgress.reset": "Reset progress",
+  "tvProgress.resetConfirm": "Clear all watched episodes for this show?",
+  "tvProgress.signInPrompt": "Sign in to track your episodes.",
+  "tvProgress.loadError": "Couldn't load your episode progress.",
+  "tvProgress.nextUp": "Next up: {code}",
+  "tvProgress.markNext": "Mark {code} watched",
+  "tvProgress.catchingUp": "Catching up...",
+  "tvProgress.catchUp": "Catch up ({count})",
+  "tvProgress.allCaughtUp": "You're caught up on aired episodes.",
+  "tvProgress.actionError": "Couldn't save your progress. Please try again.",
+  "tvProgress.noEpisodes": "No episode information available for this show.",
+  "tvProgress.season": "Season {number}",
+  "tvProgress.seasonProgress": "{watched}/{total} watched",
+  "tvProgress.seasonEpisodesEmpty": "No episodes found for this season.",
+  "tvProgress.loadSeasonError": "Couldn't load this season.",
+  "tvProgress.untitledEpisode": "Untitled episode",
+  "tvProgress.upcoming": "Upcoming",
+
+  "calendar.heading": "Release calendar",
+  "calendar.subtitle":
+    "Upcoming episodes from your shows and release dates for movies in your library.",
+  "calendar.exportIcs": "Download .ics",
+  "calendar.filterAll": "All",
+  "calendar.filterTv": "TV",
+  "calendar.filterMovies": "Movies",
+  "calendar.filterAria": "Filter calendar releases",
+  "calendar.partialLoad":
+    "Some shows couldn't be loaded. Showing available releases.",
+  "calendar.loadError":
+    "Couldn't load your release calendar. Please try again.",
+  "calendar.noEvents": "Nothing upcoming yet.",
+  "calendar.noEventsBody":
+    "Add shows and movies to your library to see their upcoming episodes and releases here.",
+  "calendar.noFilterEvents": "No upcoming releases match this filter.",
+  "calendar.tbaHeading": "Date to be announced",
+  "calendar.tomorrow": "Tomorrow",
+  "calendar.tvBadge": "TV",
+  "calendar.movieBadge": "Movie",
+  "calendar.inProduction": "In production",
+  "calendar.movieRelease": "Movie release",
+
+  "stats.viewAria": "Stats view",
+  "stats.viewOverview": "Overview",
+  "stats.viewCalendar": "Release calendar",
+  "stats.mediaFilterAria": "Filter stats by media type",
+  "stats.filterAll": "All",
+  "stats.filterMovies": "Movies",
+  "stats.filterTv": "TV",
+  "stats.tvEpisodeHours": "TV hours use your tracked episode progress.",
+  "stats.tvEpisodeEstimateMixed":
+    "Tracked episodes use your progress; other TV time is estimated at 10 episodes per log.",
+  "stats.trackedEpisodes": "{count} tracked episodes",
+  "stats.markMoviesWatched": "Mark movies watched",
+  "stats.markMoviesWatchedHint":
+    "Log a movie as watched today. It updates your diary, library, and stats.",
+  "stats.markWatched": "Mark watched",
+  "stats.markingWatched": "Saving...",
+  "stats.noMoviesToMark": "No unwatched movies in your library.",
+  "stats.markWatchedError":
+    "Couldn't mark this movie as watched. Please try again.",
+
+  "errors.signInTvProgress": "You must be signed in to track episodes.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

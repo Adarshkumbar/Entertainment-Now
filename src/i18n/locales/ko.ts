@@ -943,4 +943,78 @@ export const ko: Record<TranslationKey, string> = {
     "섹션 공개 범위는 library, diary, reviews, lists에 대해 true/false 값만 허용합니다.",
   "errors.signInAi": "AI 기능을 사용하려면 로그인하세요.",
   "errors.requestFailed": "요청에 실패했습니다",
+  "tvProgress.heading": "에피소드 진행률",
+  "tvProgress.progressSummary": "{total}개 중 {watched}개 에피소드 시청",
+  "tvProgress.reset": "진행률 초기화",
+  "tvProgress.resetConfirm":
+    "이 프로그램의 시청한 에피소드를 모두 지울까요?",
+  "tvProgress.signInPrompt":
+    "에피소드를 기록하려면 로그인하세요.",
+  "tvProgress.loadError": "에피소드 진행률을 불러오지 못했습니다.",
+  "tvProgress.nextUp": "다음: {code}",
+  "tvProgress.markNext": "{code} 시청 완료로 표시",
+  "tvProgress.catchingUp": "따라잡는 중...",
+  "tvProgress.catchUp": "한 번에 시청 ({count})",
+  "tvProgress.allCaughtUp":
+    "방영된 에피소드를 모두 시청했습니다.",
+  "tvProgress.actionError":
+    "진행률을 저장하지 못했습니다. 다시 시도해 주세요.",
+  "tvProgress.noEpisodes":
+    "이 프로그램의 에피소드 정보가 없습니다.",
+  "tvProgress.season": "시즌 {number}",
+  "tvProgress.seasonProgress": "{watched}/{total} 시청",
+  "tvProgress.seasonEpisodesEmpty":
+    "이 시즌의 에피소드를 찾을 수 없습니다.",
+  "tvProgress.loadSeasonError": "이 시즌을 불러오지 못했습니다.",
+  "tvProgress.untitledEpisode": "제목 없는 에피소드",
+  "tvProgress.upcoming": "방영 예정",
+
+  "calendar.heading": "개봉 캘린더",
+  "calendar.subtitle":
+    "라이브러리의 프로그램 다음 에피소드와 영화 개봉일.",
+  "calendar.exportIcs": ".ics 다운로드",
+  "calendar.filterAll": "전체",
+  "calendar.filterTv": "TV",
+  "calendar.filterMovies": "영화",
+  "calendar.filterAria": "캘린더 개봉 일정 필터",
+  "calendar.partialLoad":
+    "일부 프로그램을 불러오지 못했습니다. 불러온 개봉 일정을 표시합니다.",
+  "calendar.loadError":
+    "개봉 캘린더를 불러오지 못했습니다. 다시 시도해 주세요.",
+  "calendar.noEvents": "아직 예정된 개봉 일정이 없습니다.",
+  "calendar.noEventsBody":
+    "라이브러리에 프로그램과 영화를 추가하면 예정된 에피소드와 개봉일이 여기에 표시됩니다.",
+  "calendar.noFilterEvents":
+    "이 필터에 맞는 예정된 개봉 일정이 없습니다.",
+  "calendar.tbaHeading": "날짜 미정",
+  "calendar.tomorrow": "내일",
+  "calendar.tvBadge": "TV",
+  "calendar.movieBadge": "영화",
+  "calendar.inProduction": "제작 중",
+  "calendar.movieRelease": "영화 개봉",
+
+  "stats.viewAria": "통계 보기",
+  "stats.viewOverview": "개요",
+  "stats.viewCalendar": "개봉 캘린더",
+  "stats.mediaFilterAria": "미디어 유형별 통계 필터",
+  "stats.filterAll": "전체",
+  "stats.filterMovies": "영화",
+  "stats.filterTv": "TV",
+  "stats.tvEpisodeHours":
+    "TV 시간은 기록한 에피소드 진행률을 사용합니다.",
+  "stats.tvEpisodeEstimateMixed":
+    "기록된 에피소드는 진행률을 사용하며, 나머지 TV 시간은 기록당 10개 에피소드로 추정합니다.",
+  "stats.trackedEpisodes": "{count}개 에피소드 기록",
+  "stats.markMoviesWatched": "영화 시청 완료로 표시",
+  "stats.markMoviesWatchedHint":
+    "영화를 오늘 시청한 것으로 기록합니다. 일기, 라이브러리, 통계가 업데이트됩니다.",
+  "stats.markWatched": "시청 완료로 표시",
+  "stats.markingWatched": "저장 중...",
+  "stats.noMoviesToMark":
+    "라이브러리에 시청하지 않은 영화가 없습니다.",
+  "stats.markWatchedError":
+    "이 영화를 시청 완료로 표시하지 못했습니다. 다시 시도해 주세요.",
+
+  "errors.signInTvProgress":
+    "에피소드를 기록하려면 로그인해야 합니다.",
 };

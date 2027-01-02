@@ -129,6 +129,17 @@ export type LibraryWrite = Partial<
 > &
   Partial<MediaSnapshot>;
 
+export interface TvProgressDocument extends RequiredMediaSnapshot {
+  mediaKey: string;
+  watchedEpisodes: Record<string, true>;
+  watchedCount: number;
+  updatedAt: TimeValue;
+}
+
+export interface TvProgress extends TvProgressDocument {
+  id: string;
+}
+
 export interface DiaryEntryDocument extends RequiredMediaSnapshot {
   mediaKey: string;
   watchedOn: Timestamp;

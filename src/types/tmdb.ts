@@ -26,6 +26,36 @@ export interface TmdbCreatedBy {
   name: string;
 }
 
+export interface TmdbEpisode {
+  id?: number | null;
+  name?: string | null;
+  overview?: string | null;
+  episode_number?: number | null;
+  season_number?: number | null;
+  air_date?: string | null;
+  still_path?: string | null;
+  runtime?: number | null;
+  vote_average?: number | null;
+}
+
+export interface TmdbSeasonSummary {
+  id?: number | null;
+  name?: string | null;
+  season_number: number;
+  episode_count?: number | null;
+  air_date?: string | null;
+  poster_path?: string | null;
+}
+
+export interface TmdbSeasonDetails {
+  id?: number | null;
+  name?: string | null;
+  season_number: number;
+  air_date?: string | null;
+  poster_path?: string | null;
+  episodes?: TmdbEpisode[] | null;
+}
+
 export interface TmdbMediaDetails extends TmdbMedia {
   overview?: string | null;
   tagline?: string | null;
@@ -35,12 +65,26 @@ export interface TmdbMediaDetails extends TmdbMedia {
   genres?: TmdbGenre[] | null;
   production_companies?: TmdbProductionCompany[] | null;
   created_by?: TmdbCreatedBy[] | null;
+  number_of_seasons?: number | null;
+  number_of_episodes?: number | null;
+  seasons?: TmdbSeasonSummary[] | null;
+  last_episode_to_air?: TmdbEpisode | null;
+  next_episode_to_air?: TmdbEpisode | null;
+  in_production?: boolean | null;
+  last_air_date?: string | null;
+  original_language?: string | null;
 }
 
 export interface TmdbVideo {
   id: string;
   key: string;
   name?: string | null;
+  site?: string | null;
+  type?: string | null;
+  official?: boolean | null;
+  iso_639_1?: string | null;
+  iso_3166_1?: string | null;
+  published_at?: string | null;
 }
 
 export interface TmdbVideoResults {

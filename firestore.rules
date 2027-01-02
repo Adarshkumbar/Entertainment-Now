@@ -89,6 +89,23 @@ service cloud.firestore {
             && (!('lists' in data.visibility) || data.visibility.lists is bool));
     }
 
+    function validTvProgress(data) {
+      return data.mediaType == 'tv'
+        && data.tmdbId is int
+        && data.tmdbId > 0
+        && data.mediaKey == 'tv_' + string(data.tmdbId)
+        && data.watchedEpisodes is map
+        && data.watchedEpisodes.size() <= 5000
+        && data.watchedEpisodes.values().hasOnly([true])
+        && data.watchedCount is int
+        && data.watchedCount >= 0
+        && data.watchedCount <= 5000
+        && data.watchedCount == data.watchedEpisodes.size()
+        && (!('title' in data) || data.title is string)
+        && (!('posterPath' in data) || data.posterPath is string)
+        && (!('releaseDate' in data) || data.releaseDate is string);
+    }
+
     function isReviewOwner(reviewId) {
       return signedIn()
         && exists(/databases/$(database)/documents/reviews/$(reviewId))
@@ -254,6 +271,18 @@ service cloud.firestore {
                     && (!('rating' in request.resource.data) || validRating(request.resource.data.rating))
                     && (!('review' in request.resource.data) || validReviewBody(request.resource.data.review))
                     && (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 10));
+      allow delete: if isOwner(uid);
+    }
+
+    // TV episode progress: private to the owner.
+    match /users/{uid}/tvProgress/{mediaKey} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && validTvProgress(request.resource.data);
+      allow update: if isOwner(uid)
+                    && validTvProgress(request.resource.data)
+                    && request.resource.data.mediaType == resource.data.mediaType
+                    && request.resource.data.tmdbId == resource.data.tmdbId
+                    && request.resource.data.mediaKey == resource.data.mediaKey;
       allow delete: if isOwner(uid);
     }
 

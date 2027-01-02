@@ -84,7 +84,11 @@ user approval.
 src/pages/*                 route-level pages
 src/components/*            UI components grouped by feature
 src/components/profile/*    profile identity and section privacy modals
+src/components/tvProgress/* TV episode progress and next-up UI
+src/components/releaseCalendar/* release calendar panel embedded in Stats
 src/services/*              all Firestore reads/writes and domain logic
+src/services/tvEpisodes.ts  cached TMDB TV details/season helpers
+src/services/releaseCalendar.ts release events and .ics export
 src/context/AuthContext.tsx auth state, user profile, migrations
 src/context/WatchRegionContext.tsx region and "my services" state, reset on sign-out
 src/hooks/*                 small reusable hooks
@@ -116,6 +120,7 @@ users are prompted to sign in.
 | `users/{uid}` | owner or `isPublic == true` | owner | Profile, bio, per-section `visibility`, stats, migrations |
 | `users/{uid}/library/{mediaKey}` | owner, or public profile when `visibility.library != false` | owner | Per-title watch state, rating, favorite, note, tags |
 | `users/{uid}/diary/{entryId}` | owner, or public profile when `visibility.diary != false` | owner | Dated watch entries and review drafts |
+| `users/{uid}/tvProgress/{mediaKey}` | owner only | owner | Per-show watched-episode map and count |
 | `reviews/{reviewId}` | public | author only | Review documents and denormalized vote counts |
 | `reviews/{reviewId}/comments/{commentId}` | public | comment author, or review author on cascade | Comments on a review |
 | `reviews/{reviewId}/votes/{uid}` | owner only | voter, or review author on cascade | Per-user vote, value `1` or `-1` |
@@ -126,8 +131,10 @@ users are prompted to sign in.
 | `shares/{shareId}` | public | owner | Public top-10 snapshot, max 10 items |
 
 Watch history (`watchedAt`, `lastWatchedAt`, `rewatchCount`) is derived from
-diary entries, never set by `setRating` or `setStatus`. Public shares use the
-deterministic id `share_${uid}` with `rank` on each item.
+diary entries, never set by `setRating` or `setStatus`. TV episode progress
+lives only in owner-only `tvProgress` docs (`watchedEpisodes` sparse map plus
+`watchedCount`) and does not create diary entries or watch dates. Public shares
+use the deterministic id `share_${uid}` with `rank` on each item.
 
 Canonical media identity uses `mediaKey`: `movie_<tmdbId>` or `tv_<tmdbId>`
 (for example, `movie_550`). Use `src/services/media.ts`; never invent IDs.

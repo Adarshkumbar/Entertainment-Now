@@ -20,8 +20,11 @@ task/spec markdown instead of reimplementing it.
   and manual ambiguous-match resolution; optional ZIP packaging remains pending
   dependency approval). See [`IMPORT_EXPORT.md`](IMPORT_EXPORT.md) for the
   delivery spec and phased increments.
-- **#8 TV episode tracking and release calendar** is the highest-priority feature
-  gap after #10. See the competitor research for the evidence.
+- **#8 TV episode tracking and release calendar** is implemented: per-show
+  episode progress and next-up/catch-up controls on TV details, plus a release
+  calendar embedded in the Stats page with movie releases, TV episodes, and
+  `.ics` export. Stats also supports All/Movies/TV filters, episode-based TV
+  hours, and marking library movies watched.
 
 ## Research notes (December 2026)
 
@@ -52,7 +55,7 @@ comparison matrix, dated findings, and sources. Key conclusions:
 ## Existing-feature gaps (fix before new features)
 
 Cross-checked the shipped features against the code. These data/UI
-inconsistencies were fixed first; G1-G16 are fixed.
+inconsistencies were fixed first; G1-G17 are fixed.
 
 ### G1. Where-to-watch filter semantics disagree (High) - Done
 
@@ -226,6 +229,18 @@ inconsistencies were fixed first; G1-G16 are fixed.
   transaction, and only then perform writes. The library reconciliation remains
   transactional without unsupported query reads.
 
+### G17. Details trailer used the first TMDB video instead of the main trailer (High) - Fixed
+
+- Evidence: `Details` passed `videos.results[0]` to the banner and rendered raw
+  `/videos` results unsorted. TMDB returns trailers mixed with clips, featurettes,
+  teasers, and other languages, so the "Watch Trailer" button often opened a
+  clip or featurette.
+- Fix applied: `src/services/videos.ts` filters to playable YouTube videos,
+  orders trailers before teasers/clips/featurettes, prefers official videos then
+  the UI language/English/original language, and picks the newest matching
+  trailer. The banner and video list share the same ordered result; the button
+  only appears for a trailer/teaser, and empty video lists hide the section.
+
 ## New features (after gaps)
 
 ### 1. Curated lists UI - High
@@ -336,14 +351,18 @@ inconsistencies were fixed first; G1-G16 are fixed.
 
 ### 8. TV episode tracking and release calendar - High
 
-- Status: `[ ]`
+- Status: `[x]`
 - Why: TV episode progress, next-episode state, and calendars are standard in
   Trakt, Simkl, Serializd, JustWatch, and Reelgood, and are the biggest
   functional gap for show viewers. TV Time's July 2026 shutdown left a large
   audience looking for episode-level replacements; Letterboxd remains films-only.
-- Includes: episode/season progress, next-episode state, upcoming episode/release
-  calendar, and optional `.ics` export or reminders. Support catching up without
-  inventing individual watch dates for every episode.
+- Delivered: TV details show per-season episode progress, next-up, and catch-up
+  controls backed by owner-only `users/{uid}/tvProgress/{mediaKey}` docs with
+  `mediaType` + `updatedAt` index and emulator rules tests. The Stats page hosts
+  the release calendar (no standalone route) with upcoming movie releases, TV
+  episode air dates, date/TBA handling, media filters, and `.ics` export. Stats
+  adds All/Movies/TV filters, episode-based TV hours, and a movie watch check-off
+  that writes through the normal diary flow.
 - Acceptance: progress is per-user and queryable; calendar handles time zones and
   missing air dates; rules/indexes/tests added for new collections. TMDB episode
   calls go through the allow-listed `/api/tmdb` proxy.

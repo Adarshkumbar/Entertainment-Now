@@ -8,11 +8,13 @@ import type {
   MediaType,
   ProfileStats,
   TimeValue,
+  TvProgress,
   UserProfile,
 } from "../types/domain";
 import { itemKey, RATING_MAX, RATING_MIN } from "./media";
 import { subscribeLibrary } from "./library";
 import { subscribeUserDiary } from "./reviews";
+import { subscribeAllTvProgress } from "./tvProgress";
 import { getDayjsLocale, getLocale, getTmdbLanguage, t } from "../i18n";
 import type { Locale } from "../i18n";
 
@@ -52,9 +54,12 @@ export interface StatsMediaRef {
   releaseDate?: string | null;
 }
 
+export type StatsMediaFilter = "all" | "movie" | "tv";
+
 export interface StatsData {
   library: LibraryEntry[];
   diary: DiaryEntry[];
+  tvProgress: TvProgress[];
 }
 
 export interface StatsMonthCount {
@@ -127,6 +132,7 @@ export interface StatsSummary {
   averageRating: number | null;
   hours: number | null;
   hoursEstimated: boolean;
+  trackedEpisodes: number;
   longestStreak: number;
   currentStreak: number;
   firstWatch: StatsWatchMark | null;
@@ -146,10 +152,12 @@ export interface StatsSummary {
 export interface BuildStatsInput {
   library?: readonly LibraryEntry[];
   diary?: readonly DiaryEntry[];
+  tvProgress?: readonly TvProgress[];
   details?: Record<string, TitleDetails>;
   profile?: Pick<UserProfile, "stats"> | null;
   year?: number | null;
   locale?: Locale;
+  mediaFilter?: StatsMediaFilter;
 }
 
 interface RawTitleDetails {
@@ -293,10 +301,15 @@ export const subscribeStatsData = (
   const state: {
     library: LibraryEntry[] | null;
     diary: DiaryEntry[] | null;
-  } = { library: null, diary: null };
+    tvProgress: TvProgress[] | null;
+  } = { library: null, diary: null, tvProgress: null };
   const emit = () => {
-    if (state.library && state.diary) {
-      onData({ library: state.library, diary: state.diary });
+    if (state.library && state.diary && state.tvProgress) {
+      onData({
+        library: state.library,
+        diary: state.diary,
+        tvProgress: state.tvProgress,
+      });
     }
   };
   const unsubLibrary = subscribeLibrary(
@@ -315,9 +328,18 @@ export const subscribeStatsData = (
     },
     onError
   );
+  const unsubProgress = subscribeAllTvProgress(
+    uid,
+    (data) => {
+      state.tvProgress = data;
+      emit();
+    },
+    onError
+  );
   return () => {
     unsubLibrary();
     unsubDiary();
+    unsubProgress();
   };
 };
 
@@ -377,25 +399,49 @@ export const getStatsYears = (
 export const buildStats = ({
   library = [],
   diary = [],
+  tvProgress = [],
   details = {},
   profile = null,
   year = null,
   locale = getLocale(),
+  mediaFilter = "all",
 }: BuildStatsInput = {}): StatsSummary => {
+  const scopedLibrary =
+    mediaFilter === "all"
+      ? library
+      : library.filter((entry) => entry?.mediaType === mediaFilter);
+  const scopedDiary =
+    mediaFilter === "all"
+      ? diary
+      : diary.filter((entry) => entry?.mediaType === mediaFilter);
+  const scopedProgress =
+    mediaFilter === "movie"
+      ? []
+      : tvProgress.filter((item) => item?.mediaType === "tv");
+  const progressByKey = new Map<string, TvProgress>();
+  scopedProgress.forEach((item) => {
+    const key =
+      item.mediaKey ||
+      (item.mediaType && item.tmdbId
+        ? itemKey(item.mediaType, item.tmdbId)
+        : item.id);
+    if (key) progressByKey.set(key, item);
+  });
+
   const mediaByKey = new Map<string, StatsMediaRecord>();
-  library.forEach((entry) => {
+  scopedLibrary.forEach((entry) => {
     const key = entry?.id || keyOf(entry);
     if (key) mediaByKey.set(key, entry);
   });
-  diary.forEach((entry) => {
+  scopedDiary.forEach((entry) => {
     const key = keyOf(entry);
     if (key && !mediaByKey.has(key)) mediaByKey.set(key, entry);
   });
 
   const inYear: readonly DiaryEntry[] =
     year == null
-      ? diary
-      : diary.filter((entry) => {
+      ? scopedDiary
+      : scopedDiary.filter((entry) => {
           const watched = millisOf(entry?.watchedOn);
           return watched > 0 && dayjs(watched).year() === year;
         });
@@ -421,8 +467,10 @@ export const buildStats = ({
 
   let minutes = 0;
   let hoursEstimated = false;
+  let trackedEpisodes = 0;
   dated.forEach((entry) => {
-    const detail = details[keyOf(entry)];
+    const key = keyOf(entry);
+    const detail = details[key];
     if (entry?.mediaType === "movie") {
       const runtime = detail?.runtime;
       if (runtime != null && runtime > 0) {
@@ -431,12 +479,29 @@ export const buildStats = ({
         hoursEstimated = true;
       }
     } else if (entry?.mediaType === "tv") {
+      if (year == null && (progressByKey.get(key)?.watchedCount || 0) > 0) {
+        return;
+      }
       hoursEstimated = true;
       const episodeMinutes =
         detail?.episodeRuntime?.[0] || TV_DEFAULT_EPISODE_MINUTES;
       minutes += episodeMinutes * TV_EPISODES_PER_LOG;
     }
   });
+  if (year == null) {
+    progressByKey.forEach((item, key) => {
+      const count = Number(item.watchedCount) || 0;
+      if (count <= 0) return;
+      trackedEpisodes += count;
+      const runtime = details[key]?.episodeRuntime?.[0];
+      if (runtime != null && runtime > 0) {
+        minutes += runtime * count;
+      } else {
+        hoursEstimated = true;
+        minutes += TV_DEFAULT_EPISODE_MINUTES * count;
+      }
+    });
+  }
   const hours = minutes ? Math.round((minutes / 60) * 10) / 10 : null;
 
   const uniqueWatched = new Map<string, DiaryEntry>();
@@ -591,7 +656,7 @@ export const buildStats = ({
     monthCounts[0]
   );
 
-  const statusCounts = library.reduce<StatsStatusCounts>(
+  const statusCounts = scopedLibrary.reduce<StatsStatusCounts>(
     (counts, entry) => {
       if (entry?.status && counts[entry.status] != null) {
         counts[entry.status] += 1;
@@ -603,7 +668,10 @@ export const buildStats = ({
 
   return {
     year,
-    hasData: diary.length > 0 || library.length > 0,
+    hasData:
+      scopedDiary.length > 0 ||
+      scopedLibrary.length > 0 ||
+      (year == null && trackedEpisodes > 0),
     watches: inYear.length,
     uniqueTitles: uniqueWatched.size,
     undatedCount,
@@ -613,13 +681,14 @@ export const buildStats = ({
     reviewCount,
     favorites:
       year == null
-        ? library.filter((entry) => entry?.favorite === true).length
+        ? scopedLibrary.filter((entry) => entry?.favorite === true).length
         : favoritesInScope,
     watchlist: statusCounts.watchlist,
     ratedCount: rated.length,
     averageRating,
     hours,
     hoursEstimated,
+    trackedEpisodes,
     longestStreak,
     currentStreak,
     firstWatch: sortedByDate[0]

@@ -6,15 +6,15 @@ import ContentWrapper from "../../../components/contentWrapper/contentWrapper";
 import VideoPopup from "../../../components/videoPopup/VideoPopup";
 import Img from "../../../components/lazyLoadImage/Img";
 import { PlayIcon } from "../Playbtn";
-import type { TmdbVideoResults } from "../../../types/tmdb";
+import type { TmdbVideo } from "../../../types/tmdb";
 import { useI18n } from "../../../i18n";
 
 type VideoSectionProps = {
-  data?: TmdbVideoResults | null;
+  videos?: readonly TmdbVideo[];
   loading?: boolean;
 };
 
-const VideosSection = ({ data, loading }: VideoSectionProps) => {
+const VideosSection = ({ videos = [], loading }: VideoSectionProps) => {
   const { t } = useI18n();
   const [show, setShow] = useState(false);
   const [videoId, setVideoId] = useState<string | null>(null);
@@ -29,13 +29,15 @@ const VideosSection = ({ data, loading }: VideoSectionProps) => {
     );
   };
 
+  if (!loading && !videos.length) return null;
+
   return (
     <div className="videosSection">
       <ContentWrapper>
         <div className="sectionHeading">{t("details.officialVideos")}</div>
         {!loading ? (
           <div className="videos">
-            {data?.results?.map((video) => (
+            {videos.map((video) => (
               <div
                 key={video.id}
                 className="videoItem"

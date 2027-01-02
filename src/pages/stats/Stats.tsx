@@ -22,9 +22,11 @@ import Footer from "../../components/footer/Footer";
 import ContentWrapper from "../../components/contentWrapper/contentWrapper";
 import Img from "../../components/lazyLoadImage/Img";
 import Spinner from "../../components/spinner/Spinner";
+import ReleaseCalendarPanel from "../../components/releaseCalendar/ReleaseCalendarPanel";
 import PosterFallback from "../../assets/no-poster.png";
 import { useAuth } from "../../context/AuthContext";
 import { itemKey } from "../../services/media";
+import { addWatchEntry } from "../../services/reviews";
 import {
   buildStats,
   fetchTitleDetailsMap,
@@ -32,7 +34,12 @@ import {
   subscribeStatsData,
   uniqueMediaKeys,
 } from "../../services/stats";
-import type { StatsData, TitleDetails } from "../../services/stats";
+import type {
+  StatsData,
+  StatsMediaFilter,
+  TitleDetails,
+} from "../../services/stats";
+import type { LibraryEntry } from "../../types/domain";
 import type { ApiConfigurationUrls } from "../../store/homeSlice";
 import type { RootState } from "../../store/store";
 import { useI18n } from "../../i18n";
@@ -44,6 +51,12 @@ type BarListItem = {
   count: number;
   percent?: number;
 };
+
+const MEDIA_FILTERS: { key: StatsMediaFilter; labelKey: TranslationKey }[] = [
+  { key: "all", labelKey: "stats.filterAll" },
+  { key: "movie", labelKey: "stats.filterMovies" },
+  { key: "tv", labelKey: "stats.filterTv" },
+];
 
 const formatDate = (value: number | null | undefined) =>
   value ? dayjs(value).format("MMM D, YYYY") : "";
@@ -118,13 +131,21 @@ export default function Stats() {
   const { url } = useSelector((state: RootState) => state.home);
   const navigate = useNavigate();
 
-  const [data, setData] = useState<StatsData>({ library: [], diary: [] });
+  const [data, setData] = useState<StatsData>({
+    library: [],
+    diary: [],
+    tvProgress: [],
+  });
   const [details, setDetails] = useState<Record<string, TitleDetails>>({});
   const [loading, setLoading] = useState(true);
   const [enriching, setEnriching] = useState(false);
   const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
   const error = errorKey ? t(errorKey) : "";
   const [year, setYear] = useState<number | null>(null);
+  const [view, setView] = useState<"overview" | "calendar">("overview");
+  const [mediaFilter, setMediaFilter] = useState<StatsMediaFilter>("all");
+  const [markingMovie, setMarkingMovie] = useState<string | null>(null);
+  const [markMovieError, setMarkMovieError] = useState(false);
 
   useEffect(() => {
     if (!user?.uid) return undefined;
@@ -144,8 +165,9 @@ export default function Stats() {
   }, [user?.uid]);
 
   const mediaItems = useMemo(
-    () => uniqueMediaKeys(data.library, data.diary),
-    [data.library, data.diary]
+    () =>
+      uniqueMediaKeys([...data.library, ...data.tvProgress], data.diary),
+    [data.library, data.diary, data.tvProgress]
   );
 
   useEffect(() => {
@@ -186,12 +208,50 @@ export default function Stats() {
       buildStats({
         library: data.library,
         diary: data.diary,
+        tvProgress: data.tvProgress,
         details,
         year,
         locale,
+        mediaFilter,
       }),
-    [data.library, data.diary, details, year, locale]
+    [data.library, data.diary, data.tvProgress, details, year, locale, mediaFilter]
   );
+
+  const unwatchedMovies = useMemo(
+    () =>
+      data.library
+        .filter(
+          (entry) =>
+            entry.mediaType === "movie" && entry.status !== "watched"
+        )
+        .sort((a, b) => a.title.localeCompare(b.title)),
+    [data.library]
+  );
+
+  const handleMarkMovieWatched = async (entry: LibraryEntry) => {
+    if (!user) return;
+    setMarkingMovie(entry.id);
+    setMarkMovieError(false);
+    try {
+      await addWatchEntry(
+        user.uid,
+        user,
+        {
+          id: entry.tmdbId,
+          mediaType: entry.mediaType,
+          title: entry.title,
+          poster_path: entry.posterPath,
+          vote_average: entry.voteAverage,
+          release_date: entry.releaseDate,
+        },
+        { watchedOn: new Date() }
+      );
+    } catch {
+      setMarkMovieError(true);
+    } finally {
+      setMarkingMovie(null);
+    }
+  };
 
   const yearLogCounts = useMemo<Record<number, number>>(() => {
     const counts: Record<number, number> = {};
@@ -232,39 +292,90 @@ export default function Stats() {
             <div>
               <h1>{t("stats.title")}</h1>
               <p className="account">
-                {year == null
+                {view === "calendar"
+                  ? t("calendar.subtitle")
+                  : year == null
                   ? t("stats.subtitle")
                   : t("stats.yearRecap", { year })}
               </p>
             </div>
-            <div
-              className="statsYears"
-              role="tablist"
-              aria-label={t("stats.periodAria")}
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={year === null}
-                className={`tabBtn ${year === null ? "isActive" : ""}`}
-                onClick={() => setYear(null)}
+            {view === "overview" && (
+              <div
+                className="statsYears"
+                role="tablist"
+                aria-label={t("stats.periodAria")}
               >
-                {t("stats.allTime")}
-              </button>
-              {years.map((value) => (
                 <button
-                  key={value}
                   type="button"
                   role="tab"
-                  aria-selected={year === value}
-                  className={`tabBtn ${year === value ? "isActive" : ""}`}
-                  onClick={() => setYear(value)}
+                  aria-selected={year === null}
+                  className={`tabBtn ${year === null ? "isActive" : ""}`}
+                  onClick={() => setYear(null)}
                 >
-                  {value}
+                  {t("stats.allTime")}
+                </button>
+                {years.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="tab"
+                    aria-selected={year === value}
+                    className={`tabBtn ${year === value ? "isActive" : ""}`}
+                    onClick={() => setYear(value)}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div
+            className="statsViewTabs"
+            role="tablist"
+            aria-label={t("stats.viewAria")}
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "overview"}
+              className={`tabBtn ${view === "overview" ? "isActive" : ""}`}
+              onClick={() => setView("overview")}
+            >
+              {t("stats.viewOverview")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={view === "calendar"}
+              className={`tabBtn ${view === "calendar" ? "isActive" : ""}`}
+              onClick={() => setView("calendar")}
+            >
+              {t("stats.viewCalendar")}
+            </button>
+          </div>
+
+          {view === "overview" && (
+            <div
+              className="statsMediaFilters"
+              role="group"
+              aria-label={t("stats.mediaFilterAria")}
+            >
+              {MEDIA_FILTERS.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={`tabBtn ${
+                    mediaFilter === item.key ? "isActive" : ""
+                  }`}
+                  aria-pressed={mediaFilter === item.key}
+                  onClick={() => setMediaFilter(item.key)}
+                >
+                  {t(item.labelKey)}
                 </button>
               ))}
             </div>
-          </div>
+          )}
 
           {error && (
             <p className="myListError" role="alert">
@@ -272,7 +383,13 @@ export default function Stats() {
             </p>
           )}
 
-          {loading ? (
+          {view === "calendar" ? (
+            loading ? (
+              <Spinner />
+            ) : error ? null : (
+              <ReleaseCalendarPanel library={data.library} loading={loading} />
+            )
+          ) : loading ? (
             <Spinner />
           ) : !stats.hasData ? (
             <div className="emptyState">
@@ -317,7 +434,15 @@ export default function Stats() {
                       ? "—"
                       : t("stats.hoursShort", { hours: stats.hours })
                   }
-                  note={stats.hoursEstimated ? t("stats.tvEstimate") : null}
+                  note={
+                    stats.trackedEpisodes > 0
+                      ? stats.hoursEstimated
+                        ? t("stats.tvEpisodeEstimateMixed")
+                        : t("stats.tvEpisodeHours")
+                      : stats.hoursEstimated
+                      ? t("stats.tvEstimate")
+                      : null
+                  }
                 />
                 <MetricCard
                   icon={<FaStar aria-hidden="true" />}
@@ -350,6 +475,63 @@ export default function Stats() {
                   }
                 />
               </div>
+
+              {stats.trackedEpisodes > 0 && (
+                <p className="statsTrackedNote">
+                  {t("stats.trackedEpisodes", {
+                    count: stats.trackedEpisodes,
+                  })}
+                </p>
+              )}
+
+              {year == null && mediaFilter !== "tv" && (
+                <section className="movieWatchSection">
+                  <div className="movieWatchHeader">
+                    <div>
+                      <h3>{t("stats.markMoviesWatched")}</h3>
+                      <p>{t("stats.markMoviesWatchedHint")}</p>
+                    </div>
+                  </div>
+                  {markMovieError && (
+                    <p className="myListError" role="alert">
+                      {t("stats.markWatchedError")}
+                    </p>
+                  )}
+                  {unwatchedMovies.length === 0 ? (
+                    <p className="statsMuted">
+                      {t("stats.noMoviesToMark")}
+                    </p>
+                  ) : (
+                    <ul className="movieWatchList">
+                      {unwatchedMovies.map((entry) => (
+                        <li className="movieWatchItem" key={entry.id}>
+                          <Img
+                            className="movieWatchPoster"
+                            src={posterFor(entry, url)}
+                            alt={entry.title}
+                          />
+                          <div className="movieWatchInfo">
+                            <strong>{entry.title}</strong>
+                            {entry.releaseDate && (
+                              <span>{entry.releaseDate.slice(0, 4)}</span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            className="visibilityBtn"
+                            onClick={() => handleMarkMovieWatched(entry)}
+                            disabled={markingMovie !== null}
+                          >
+                            {markingMovie === entry.id
+                              ? t("stats.markingWatched")
+                              : t("stats.markWatched")}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
 
               {year == null && (
                 <section className="reviewCallout">
