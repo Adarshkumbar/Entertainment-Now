@@ -232,8 +232,17 @@ export const uniqueMediaKeys = (
   return [...seen.values()];
 };
 
+export interface FetchTitleDetailsOptions {
+  onProgress?: (details: Map<string, TitleDetails>) => void;
+}
+
+export const readCachedTitleDetails = (
+  locale: Locale = getLocale()
+): Map<string, TitleDetails> => readCache(locale);
+
 export const fetchTitleDetailsMap = async (
-  items: readonly MediaKeyItem[] = []
+  items: readonly MediaKeyItem[] = [],
+  options: FetchTitleDetailsOptions = {}
 ): Promise<Map<string, TitleDetails>> => {
   const locale = getLocale();
   const cache = readCache(locale);
@@ -286,7 +295,10 @@ export const fetchTitleDetailsMap = async (
         changed = true;
       }
     });
-    if (changed) writeCache(locale, cache);
+    if (changed) {
+      writeCache(locale, cache);
+      options.onProgress?.(new Map(cache));
+    }
   }
 
   return cache;

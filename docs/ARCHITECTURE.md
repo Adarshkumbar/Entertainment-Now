@@ -33,7 +33,7 @@ Routes are declared in `src/App.tsx`.
 | `/search/:query` | `SearchResult` | TMDB search. |
 | `/explore/:mediaType` | `Explore` | Movie or TV discovery. |
 | `/reviews` | `Reviews` | Public Recent/Popular feed with votes and comments. |
-| `/lists` | `Library` | Unified hub with Library, Diary, My Lists, and Discover tabs (`?tab=`); signed-out visitors see Discover. |
+| `/lists` | `Library` | Unified hub with Library, Tonight, Diary, My Lists, and Discover tabs (`?tab=`); signed-out visitors see Discover and personal tabs redirect to login. |
 | `/lists/:listId` | `ListDetail` | Ordered items, notes, and owner reorder/remove. |
 | `/u/:uid` | `PublicProfile` | Visibility-aware public profile with stats and Library, Diary, Reviews, and Lists tabs; owners get preview, edit, and privacy actions. |
 | `/stats` | `Stats` | Protected stats overview (All/Movies/TV filters, actual TV episode hours, mark movies watched, private Year in Review) and embedded release calendar view. |
@@ -57,6 +57,7 @@ Routes are declared in `src/App.tsx`.
 | Watch providers | `src/services/watchProviders.ts`, `src/context/WatchRegionContext.tsx`, `src/components/watchProviders/*` | TMDB provider data, region/my-services preferences, badges and filters. |
 | TV progress | `src/services/tvProgress.ts`, `src/services/tvEpisodes.ts`, `src/components/tvProgress/*` | Per-user episode progress, TMDB TV/season loading, next-up/catch-up controls on TV details. |
 | Release calendar | `src/services/releaseCalendar.ts`, `src/components/releaseCalendar/*` | Upcoming movie releases and TV episode air dates plus `.ics` export, embedded in Stats. |
+| Tonight picker | `src/services/tonight.ts`, `src/components/tonight/*` | Deterministic "What should I watch tonight?" picker with mood/runtime/service/taste filters, reasons, and cached TMDB details. |
 | Localization | `src/i18n/*` | Locale detection/persistence, typed catalogs, `t`/`tp` helpers, and TMDB language mapping. |
 | Store | `src/store/*` | Home/explore TMDB state only. |
 | Utilities | `src/utils/*` | API client, auth errors, Firebase config. |
@@ -129,6 +130,28 @@ profiles.
   `votes/*` and `comments/*` in chunks while the parent exists, using
   `isReviewOwner(reviewId)` in rules for the cascade.
 
+### Tonight picker
+
+- `/lists?tab=tonight` renders `TonightPicker` for signed-in users; signed-out
+  tab clicks redirect to `/login`. It subscribes to the existing owner-scoped
+  library via `subscribeLibrary` and writes nothing.
+- `src/services/tonight.ts` is pure domain logic: eligibility excludes
+  watched/dropped/logged/rewatched titles; candidates come from Watchlist or the
+  whole Library; seeds prioritize favorites, likes, then 8+ ratings; mood mixes
+  map to TMDB genre IDs; runtime uses movie runtime or average TV episode
+  runtime; taste matching overlaps seed genres and excludes the candidate
+  itself. Builders return deterministic scores, reason lists, and suggestions.
+- `TonightPicker` reuses `filterTitlesByMyServices` for the optional "On my
+  services" filter and `stats.ts`'s localized, 30-day TMDB detail cache
+  (`readCachedTitleDetails` / `fetchTitleDetailsMap` with progress callbacks)
+  for genres and runtimes. `TonightPickerView` is presentational and renders
+  one primary pick plus up to four alternatives, loading states, retryable
+  error banners, and watchlist/library/filter/services empty states.
+- No new collections, backend endpoints, Firestore rules, or indexes. Node
+  regression tests in `tests/tonight.test.mjs` cover eligibility, source
+  selection, seeds, enrichment order, runtime/mood filters, taste matching,
+  reason caps, and tie sorting (`npm run test:tonight`).
+
 ### TV episode progress and release calendar
 
 - `src/services/tvProgress.ts` stores per-show progress in owner-only
@@ -152,7 +175,9 @@ profiles.
 
 - `src/services/stats.ts` subscribes to the owner's library, diary, and
   tv-progress collections and caches locale-scoped TMDB movie/TV details in
-  `localStorage` for 30 days to derive genres and runtime.
+  `localStorage` for 30 days to derive genres and runtime. The cache helpers
+  (`readCachedTitleDetails`, `fetchTitleDetailsMap` with progress callbacks)
+  are shared with the Tonight picker.
 - `/stats` is protected. It shows all-time and yearly counts, activity, ratings,
   genres, decades, a library snapshot, and a private Year in Review with a
   top-10 recap once the user has at least 10 dated diary logs.

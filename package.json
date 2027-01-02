@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.server.json",
     "lint": "eslint src --ext .ts,.tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
+    "test:tonight": "npx --yes tsx@4.20.6 --test tests/tonight.test.mjs",
     "test:rules": "npx --yes firebase-tools@15.38.1 emulators:exec --only firestore --project demo-entertainmentnow \"node rules-tests/run.mjs\"",
     "deploy:rules": "npx --yes firebase-tools@15.38.1 deploy --only firestore:rules,firestore:indexes"
   },
