@@ -48,8 +48,8 @@ agent or entrypoint starts the work.
 ## Project snapshot
 
 - Product: personal movie and TV tracker with ratings, reviews, comments,
-  watchlist, diary, where-to-watch, curated lists, shares, and public `isPublic`
-  profile/library/diary viewing at `/u/:uid`.
+  watchlist, diary, where-to-watch, tonight picker, curated lists, shares, and
+  public `isPublic` profile/library/diary viewing at `/u/:uid`.
 - Live site: https://entertainmentnow.netlify.app
 - Repo: https://github.com/adarshkumbar/Entertainment-Now
 - Frontend: React 18, Vite 4, TypeScript 6, SCSS, Redux Toolkit, dayjs.
@@ -70,6 +70,7 @@ agent or entrypoint starts the work.
 | `npm run dev` | Vite dev server. |
 | `npm run build` | Typecheck frontend + server and production frontend build. |
 | `npm run lint` | ESLint on `src/` only (TypeScript/TSX). |
+| `npm run test:tonight` | Node regression tests for Tonight picker logic. |
 | `npm run test:rules` | Firestore rules tests against the emulator (needs Java). |
 | `npm run deploy:rules` | Deploy `firestore.rules` and `firestore.indexes.json`. |
 | `npx netlify-cli@latest dev --site entertainmentnow` | Local app plus functions. |
@@ -86,9 +87,11 @@ src/components/*            UI components grouped by feature
 src/components/profile/*    profile identity and section privacy modals
 src/components/tvProgress/* TV episode progress and next-up UI
 src/components/releaseCalendar/* release calendar panel embedded in Stats
+src/components/tonight/*    Tonight picker container and presentational view
 src/services/*              all Firestore reads/writes and domain logic
 src/services/tvEpisodes.ts  cached TMDB TV details/season helpers
 src/services/releaseCalendar.ts release events and .ics export
+src/services/tonight.ts     deterministic Tonight picker scoring and filters
 src/context/AuthContext.tsx auth state, user profile, migrations
 src/context/WatchRegionContext.tsx region and "my services" state, reset on sign-out
 src/hooks/*                 small reusable hooks

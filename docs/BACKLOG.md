@@ -15,6 +15,12 @@ task/spec markdown instead of reimplementing it.
 
 ## Next up
 
+- **#4 "What should I watch tonight?" picker** is implemented in the Library
+  hub (`/lists?tab=tonight`): pick from the watchlist or full library, filter by
+  mood, runtime, and subscribed services, optionally use taste matching from
+  favorites/liked/high-rated titles, and get a primary pick plus swappable
+  alternatives with reasons. Backed by existing library subscriptions and
+  cached TMDB details only; no new backend, rules, or indexes.
 - **#10 Import/export (Letterboxd-compatible CSV)** is in progress (increments
   1-3 shipped: export, Letterboxd/native additive import, native replace mode,
   and manual ambiguous-match resolution; optional ZIP packaging remains pending
@@ -316,7 +322,7 @@ inconsistencies were fixed first; G1-G18 are fixed.
 
 ### 4. "What should I watch tonight?" picker - Medium
 
-- Status: `[ ]`
+- Status: `[x]`
 - Why: watchlists get long; a fast personal pick reduces scrolling (Trakt
   Mixtape, Reelgood Roulette, FlickPicker). Trakt's 2026 Mixtape mixes a few
   liked titles into swappable suggestions rather than only filtering a list.
@@ -326,6 +332,19 @@ inconsistencies were fixed first; G1-G18 are fixed.
   titles.
 - Acceptance: works from existing library data, respects watched/dropped state,
   handles empty watchlist, and does not require a new backend unless approved.
+- Delivered: `/lists?tab=tonight` adds a signed-in Tonight tab backed by
+  `src/services/tonight.ts` and `TonightPicker`/`TonightPickerView`. It reads the
+  existing owner-scoped library subscription, excludes watched/dropped/logged
+  titles, and supports Watchlist vs Whole library, six mood genre mixes, runtime
+  buckets (movie runtime or average TV episode runtime), "On my services" via
+  existing provider filtering, and optional taste matching from favorite, liked,
+  and 8+ rated seeds. Suggestions are deterministic, explain status/mood/taste/
+  runtime/TMDB-rating reasons, and show a primary pick with swappable
+  alternatives. Mood/runtime details reuse `stats.ts`'s localized 30-day cache
+  with progress callbacks. Includes loading, error/retry, empty watchlist
+  fallback, empty library, no-filter-match, and no-services states, seven-locale
+  copy, responsive styling, and 15 Node tests in `tests/tonight.test.mjs`
+  (`npm run test:tonight`). No new backend, Firestore rules, or indexes.
 
 ### 5. Smarter recommendations with "why this" - Medium
 
@@ -633,8 +652,13 @@ inconsistencies were fixed first; G1-G18 are fixed.
   empty/revoked states, owner profile links, accessible tabpanels/keyboard
   cards, and mobile wrapping/tap-target/focus fixes across PublicProfile,
   SharedList, Lists, and ListDetail, plus header control overflow at 320/390px.
-- `[x]` Unified Library hub: `/lists` hosts Library, Diary, My Lists, and
-  Discover tabs; `/mylist` redirects into it; Header exposes one Library link;
+- `[x]` "What should I watch tonight?" picker (#4): Library hub Tonight tab with
+  watchlist/library sources, mood/runtime/service filters, taste matching,
+  explainable primary and alternative suggestions, localized empty/error/loading
+  states, cached TMDB detail reuse, and Node coverage (`npm run test:tonight`).
+- `[x]` Unified Library hub: `/lists` hosts Library, Tonight, Diary, My Lists,
+  and Discover tabs; `/mylist` redirects into it; Header exposes one Library
+  link;
   profile/privacy controls live in an account menu; watchlist sharing sits in
   the Library toolbar; card watchlist buttons now say Add/In Watchlist.
 - `[x]` Multi-language localization (English, Hindi, Japanese, Korean, Simplified

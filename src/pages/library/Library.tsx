@@ -32,10 +32,11 @@ import { useWatchRegion } from "../../context/WatchRegionContext";
 import type { UserProfileWithId } from "../../types/domain";
 import { LibraryPanel } from "../myList/MyList";
 import { ListsPanel } from "../lists/Lists";
+import TonightPicker from "../../components/tonight/TonightPicker";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n/locales/en";
 
-type HubTabKey = "library" | "diary" | "lists" | "discover";
+type HubTabKey = "library" | "tonight" | "diary" | "lists" | "discover";
 
 type HubTab = {
   key: HubTabKey;
@@ -50,6 +51,12 @@ const HUB_TABS: HubTab[] = [
     labelKey: "library.hubTitle",
     titleKey: "library.yourLibrary",
     subtitleKey: "library.yourLibrarySubtitle",
+  },
+  {
+    key: "tonight",
+    labelKey: "library.tonight",
+    titleKey: "library.tonightTitle",
+    subtitleKey: "library.tonightSubtitle",
   },
   {
     key: "diary",
@@ -385,6 +392,7 @@ export default function Library() {
           </div>
 
           {user && activeTab === "library" && <LibraryPanel section="library" />}
+          {user && activeTab === "tonight" && <TonightPicker />}
           {user && activeTab === "diary" && <LibraryPanel section="diary" />}
           {user && activeTab === "lists" && <ListsPanel view="mine" />}
           {activeTab === "discover" && <ListsPanel view="discover" />}
