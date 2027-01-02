@@ -55,7 +55,7 @@ comparison matrix, dated findings, and sources. Key conclusions:
 ## Existing-feature gaps (fix before new features)
 
 Cross-checked the shipped features against the code. These data/UI
-inconsistencies were fixed first; G1-G17 are fixed.
+inconsistencies were fixed first; G1-G18 are fixed.
 
 ### G1. Where-to-watch filter semantics disagree (High) - Done
 
@@ -240,6 +240,22 @@ inconsistencies were fixed first; G1-G17 are fixed.
   the UI language/English/original language, and picks the newest matching
   trailer. The banner and video list share the same ordered result; the button
   only appears for a trailer/teaser, and empty video lists hide the section.
+
+### G18. Navbar overflowed and clipped the brand between 768px and 1180px - Fixed
+
+- Evidence: desktop navigation appeared at 768px and squeezed the brand title to
+  a clipped fragment while the language selector, account button, and search
+  icon crowded the same row. The SVG logo also rendered at an incorrect 3:1
+  aspect ratio, hiding it at narrow widths and leaving a large gap beside the
+  brand.
+- Fix applied: the desktop navigation now appears at 1280px, with the compact
+  menu used below that. The account/profile entry moves into the compact menu
+  below 1280px, and compact menus close when resizing to desktop. Brand and logo
+  dimensions scale cleanly, the logo SVG is square, mobile spacing/account
+  padding is reduced, the language selector is no longer hidden by
+  `:last-child`, Stats stays available in the menu, and the search bar is a
+  responsive dark dropdown with a visible close button and autofocus. Checked
+  desktop/mobile widths and menu/search states with browser layout measurements.
 
 ## New features (after gaps)
 
