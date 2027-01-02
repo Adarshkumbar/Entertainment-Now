@@ -86,6 +86,11 @@ through `src/services/firestoreUtils.ts`.
 API client calls `/api/tmdb`; the Netlify function adds `TMDB_TOKEN` and forwards
 to `https://api.themoviedb.org/3`.
 
+Title pages use `src/services/videos.ts` to filter YouTube entries and rank
+trailers before teasers, clips, and featurettes, preferring official videos and
+then the UI language, English, and the title's original language. The banner
+button and the ordered video list use the same selection.
+
 ### User profile
 
 `AuthContext` listens to Firebase Auth and calls `ensureProfile` in

@@ -55,7 +55,7 @@ comparison matrix, dated findings, and sources. Key conclusions:
 ## Existing-feature gaps (fix before new features)
 
 Cross-checked the shipped features against the code. These data/UI
-inconsistencies were fixed first; G1-G16 are fixed.
+inconsistencies were fixed first; G1-G17 are fixed.
 
 ### G1. Where-to-watch filter semantics disagree (High) - Done
 
@@ -228,6 +228,18 @@ inconsistencies were fixed first; G1-G16 are fixed.
   those refs together with the entry, review, and library docs inside the
   transaction, and only then perform writes. The library reconciliation remains
   transactional without unsupported query reads.
+
+### G17. Details trailer used the first TMDB video instead of the main trailer (High) - Fixed
+
+- Evidence: `Details` passed `videos.results[0]` to the banner and rendered raw
+  `/videos` results unsorted. TMDB returns trailers mixed with clips, featurettes,
+  teasers, and other languages, so the "Watch Trailer" button often opened a
+  clip or featurette.
+- Fix applied: `src/services/videos.ts` filters to playable YouTube videos,
+  orders trailers before teasers/clips/featurettes, prefers official videos then
+  the UI language/English/original language, and picks the newest matching
+  trailer. The banner and video list share the same ordered result; the button
+  only appears for a trailer/teaser, and empty video lists hide the section.
 
 ## New features (after gaps)
 

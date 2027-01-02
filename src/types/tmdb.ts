@@ -72,12 +72,19 @@ export interface TmdbMediaDetails extends TmdbMedia {
   next_episode_to_air?: TmdbEpisode | null;
   in_production?: boolean | null;
   last_air_date?: string | null;
+  original_language?: string | null;
 }
 
 export interface TmdbVideo {
   id: string;
   key: string;
   name?: string | null;
+  site?: string | null;
+  type?: string | null;
+  official?: boolean | null;
+  iso_639_1?: string | null;
+  iso_3166_1?: string | null;
+  published_at?: string | null;
 }
 
 export interface TmdbVideoResults {
